@@ -1,0 +1,21 @@
+name: Bug
+description: Something does the wrong thing
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: again
+    attributes:
+      label: How to make it happen again
+      description: The steps, from opening the site.
+  - type: input
+    id: where
+    attributes:
+      label: Where
+      description: The browser and device.

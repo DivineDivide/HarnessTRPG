@@ -1,0 +1,20 @@
+{
+	"permissions": {
+		"allow": [
+			"Bash(npm ci)",
+			"Bash(npm run lint)",
+			"Bash(npm run format)",
+			"Bash(npm run check)",
+			"Bash(npm run build)",
+			"Bash(npm test)",
+			"Bash(npx vitest run *)",
+			"Bash(node scripts/skeleton.mjs)",
+			"Bash(node scripts/skeleton.mjs *)",
+			"Bash(git worktree add .claude/worktrees/*)",
+			"Bash(gh pr view *)",
+			"Bash(gh pr checks *)",
+			"Bash(gh run list *)",
+			"Bash(gh run view *)"
+		]
+	}
+}

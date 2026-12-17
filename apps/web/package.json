@@ -1,0 +1,21 @@
+{
+	"name": "web",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"dev": "vite",
+		"build": "vite build",
+		"check": "wrangler types >/dev/null && svelte-check --tsconfig ./tsconfig.json && tsc -p worker",
+		"test": "vitest run --passWithNoTests"
+	},
+	"devDependencies": {
+		"@cloudflare/vite-plugin": "^1.65.0",
+		"@sveltejs/vite-plugin-svelte": "^7.3.1",
+		"svelte": "^5.57.2",
+		"svelte-check": "^4.7.6",
+		"typescript": "^6.0.3",
+		"vite": "^8.3.4",
+		"vitest": "^5.0.5",
+		"wrangler": "^4.152.0"
+	}
+}

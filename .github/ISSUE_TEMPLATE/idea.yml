@@ -1,0 +1,15 @@
+name: Idea
+description: Something the sheet should do
+labels: [idea]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What should it do
+      description: And for whom, a player or a GM?
+    validations:
+      required: true
+  - type: textarea
+    id: today
+    attributes:
+      label: What you do today instead

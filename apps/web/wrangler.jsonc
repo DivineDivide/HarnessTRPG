@@ -1,0 +1,13 @@
+{
+	"$schema": "../../node_modules/wrangler/config-schema.json",
+	"name": "harness-trpg",
+	"main": "./worker/index.ts",
+	"compatibility_date": "2026-12-01",
+	"workers_dev": true,
+	"observability": { "enabled": true },
+	"assets": {
+		// Every page is the one app; only /api/* reaches the Worker.
+		"not_found_handling": "single-page-application",
+		"run_worker_first": ["/api/*"]
+	}
+}
