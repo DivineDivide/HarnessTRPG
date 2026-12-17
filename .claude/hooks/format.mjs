@@ -7,11 +7,15 @@ import { isAbsolute, join, relative } from 'node:path';
 const root = process.env.CLAUDE_PROJECT_DIR ?? process.cwd();
 const file = JSON.parse(readFileSync(0, 'utf8')).tool_input?.file_path ?? '';
 const rel = relative(root, file);
-const prettier = join(root, 'node_modules', '.bin', 'prettier');
+// Not node_modules/.bin/prettier: on Windows that is a shell script execFileSync cannot run.
+const prettier = join(root, 'node_modules', 'prettier', 'bin', 'prettier.cjs');
 
 if (file && rel && !rel.startsWith('..') && !isAbsolute(rel) && existsSync(prettier)) {
 	try {
-		execFileSync(prettier, ['--write', '--ignore-unknown', file], { cwd: root, stdio: 'ignore' });
+		execFileSync(process.execPath, [prettier, '--write', '--ignore-unknown', file], {
+			cwd: root,
+			stdio: 'ignore'
+		});
 	} catch {
 		// A file that does not parse yet is left for the edit that finishes it.
 	}
