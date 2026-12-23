@@ -19,6 +19,7 @@ import {
 } from '../system';
 import type { Result, Table } from '../table';
 import { newId, type Thing, type ThingData, type Viewer } from '../tree';
+import { editField, fieldOn, freeLabel } from './fields';
 
 /** What to change of a field's place, or of a held thing's. What is left out stays as it is. */
 export interface Put {
@@ -66,11 +67,12 @@ const heldBy = (table: Table, v: Viewer, t: Thing) =>
 	table.tree.children(t.id).filter((x) => table.tree.sees(v, x));
 
 /** A line for those who may change the thing: a field hidden by its condition is news to others. */
-const toEditors = (table: Table, v: Viewer, t: Thing, text: Words): Result => ({
-	log: table.tell(v, (r) =>
-		table.tree.edits(r, t) ? say('{thing}: {text}', { thing: t.name, text }) : undefined
-	)
-});
+function toEditors(table: Table, v: Viewer, t: Thing, text: Words): Result {
+	// Alice changing Alice needs saying once.
+	const line =
+		t.name === table.nameOf(v.id) ? text : say('{thing}: {text}', { thing: t.name, text });
+	return { log: table.tell(v, (r) => (table.tree.edits(r, t) ? line : undefined)) };
+}
 
 export const layout = {
 	/** Moves, sizes, layers, binds, or puts on the sheet what is not on it yet. */
@@ -122,6 +124,14 @@ export const layout = {
 		});
 		checkShape([t]);
 		return toEditors(table, v, t, say('{fields} added', { fields: names.join(', ') }));
+	},
+
+	renameField(table: Table, v: Viewer, m: { id: string; field: string; text: string }): Result {
+		const [thing, was] = fieldOn(table, v, m.id, m.field);
+		const label = freeLabel(thing, m.text, was.id);
+		if (label === was.label) return {};
+		editField(table.tree.edit(thing), was.id).label = label;
+		return toEditors(table, v, thing, say('{was} is now {now}', { was: was.label, now: label }));
 	},
 
 	/** Removes fields, and takes held things off the sheet. */
@@ -183,21 +193,21 @@ export const layout = {
 		const t = table.edited(v, m.id);
 		if (t.kind !== 'character') throw new TableError(say('Only a character can be a template.'));
 		const name = cleanName(m.name);
-		const about = table.editAbout();
-		const others = (about.templates ?? []).filter((x) => x.thing.name !== name);
+		const room = table.editAbout();
+		const others = (room.templates ?? []).filter((x) => x.thing.name !== name);
 		const template: Template = { id: newId(), thing: { ...shapeOf(table.tree, t), name } };
-		about.templates = checkTemplates([...others, template]);
+		room.templates = checkTemplates([...others, template]);
 		const line = say('keeps {thing} as the template {name}', { thing: t.name, name });
 		return { log: table.tell(v, (r) => (r.gm ? line : undefined)) };
 	},
 
 	dropTemplate(table: Table, v: Viewer, m: { template: string }): Result {
 		table.gmOnly(v);
-		const about = table.editAbout();
-		const rest = (about.templates ?? []).filter((x) => x.id !== m.template);
-		if (rest.length === (about.templates?.length ?? 0)) throw gone();
-		if (rest.length) about.templates = rest;
-		else delete about.templates;
+		const room = table.editAbout();
+		const rest = (room.templates ?? []).filter((x) => x.id !== m.template);
+		if (rest.length === (room.templates?.length ?? 0)) throw gone();
+		if (rest.length) room.templates = rest;
+		else delete room.templates;
 		return {};
 	},
 

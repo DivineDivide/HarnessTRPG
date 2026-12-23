@@ -220,10 +220,18 @@ describe('arranging', () => {
 		expect(fieldOf(see('gina', 'Alice'), 'Hunger')).toMatchObject({ kind: 'text', tab: 'main' });
 		expect(see('gina', 'Alice').fields.map((x) => x.label)).toContain('HP 2');
 		const line = (r: typeof added, who: string) => read(readEntry(r.log!, who) ?? '');
-		expect(line(added, 'gina')).toBe('Alice: HP 2, Hunger added');
+		expect(line(added, 'gina')).toBe('HP 2, Hunger added');
 		expect(line(added, 'bob')).toBe('');
+		const named = send('gina', {
+			t: 'renameField',
+			id: alice,
+			field: 'new-Hunger',
+			text: 'Thirst'
+		});
+		expect(line(named, 'alice')).toBe('Alice: Hunger is now Thirst');
+		expect(line(named, 'bob')).toBe('');
 		const removed = send('gina', { t: 'clear', id: alice, ids: ['new-HP', 'new-Hunger'] });
-		expect(line(removed, 'alice')).toBe('Alice: HP 2, Hunger removed');
+		expect(line(removed, 'alice')).toBe('Alice: HP 2, Thirst removed');
 		expect(line(removed, 'bob')).toBe('');
 	});
 });
