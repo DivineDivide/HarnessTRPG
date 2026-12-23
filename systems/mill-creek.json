@@ -1,0 +1,99 @@
+{
+	"format": 1,
+	"dice": "Cthulhu:English",
+	"room": {
+		"kind": "room",
+		"name": "Mill Creek",
+		"holds": [
+			{
+				"kind": "note",
+				"name": "How we play",
+				"fields": {
+					"Text": "Roll at or under your skill. A fifth of it or less is special.\nOn a hit, press the weapon's Damage and type the loss into HP, like -7.\nAt 0 HP you are dying."
+				}
+			},
+			{ "kind": "move", "name": "Spot check", "fields": { "Dice": "CC<={Spot}" } },
+			{
+				"kind": "scene",
+				"name": "The old mill",
+				"fields": { "Columns": 12, "Rows": 8, "Picture": "/maps/mill.svg" },
+				"holds": [
+					{
+						"kind": "character",
+						"name": "Alice",
+						"at": [2, 4],
+						"fields": { "HP": [15, 15], "Firearms": 50, "Spot": 40 },
+						"holds": [
+							{ "kind": "move", "name": "Shoot", "fields": { "Dice": "CC<={Firearms}" } },
+							{
+								"kind": "backpack",
+								"name": "Backpack",
+								"holds": [
+									{
+										"kind": "item",
+										"name": "Revolver",
+										"holds": [{ "kind": "move", "name": "Damage", "fields": { "Dice": "1d10" } }]
+									},
+									{ "kind": "item", "name": "Lamp oil" }
+								]
+							}
+						]
+					},
+					{
+						"kind": "character",
+						"name": "Bob",
+						"at": [2, 5],
+						"fields": { "HP": [11, 11], "Firearms": 25, "Fighting": 45, "Spot": 60 },
+						"holds": [
+							{ "kind": "move", "name": "Fight", "fields": { "Dice": "CC<={Fighting}" } },
+							{
+								"kind": "backpack",
+								"name": "Backpack",
+								"holds": [
+									{
+										"kind": "item",
+										"name": "Crowbar",
+										"holds": [{ "kind": "move", "name": "Damage", "fields": { "Dice": "1d8" } }]
+									}
+								]
+							}
+						]
+					},
+					{
+						"kind": "character",
+						"name": "Cultist",
+						"at": [9, 2],
+						"open": "owner",
+						"fields": { "HP": [9, 9], "Firearms": 35 },
+						"holds": [
+							{ "kind": "move", "name": "Shoot", "fields": { "Dice": "CC<={Firearms}" } },
+							{ "kind": "move", "name": "Damage", "fields": { "Dice": "1d10" } }
+						]
+					},
+					{ "kind": "item", "name": "Rope", "at": [4, 1] },
+					{
+						"kind": "note",
+						"name": "Torn page",
+						"at": [8, 6],
+						"seen": "gm",
+						"fields": { "Text": "The wheel turns when no one is near." }
+					}
+				]
+			},
+			{
+				"kind": "scene",
+				"name": "The cellar",
+				"seen": "gm",
+				"fields": { "Columns": 8, "Rows": 6, "Picture": "" },
+				"holds": [
+					{
+						"kind": "backpack",
+						"name": "Iron chest",
+						"at": [6, 1],
+						"holds": [{ "kind": "item", "name": "Ledger" }]
+					}
+				]
+			}
+		]
+	}
+}

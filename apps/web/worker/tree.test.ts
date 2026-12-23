@@ -1,0 +1,128 @@
+import { describe, expect, it } from 'vitest';
+import { GM, Tree, type Kind, type Thing } from './tree';
+
+const gm = { id: 'gina', gm: true };
+const alice = { id: 'alice', gm: false };
+const bob = { id: 'bob', gm: false };
+
+/** A room with a scene; Alice and Bob, played by alice and bob; Alice's Backpack holds a Rope. */
+function table() {
+	const root: Thing = { id: 'room', kind: 'room', name: 'Mill Creek', fields: [] };
+	const tree = new Tree('room', [root]);
+	const add = (kind: Kind, name: string, parent: Thing) => tree.add(kind, name, parent);
+	const mill = add('scene', 'Mill', root);
+	const a = add('character', 'Alice', mill);
+	a.owner = 'alice';
+	const b = add('character', 'Bob', mill);
+	b.owner = 'bob';
+	const pack = add('backpack', 'Backpack', a);
+	const rope = add('item', 'Rope', pack);
+	return { tree, root, mill, a, b, pack, rope, add };
+}
+
+describe('Tree', () => {
+	it('moves a thing into any other, except into its own insides', () => {
+		const { tree, root, a, b, pack, rope } = table();
+		tree.move(rope, b);
+		expect(tree.children(b.id)).toEqual([rope]);
+		expect(() => tree.move(a, pack)).toThrow("Alice can't go inside itself.");
+		expect(() => tree.move(a, a)).toThrow("can't go inside itself");
+		expect(() => tree.move(root, a)).toThrow("The room can't be moved.");
+		expect(a.parent).not.toBe(pack.id);
+	});
+
+	it('gives a thing its cell on a scene and takes it away elsewhere', () => {
+		const { tree, mill, a, b, rope } = table();
+		expect([a.x, a.y]).toEqual([0, 0]);
+		expect([b.x, b.y]).toEqual([1, 0]);
+		tree.move(rope, mill);
+		expect([rope.x, rope.y]).toEqual([2, 0]);
+		tree.move(rope, mill, { x: 99, y: -3 });
+		expect([rope.x, rope.y]).toEqual([11, 0]);
+		tree.move(rope, mill);
+		expect([rope.x, rope.y]).toEqual([11, 0]);
+		tree.move(rope, a);
+		expect(rope).not.toHaveProperty('x');
+	});
+
+	it('copies a thing with its insides, and neither changes the other', () => {
+		const { tree, mill, a, pack } = table();
+		const twin = tree.copy(a);
+		const [pack2] = tree.children(twin.id);
+		expect(pack2.name).toBe('Backpack');
+		expect(pack2.id).not.toBe(pack.id);
+		expect(tree.children(pack2.id).map((t) => t.name)).toEqual(['Rope']);
+		expect([twin.x, twin.y]).toEqual([2, 0]);
+		twin.fields[0].value = 1;
+		expect(a.fields[0].value).toBe(10);
+		tree.remove(twin);
+		expect(tree.all()).toHaveLength(6);
+		expect(tree.children(mill.id)).toHaveLength(2);
+	});
+
+	it('shows a closed backpack by name only, to everyone but its owner and the GM', () => {
+		const { tree, pack, rope } = table();
+		expect(tree.sees(bob, pack)).toBe(true);
+		expect(tree.opens(bob, pack)).toBe(false);
+		expect(tree.sees(bob, rope)).toBe(false);
+		expect(tree.sees(alice, rope)).toBe(true);
+		expect(tree.sees(gm, rope)).toBe(true);
+		pack.open = ['bob'];
+		expect(tree.sees(bob, rope)).toBe(true);
+		expect(tree.sees({ id: 'carol', gm: false }, rope)).toBe(false);
+	});
+
+	it('hides what is inside a hidden thing, but never a player’s own character', () => {
+		const { tree, mill, a, b, add } = table();
+		const page = add('note', 'Torn page', mill);
+		mill.seen = [];
+		expect(tree.sees(alice, mill)).toBe(false);
+		expect(tree.sees(alice, page)).toBe(false);
+		expect(tree.sees(alice, a)).toBe(true);
+		expect(tree.sees(alice, b)).toBe(false);
+	});
+
+	it('keeps a hidden thing hidden from the person holding it', () => {
+		const { tree, pack, add } = table();
+		const curse = add('note', 'Curse', pack);
+		curse.seen = [];
+		expect(tree.sees(alice, curse)).toBe(false);
+		expect(tree.edits(alice, curse)).toBe(false);
+	});
+
+	it('hands a thing to its new holder’s owner, and leaves a character its own', () => {
+		const { tree, mill, a, b, rope } = table();
+		rope.owner = 'alice';
+		tree.move(rope, b);
+		expect(tree.ownerOf(rope)).toBe('bob');
+		tree.move(a, b);
+		expect(tree.ownerOf(a)).toBe('alice');
+		tree.move(rope, mill);
+		expect(tree.ownerOf(rope)).toBeUndefined();
+	});
+
+	it('lets anyone take a loose thing nobody owns, and nothing else', () => {
+		const { tree, mill, rope, add } = table();
+		expect(tree.takes(bob, rope)).toBe(false);
+		tree.move(rope, mill);
+		expect(tree.takes(bob, rope)).toBe(true);
+		expect(tree.edits(bob, rope)).toBe(false);
+		rope.owner = GM;
+		expect(tree.takes(bob, rope)).toBe(false);
+		const cultist = add('character', 'Cultist', mill);
+		const knife = add('item', 'Knife', cultist);
+		expect(tree.takes(bob, cultist)).toBe(false);
+		expect(tree.takes(bob, knife)).toBe(false);
+	});
+
+	it('lets a Move be pressed by its owner, or by everyone when it lies in the room', () => {
+		const { tree, root, a, b, add } = table();
+		const shoot = add('move', 'Shoot', a);
+		expect(tree.uses(alice, shoot)).toBe(true);
+		expect(tree.uses(bob, shoot)).toBe(false);
+		tree.move(shoot, b);
+		expect(tree.uses(alice, shoot)).toBe(false);
+		expect(tree.uses(bob, shoot)).toBe(true);
+		expect(tree.uses(bob, add('move', 'Luck', root))).toBe(true);
+	});
+});

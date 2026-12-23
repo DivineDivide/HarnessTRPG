@@ -1,7 +1,14 @@
 <script lang="ts">
+	import Home from './Home.svelte';
+	import RoomPage from './RoomPage.svelte';
+	import Tip from './Tip.svelte';
+
+	const room = /^\/r\/([a-z0-9]{8})\/?$/.exec(location.pathname)?.[1];
 </script>
 
-<main>
-	<h1>HarnessTRPG</h1>
-	<p>Nothing to play yet.</p>
-</main>
+{#if room}
+	<RoomPage id={room} />
+{:else}
+	<Home />
+{/if}
+<Tip />

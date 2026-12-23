@@ -1,0 +1,50 @@
+{
+	"format": 1,
+	"dice": "DiceBot",
+	"room": {
+		"kind": "room",
+		"name": "Chess",
+		"holds": [
+			{
+				"kind": "scene",
+				"name": "Board",
+				"fields": { "Columns": 8, "Rows": 8, "Picture": "/maps/chess.svg" },
+				"holds": [
+					{ "kind": "item", "name": "♜ a8", "at": [0, 0] },
+					{ "kind": "item", "name": "♞ b8", "at": [1, 0] },
+					{ "kind": "item", "name": "♝ c8", "at": [2, 0] },
+					{ "kind": "item", "name": "♛ d8", "at": [3, 0] },
+					{ "kind": "item", "name": "♚ e8", "at": [4, 0] },
+					{ "kind": "item", "name": "♝ f8", "at": [5, 0] },
+					{ "kind": "item", "name": "♞ g8", "at": [6, 0] },
+					{ "kind": "item", "name": "♜ h8", "at": [7, 0] },
+					{ "kind": "item", "name": "♟ a7", "at": [0, 1] },
+					{ "kind": "item", "name": "♟ b7", "at": [1, 1] },
+					{ "kind": "item", "name": "♟ c7", "at": [2, 1] },
+					{ "kind": "item", "name": "♟ d7", "at": [3, 1] },
+					{ "kind": "item", "name": "♟ e7", "at": [4, 1] },
+					{ "kind": "item", "name": "♟ f7", "at": [5, 1] },
+					{ "kind": "item", "name": "♟ g7", "at": [6, 1] },
+					{ "kind": "item", "name": "♟ h7", "at": [7, 1] },
+					{ "kind": "item", "name": "♙ a2", "at": [0, 6] },
+					{ "kind": "item", "name": "♙ b2", "at": [1, 6] },
+					{ "kind": "item", "name": "♙ c2", "at": [2, 6] },
+					{ "kind": "item", "name": "♙ d2", "at": [3, 6] },
+					{ "kind": "item", "name": "♙ e2", "at": [4, 6] },
+					{ "kind": "item", "name": "♙ f2", "at": [5, 6] },
+					{ "kind": "item", "name": "♙ g2", "at": [6, 6] },
+					{ "kind": "item", "name": "♙ h2", "at": [7, 6] },
+					{ "kind": "item", "name": "♖ a1", "at": [0, 7] },
+					{ "kind": "item", "name": "♘ b1", "at": [1, 7] },
+					{ "kind": "item", "name": "♗ c1", "at": [2, 7] },
+					{ "kind": "item", "name": "♕ d1", "at": [3, 7] },
+					{ "kind": "item", "name": "♔ e1", "at": [4, 7] },
+					{ "kind": "item", "name": "♗ f1", "at": [5, 7] },
+					{ "kind": "item", "name": "♘ g1", "at": [6, 7] },
+					{ "kind": "item", "name": "♖ h1", "at": [7, 7] }
+				]
+			},
+			{ "kind": "backpack", "name": "Taken", "open": "all" }
+		]
+	}
+}

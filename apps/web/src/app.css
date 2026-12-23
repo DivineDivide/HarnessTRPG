@@ -1,0 +1,289 @@
+/* The look, a printed rulebook. Ink marks where you are, and red marks what acts. */
+:root {
+	color-scheme: light dark;
+	--paper: light-dark(#fff, #171716);
+	--ink: light-dark(#141414, #ebe9e4);
+	--muted: light-dark(#5f5e5a, #a5a39c);
+	--hair: light-dark(#dcdbd6, #363532);
+	--soft: light-dark(#f2f1ed, #232321);
+	--desk: light-dark(#e5e4df, #0c0c0c);
+	--dot: light-dark(#b7b5ad, #33322f);
+	--bar: light-dark(#141414, #43413d);
+	--red: light-dark(#cf2a1b, #ff6f58);
+	--on-red: light-dark(#fff, #141414);
+	--red-soft: light-dark(#fbe5e1, #42201a);
+	--names: 'Spectral', Georgia, 'Times New Roman', serif;
+	/* The least height of anything pressed. */
+	--hit: 30px;
+	font:
+		15px/1.4 'Archivo Narrow Variable',
+		'Arial Narrow',
+		system-ui,
+		sans-serif;
+	/* A script without its own italic, such as Chinese, must not be slanted by force. */
+	font-synthesis-style: none;
+	-webkit-font-smoothing: antialiased;
+	color: var(--ink);
+	background: var(--paper);
+	accent-color: var(--red);
+	scrollbar-width: thin;
+	scrollbar-color: var(--dot) transparent;
+}
+
+@media (pointer: coarse) {
+	:root {
+		--hit: 42px;
+	}
+}
+
+* {
+	box-sizing: border-box;
+	min-width: 0;
+}
+
+body {
+	margin: 0;
+}
+
+::selection {
+	background: var(--ink);
+	color: var(--paper);
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol {
+	margin: 0;
+}
+
+ul,
+ol {
+	padding: 0;
+	list-style: none;
+}
+
+h1,
+h2,
+h3,
+.names {
+	font: italic 700 1em/1.15 var(--names);
+}
+
+/* No control keeps the browser's own look: each starts from nothing. */
+button,
+input,
+textarea {
+	appearance: none;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: none;
+	font: inherit;
+	color: inherit;
+	text-align: inherit;
+}
+
+button {
+	cursor: pointer;
+}
+
+button:disabled {
+	cursor: default;
+}
+
+:focus {
+	outline: none;
+}
+
+:focus-visible {
+	outline: 2px solid var(--red);
+	outline-offset: 1px;
+}
+
+/* Typed values sit on a ruled line, as on a paper sheet. */
+input,
+textarea {
+	width: 100%;
+	min-height: var(--hit);
+	padding: 3px 6px;
+	border-bottom: 1px solid var(--hair);
+	caret-color: var(--red);
+}
+
+input::placeholder,
+textarea::placeholder {
+	color: var(--muted);
+	opacity: 0.75;
+}
+
+@media (hover: hover) {
+	input:hover,
+	textarea:hover {
+		background: var(--soft);
+	}
+}
+
+input:focus,
+textarea:focus {
+	outline: none;
+	border-color: var(--ink);
+	background: var(--soft);
+	box-shadow: inset 0 -1px var(--ink);
+}
+
+textarea {
+	display: block;
+	min-height: 6lh;
+	max-height: 60vh;
+	border: 1px solid var(--hair);
+	field-sizing: content;
+	resize: none;
+}
+
+.btn {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	min-height: var(--hit);
+	padding: 0 12px;
+	border: 1px solid var(--ink);
+	background: var(--paper);
+	color: var(--ink);
+	font-weight: 600;
+	text-decoration: none;
+}
+
+/* A finger leaves its hover behind, so only a mouse gets one. */
+@media (hover: hover) {
+	.btn:hover:not(:disabled) {
+		background: var(--ink);
+		color: var(--paper);
+	}
+}
+
+.btn.main {
+	border-color: var(--red);
+	background: var(--red);
+	color: var(--on-red);
+}
+
+@media (hover: hover) {
+	.btn.main:hover:not(:disabled) {
+		border-color: var(--ink);
+		background: var(--ink);
+		color: var(--paper);
+	}
+}
+
+.btn:disabled {
+	border-color: var(--hair);
+	background: none;
+	color: var(--muted);
+}
+
+.quiet {
+	display: inline-grid;
+	flex: none;
+	place-items: center;
+	min-width: var(--hit);
+	min-height: var(--hit);
+	color: var(--muted);
+}
+
+@media (hover: hover) {
+	.quiet:hover {
+		background: var(--soft);
+		color: var(--ink);
+	}
+}
+
+/* A person, by the first letter of their name. */
+.face {
+	display: inline-grid;
+	flex: none;
+	place-items: center;
+	width: 24px;
+	height: 24px;
+	border: 1px solid var(--ink);
+	border-radius: 50%;
+	background: var(--ink);
+	color: var(--paper);
+	font: italic 700 14px/1 var(--names);
+}
+
+.face.away {
+	background: none;
+	color: var(--ink);
+}
+
+svg.icon {
+	flex: none;
+	width: 18px;
+	height: 18px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.6;
+	stroke-linecap: square;
+	stroke-linejoin: miter;
+}
+
+a {
+	color: inherit;
+	text-decoration-color: var(--red);
+	text-underline-offset: 3px;
+}
+
+.muted {
+	color: var(--muted);
+}
+
+.error {
+	color: var(--red);
+}
+
+.desk {
+	background: radial-gradient(var(--dot) 1px, transparent 1.4px) 0 0 / 24px 24px var(--desk);
+}
+
+/* A name and its value, one row of a sheet. */
+.line {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-height: var(--hit);
+	margin-bottom: 2px;
+}
+
+.line > label,
+.line > .label {
+	flex: none;
+	width: 80px;
+	color: var(--muted);
+	overflow-wrap: anywhere;
+}
+
+.line > .value {
+	flex: 1;
+	padding: 3px 6px;
+	overflow-wrap: anywhere;
+}
+
+.buttons {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+}
+
+h3 {
+	margin: 18px 0 6px;
+	padding-bottom: 3px;
+	border-bottom: 1px solid var(--ink);
+	font-size: 17px;
+}

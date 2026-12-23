@@ -1,0 +1,343 @@
+<script lang="ts">
+	import { untrack } from 'svelte';
+	import { label, remember } from './accounts';
+	import Detail from './Detail.svelte';
+	import { Game, PLAYGROUND } from './game.svelte';
+	import Icon from './Icon.svelte';
+	import Log from './Log.svelte';
+	import Rolled from './Rolled.svelte';
+	import ThingButton from './ThingButton.svelte';
+	import Tree from './Tree.svelte';
+	import Window from './Window.svelte';
+
+	let { id, person, onswitch }: { id: string; person: string; onswitch: () => void } = $props();
+
+	// RoomPage remounts this for another account, so the first values are the only ones.
+	const game = untrack(() => new Game(id, person));
+	const { conn, desk } = game;
+	$effect(() => () => conn.close());
+
+	const view = $derived(conn.view);
+	const room = $derived(view && game.things.get(view.room));
+	const windows = $derived(
+		desk.wins.flatMap((win) => {
+			const thing = game.things.get(win.id);
+			return thing ? [{ win, thing }] : [];
+		})
+	);
+	const lastRoll = $derived(conn.log.at(-1)?.roll ? conn.log.at(-1) : undefined);
+
+	// A first visit opens the scene, and beside it the player's own character.
+	let started = !desk.fresh;
+	$effect(() => {
+		if (!view || started || !desk.width) return;
+		started = true;
+		const things = [...game.things.values()];
+		const mine = things.find((t) => t.kind === 'character' && t.owner === person);
+		const scene = things.find((t) => t.kind === 'scene');
+		if (mine && !desk.narrow) game.open(mine.id, { x: desk.width - 324, y: 40 });
+		if (scene) game.open(scene.id, { x: 84, y: 40 });
+		if (mine) desk.selected = mine.id;
+	});
+
+	$effect(() => {
+		if (room) remember({ id, system: room.name, made: Date.now() });
+	});
+	$effect(() => desk.keep());
+</script>
+
+<svelte:window onresize={() => desk.resized()} />
+<svelte:head><title>{room ? `${room.name} · HarnessTRPG` : 'HarnessTRPG'}</title></svelte:head>
+
+{#if !view}
+	<main class="waiting desk">
+		<div>
+			{#if conn.closed}
+				<h1>{conn.closed}</h1>
+				<a class="btn" href="/">Back to the lobby</a>
+			{:else}
+				<h1>Joining the room…</h1>
+			{/if}
+		</div>
+	</main>
+{:else}
+	<div class="room" class:left={desk.left} class:right={desk.right}>
+		<nav class="pane" class:shut={!desk.left} aria-label="Things">
+			<header>
+				{#if desk.left}
+					<a class="quiet" href="/" aria-label="Lobby" data-tip="Lobby"><Icon name="back" /></a>
+					<span class="who">{label(person)}{view.me.gm ? ' (GM)' : ''}</span>
+					<button
+						class="quiet"
+						aria-label="Play as someone else"
+						data-tip="Play as someone else"
+						onclick={onswitch}
+					>
+						<Icon name="swap" />
+					</button>
+				{/if}
+				<button
+					class="quiet"
+					aria-label="{desk.left ? 'Hide' : 'Show'} the tree"
+					data-tip="{desk.left ? 'Hide' : 'Show'} the tree"
+					onclick={() => desk.toggle('left')}
+				>
+					<Icon name="pane" />
+				</button>
+			</header>
+			{#if desk.left}<Tree {game} />{/if}
+		</nav>
+
+		<main
+			class="playground desk"
+			data-drop={PLAYGROUND}
+			bind:clientWidth={desk.width}
+			bind:clientHeight={desk.height}
+		>
+			{#if !windows.length}
+				<p class="hint">Double-click a thing in the tree, or drag it here.</p>
+			{/if}
+			{#each windows as { win, thing } (win.id)}<Window {game} {win} {thing} />{/each}
+			{#if desk.snap}
+				<div
+					class="snap"
+					style:left="{desk.snap.x}px"
+					style:top="{desk.snap.y}px"
+					style:width="{desk.snap.w}px"
+					style:height="{desk.snap.h}px"
+				></div>
+			{/if}
+			{#if !desk.right && lastRoll}
+				{#key lastRoll.id}
+					<div class="rolled" role="status"><Rolled entry={lastRoll} /></div>
+				{/key}
+			{/if}
+		</main>
+
+		<aside class="pane side" class:shut={!desk.right} aria-label="Detail">
+			<header>
+				<button
+					class="quiet flip"
+					aria-label="{desk.right ? 'Hide' : 'Show'} the detail"
+					data-tip="{desk.right ? 'Hide' : 'Show'} the detail"
+					onclick={() => desk.toggle('right')}
+				>
+					<Icon name="pane" />
+				</button>
+				{#if desk.right}<span class="who">Detail</span>{/if}
+			</header>
+			{#if desk.right}
+				<div class="detail">
+					{#if game.selected}
+						{#key game.selected.id}<Detail {game} thing={game.selected} />{/key}
+					{/if}
+				</div>
+				<Log {game} />
+			{/if}
+		</aside>
+	</div>
+
+	{#if conn.closed || conn.error || game.note}
+		<div class="toast" role="alert">
+			{conn.closed || conn.error || game.note}
+			{#if conn.closed}
+				<button class="btn" onclick={() => location.reload()}>Rejoin</button>
+			{:else}
+				<button class="btn" onclick={() => (conn.error = game.note = '')}>OK</button>
+			{/if}
+		</div>
+	{/if}
+
+	{#if game.carried}
+		<div class="ghost" style:left="{game.carried.x}px" style:top="{game.carried.y}px">
+			<ThingButton {game} thing={game.carried.thing} look="icon" />
+		</div>
+	{/if}
+{/if}
+
+<style>
+	.waiting {
+		display: grid;
+		place-items: center;
+		min-height: 100dvh;
+		padding: 16px;
+	}
+	.waiting div {
+		padding: 28px 32px;
+		border: 1px solid var(--ink);
+		background: var(--paper);
+	}
+	.waiting h1 {
+		font-size: 26px;
+	}
+	.waiting a {
+		margin-top: 16px;
+	}
+	.room {
+		--tree: 250px;
+		--detail: 330px;
+		--shut: 44px;
+		display: grid;
+		grid-template: minmax(0, 1fr) / var(--shut) minmax(0, 1fr) var(--shut);
+		height: 100dvh;
+		overflow: hidden;
+	}
+	.room.left {
+		grid-template-columns: var(--tree) minmax(0, 1fr) var(--shut);
+	}
+	.room.right {
+		grid-template-columns: var(--shut) minmax(0, 1fr) var(--detail);
+	}
+	.room.left.right {
+		grid-template-columns: var(--tree) minmax(0, 1fr) var(--detail);
+	}
+	.pane {
+		display: flex;
+		flex-direction: column;
+		overflow: hidden;
+		border-right: 1px solid var(--ink);
+		background: var(--paper);
+	}
+	.side {
+		border: 0;
+		border-left: 1px solid var(--ink);
+	}
+	.pane header {
+		display: flex;
+		flex: none;
+		align-items: center;
+		gap: 2px;
+		height: 44px;
+		padding: 0 6px;
+		border-bottom: 1px solid var(--hair);
+	}
+	.shut header {
+		justify-content: center;
+		padding: 0;
+	}
+	.who {
+		flex: 1;
+		padding: 0 4px;
+		overflow: hidden;
+		font-weight: 700;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.flip :global(svg) {
+		transform: scaleX(-1);
+	}
+	.playground {
+		position: relative;
+		overflow: hidden;
+		/* Windows stack among themselves, never over the panes. */
+		isolation: isolate;
+	}
+	.hint {
+		position: absolute;
+		inset: 0;
+		width: max-content;
+		max-width: calc(100% - 24px);
+		height: max-content;
+		margin: auto;
+		padding: 10px 16px;
+		border: 1px dashed var(--muted);
+		background: var(--desk);
+		text-align: center;
+	}
+	.snap {
+		position: absolute;
+		z-index: 2147483646;
+		border: 2px solid var(--red);
+		background: var(--red-soft);
+		opacity: 0.7;
+		pointer-events: none;
+	}
+	.rolled {
+		position: absolute;
+		z-index: 2147483647;
+		bottom: 16px;
+		left: 50%;
+		width: max-content;
+		max-width: calc(100% - 24px);
+		padding: 10px 18px;
+		background: var(--bar);
+		color: #fff;
+		text-align: center;
+		transform: translateX(-50%);
+		pointer-events: none;
+		animation: fade 6s forwards;
+	}
+	@keyframes fade {
+		80% {
+			opacity: 1;
+		}
+		100% {
+			opacity: 0;
+		}
+	}
+	.detail {
+		flex: 1 1 65%;
+		padding: 12px 14px 16px;
+		overflow: auto;
+	}
+	.toast {
+		position: fixed;
+		z-index: 20;
+		bottom: 16px;
+		left: 50%;
+		display: flex;
+		align-items: center;
+		gap: 14px;
+		width: max-content;
+		max-width: calc(100vw - 32px);
+		padding: 8px 8px 8px 16px;
+		background: var(--bar);
+		color: #fff;
+		transform: translateX(-50%);
+	}
+	.ghost {
+		position: fixed;
+		z-index: 30;
+		width: 84px;
+		border: 1px solid var(--red);
+		background: var(--paper);
+		opacity: 0.92;
+		transform: translate(-50%, -50%);
+		pointer-events: none;
+	}
+	.ghost :global(.thing) {
+		width: 100%;
+	}
+	@media (max-width: 1000px) {
+		.room {
+			--tree: 200px;
+			--detail: 270px;
+		}
+	}
+	@media (max-width: 700px) {
+		.room,
+		.room.left,
+		.room.right {
+			grid-template-columns: var(--shut) minmax(0, 1fr) var(--shut);
+		}
+		.playground {
+			grid-column: 2;
+		}
+		.pane:not(.shut) {
+			position: absolute;
+			z-index: 10;
+			top: 0;
+			bottom: 0;
+			left: 0;
+			width: min(320px, calc(100vw - 44px));
+			box-shadow: 0 0 24px rgb(0 0 0 / 0.35);
+		}
+		.side:not(.shut) {
+			right: 0;
+			left: auto;
+		}
+		.side {
+			grid-column: 3;
+		}
+	}
+</style>

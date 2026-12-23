@@ -1,10 +1,19 @@
 {
 	"$schema": "../../node_modules/wrangler/config-schema.json",
-	"name": "harness-trpg",
+	"name": "trpg",
 	"main": "./worker/index.ts",
 	"compatibility_date": "2026-12-01",
 	"workers_dev": true,
 	"observability": { "enabled": true },
+	// Each room is one Durable Object: its state, its log and its sockets live together. The
+	// Shelf is one more, holding every saved system.
+	"durable_objects": {
+		"bindings": [
+			{ "name": "ROOMS", "class_name": "GameRoom" },
+			{ "name": "SHELF", "class_name": "Shelf" }
+		]
+	},
+	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["GameRoom", "Shelf"] }],
 	"assets": {
 		// Every page is the one app; only /api/* reaches the Worker.
 		"not_found_handling": "single-page-application",
