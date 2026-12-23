@@ -9,7 +9,10 @@
 		"test": "vitest run --passWithNoTests"
 	},
 	"dependencies": {
-		"bcdice": "^4.10.0"
+		"bcdice": "^4.10.0",
+		"engine": "*",
+		"html-to-image": "1.11.13",
+		"jose": "^6.2.13"
 	},
 	"devDependencies": {
 		"@cloudflare/vite-plugin": "^1.65.0",

@@ -1,0 +1,21 @@
+{
+	"name": "engine",
+	"private": true,
+	"type": "module",
+	"exports": {
+		"./*": "./src/*.ts"
+	},
+	"scripts": {
+		"check": "tsc",
+		"test": "vitest run"
+	},
+	"dependencies": {
+		"exceljs": "4.4.0",
+		"markdown-it": "15.0.2"
+	},
+	"devDependencies": {
+		"@types/node": "24.19.2",
+		"typescript": "^6.0.3",
+		"vitest": "^5.0.5"
+	}
+}
