@@ -178,7 +178,7 @@ function make(
 
 /**
  * Puts a group onto `c`, its top-left at `at` on `tab`, off any field already at a spot it
- * takes, so repeated pastes fan out. Returns the new fields' ids.
+ * takes, so repeated pastes fan out. Returns the new fields' ids, which `id` makes.
  */
 export function place(
 	g: Group,
@@ -186,7 +186,8 @@ export function place(
 	clocks: Clock[],
 	tab: string,
 	at: { x: number; y: number },
-	room: Sheet['others'] = []
+	room: Sheet['others'] = [],
+	id = newId
 ): string[] {
 	const boxAt = (f: Field, d: { x: number; y: number }) =>
 		clamp({ ...f.box, x: f.box.x + d.x, y: f.box.y + d.y });
@@ -197,13 +198,13 @@ export function place(
 	let d = at;
 	while (g.fields.some((f) => taken(f, d))) d = { x: d.x + 2 * SNAP, y: d.y + 2 * SNAP };
 
-	const ids = new Map(g.fields.map((f) => [f.id, newId()]));
+	const ids = new Map(g.fields.map((f) => [f.id, id()]));
 	const made = make(g, c.fields, clocks, ids, (f) => ({ tab, box: boxAt(f, d) }), room, c.id);
 	// A copied binding is a new one, apart from the fields it was copied from.
 	const binds = new Map<string, string>();
 	for (const f of made) {
 		if (!f.bind) continue;
-		if (!binds.has(f.bind)) binds.set(f.bind, newId());
+		if (!binds.has(f.bind)) binds.set(f.bind, id());
 		f.bind = binds.get(f.bind);
 	}
 	loosen(made);

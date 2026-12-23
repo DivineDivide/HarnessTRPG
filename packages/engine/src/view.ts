@@ -30,3 +30,18 @@ export function fit(boxes: Box[], w: number, h: number, margin = 48): View {
 	const z = clampZoom(Math.min((w - 2 * margin) / b.w, (h - 2 * margin) / b.h, 1));
 	return { x: b.x + b.w / 2, y: b.y + b.h / 2, z };
 }
+
+/** Below this a sheet's words are too small to read. */
+const READABLE = 0.6;
+
+/** A tab nobody has moved yet: its top in sight, and as much of its width as stays readable. */
+export function opening(boxes: Box[], w: number, h: number, margin = 16): View {
+	const b = boxes.length ? bounds(boxes) : { x: 0, y: 0, w: w - 2 * margin, h: 0 };
+	const z = Math.min(1, Math.max(READABLE, (w - 2 * margin) / b.w));
+	const width = Math.max(0, w / z - 2 * (margin / z));
+	return {
+		x: b.w <= width ? b.x + b.w / 2 : b.x + width / 2,
+		y: b.y + (h / 2 - margin) / z,
+		z
+	};
+}

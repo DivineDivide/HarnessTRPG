@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HOME, ZOOM, fit, toSheet, zoomAt } from './view';
+import { HOME, ZOOM, fit, opening, toSheet, zoomAt } from './view';
 
 describe('toSheet', () => {
 	it('puts 0,0 in the middle of the screen at home', () => {
@@ -36,5 +36,25 @@ describe('fit', () => {
 
 	it('goes home on an empty tab', () => {
 		expect(fit([], 1000, 800)).toEqual(HOME);
+	});
+});
+
+describe('opening', () => {
+	const corner = (v: ReturnType<typeof opening>, w: number, h: number) =>
+		toSheet(v, -w / 2, -h / 2);
+
+	it('shows a sheet from its top, in the middle, at its own size', () => {
+		const v = opening([{ x: 40, y: -80, w: 200, h: 3000 }], 632, 400);
+		expect(v.z).toBe(1);
+		expect(corner(v, 632, 400)).toEqual({ x: -176, y: -96 });
+	});
+
+	it('shrinks a wide one to its width, then starts at its left where words stay readable', () => {
+		const wide = opening([{ x: 0, y: 0, w: 800, h: 100 }], 672, 400);
+		expect(wide.z).toBe(0.8);
+		expect(corner(wide, 672, 400)).toEqual({ x: -20, y: -20 });
+		const wider = opening([{ x: 0, y: 0, w: 4000, h: 100 }], 632, 400);
+		expect(wider.z).toBe(0.6);
+		expect(corner(wider, 632, 400).x).toBeCloseTo(-16 / 0.6);
 	});
 });
