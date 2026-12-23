@@ -7,7 +7,7 @@
 <style>
 	span {
 		flex: 4 1 0;
-		padding: 3px 6px;
+		padding: calc((var(--hit) - 1lh) / 2) 6px;
 		overflow-wrap: anywhere;
 		white-space: pre-wrap;
 	}

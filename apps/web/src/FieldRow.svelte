@@ -1,8 +1,10 @@
 <script lang="ts">
+	import { markdownName, plainName } from 'engine/markdown';
+	import { untrack } from 'svelte';
 	import type { ViewField, ViewThing } from '../worker/protocol';
 	import type { Game } from './game.svelte';
 	import Icon from './Icon.svelte';
-	import { SETTINGS, VALUES } from './kinds';
+	import { VALUES } from './kinds';
 	import { PARTS } from './settings';
 	import { t } from './text';
 
@@ -11,7 +13,8 @@
 		thing,
 		field,
 		full = false,
-		bare = false
+		bare = false,
+		fresh = false
 	}: {
 		game: Game;
 		thing: ViewThing;
@@ -20,16 +23,15 @@
 		full?: boolean;
 		/** Only its value, as on a note's own page. */
 		bare?: boolean;
+		/** Just added here, so its settings start open. */
+		fresh?: boolean;
 	} = $props();
 
 	const uid = $props.id();
 	const other = $derived(game.together.inField(thing.id, field.id));
 	const Value = $derived(VALUES[field.kind].default);
-	const settings = $derived([
-		...(SETTINGS[field.kind] ? [SETTINGS[field.kind]!.default] : []),
-		...PARTS
-	]);
-	let open = $state(false);
+	const name = $derived(plainName(field.label));
+	let open = $state(untrack(() => fresh));
 </script>
 
 <div
@@ -41,17 +43,17 @@
 >
 	{#if !bare}
 		<label for={uid}>
-			{#if full && thing.edit && settings.length}
+			{#if full && thing.edit}
 				<button
 					class="set"
 					aria-expanded={open}
-					aria-label={t('Settings of {field}', { field: field.label })}
+					aria-label={t('Settings of {field}', { field: name })}
 					onclick={() => (open = !open)}
 				>
-					{field.label}
+					{@html markdownName(field.label)}
 				</button>
 			{:else}
-				{field.label}
+				{@html markdownName(field.label)}
 			{/if}
 		</label>
 	{/if}
@@ -65,7 +67,7 @@
 	{#if full && thing.edit}
 		<button
 			class="x quiet"
-			aria-label={t('Remove {field}', { field: field.label })}
+			aria-label={t('Remove {field}', { field: name })}
 			onclick={() => game.send({ t: 'removeField', id: thing.id, field: field.id })}
 		>
 			<Icon name="close" />
@@ -74,7 +76,7 @@
 </div>
 {#if open && thing.edit}
 	<div class="settings">
-		{#each settings as Part (Part)}<Part {game} {thing} {field} />{/each}
+		{#each PARTS as Part (Part)}<Part {game} {thing} {field} />{/each}
 	</div>
 {/if}
 
@@ -83,13 +85,15 @@
 		position: relative;
 		display: flex;
 		flex-wrap: wrap;
-		align-items: center;
+		align-items: start;
 		gap: 0 6px;
 		min-height: var(--hit);
 		margin-bottom: 2px;
 	}
 	label {
 		flex: 1 0 80px;
+		/* On the first line of a value many lines tall. */
+		padding: calc((var(--hit) - 1lh) / 2) 0;
 		color: var(--muted);
 		overflow-wrap: anywhere;
 	}

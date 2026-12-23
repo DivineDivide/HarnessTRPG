@@ -1,5 +1,5 @@
-import { fieldOf, type Field, type FieldData } from '../fields';
-import { KIND } from '../kinds';
+import { blankOf, fieldOf, type Field, type FieldData, type FieldKind } from '../fields';
+import { KIND, PICKABLE } from '../kinds';
 import { guess } from '../kinds/typed';
 import { cleanLabel, cleanText, LIMITS, TableError } from '../limits';
 import { say, type Words } from '../say';
@@ -35,33 +35,62 @@ export function inside(table: Table, v: Viewer, t: Thing, text: Words): Result {
 	return { log: table.tell(v, (r) => (table.tree.opens(r, t) ? line : undefined)) };
 }
 
+/** Changes a field, and logs what it was and is. */
+export function change(
+	table: Table,
+	v: Viewer,
+	thing: Thing,
+	was: Field,
+	to: Partial<FieldData>
+): Result {
+	const t = table.tree.edit(thing);
+	const f = Object.assign(editField(t, was.id), to);
+	if (JSON.stringify(f) === JSON.stringify(was)) return {};
+	const a = KIND[was.kind].brief?.(was);
+	const b = KIND[f.kind].brief?.(f);
+	return inside(
+		table,
+		v,
+		t,
+		a === undefined || b === undefined || a === b
+			? say('{field} changed', { field: f.label })
+			: say('{field} {was} → {now}', { field: f.label, was: a, now: b })
+	);
+}
+
+export function pickable(kind: unknown): FieldKind {
+	const known = PICKABLE.find((k) => k === kind);
+	if (!known) throw new TableError(say('There is no such kind of field.'));
+	return known;
+}
+
 export const fields = {
 	/** Text as typed: -7 takes seven off a number. */
 	field(table: Table, v: Viewer, m: { id: string; field: string; text: string }): Result {
-		const [thing, was] = fieldOn(table, v, m.id, m.field);
-		const to = KIND[was.kind].typed(was, cleanText(m.text), { table, v, thing });
-		const t = table.tree.edit(thing);
-		const f = editField(t, was.id);
-		Object.assign(f, to);
-		if (JSON.stringify(f) === JSON.stringify(was)) return {};
-		const a = KIND[was.kind].brief?.(was);
-		const b = KIND[f.kind].brief?.(f);
-		return inside(
-			table,
-			v,
-			t,
-			a === undefined || b === undefined || a === b
-				? say('{field} changed', { field: f.label })
-				: say('{field} {was} → {now}', { field: f.label, was: a, now: b })
-		);
+		const [thing, f] = fieldOn(table, v, m.id, m.field);
+		const to = KIND[f.kind].typed(f, cleanText(m.text), { table, v, thing });
+		return change(table, v, thing, f, to);
 	},
 
-	addField(table: Table, v: Viewer, m: { id: string; label: string; text: string }): Result {
+	/** Without a kind, what is typed tells it. */
+	addField(
+		table: Table,
+		v: Viewer,
+		m: { id: string; label: string; text: string; kind?: FieldKind }
+	): Result {
 		const thing = table.edited(v, m.id);
 		const label = freeLabel(thing, m.label);
 		if (thing.fields.length >= LIMITS.fields)
 			throw new TableError(say('A thing holds at most {n} fields.', { n: LIMITS.fields }));
-		const f: FieldData = { id: newId(), label, ...guess(label, cleanText(m.text)) };
+		const text = cleanText(m.text);
+		const f: FieldData = { id: newId(), label, ...guess(label, text) };
+		if (m.kind !== undefined) {
+			f.kind = pickable(m.kind);
+			f.value = blankOf(f.kind);
+			const first = text.trim() && KIND[f.kind].first?.(text);
+			if (first) f.value = first;
+			else if (text.trim()) Object.assign(f, KIND[f.kind].typed(f, text, { table, v, thing }));
+		}
 		const t = table.tree.edit(thing);
 		t.fields.push(f);
 		const now = KIND[f.kind].brief?.(f);

@@ -9,7 +9,9 @@ const TAB = { id: 'main', name: 'Main' };
 
 function engineField(f: Field, tabs: Character['tabs']): EngineField {
 	const kind = engineKind(f.kind);
-	const settings = Object.fromEntries(SETTINGS.filter((k) => k in f).map((k) => [k, f[k]]));
+	// The engine writes a bar taken away as none at all.
+	const set = SETTINGS.filter((k) => k in f && f[k] !== false);
+	const settings = Object.fromEntries(set.map((k) => [k, f[k]]));
 	const tab = tabs.some((t) => t.id === f.tab) ? f.tab! : tabs[0].id;
 	const box = f.box ?? { x: 0, y: 0, ...defaultSize(kind) };
 	return { ...settings, id: f.id, label: f.label, kind, tab, box } as EngineField;

@@ -55,7 +55,9 @@ export const SETTINGS = [
 	'rules'
 ] as const;
 
-export interface FieldData extends Pick<EngineField, (typeof SETTINGS)[number]> {
+export interface FieldData extends Omit<Pick<EngineField, (typeof SETTINGS)[number]>, 'bar'> {
+	/** False hides a resource's bar, which it has until someone takes it away. */
+	bar?: boolean;
 	/** Its own among its thing's fields only, so a copied thing's formulas still find it. */
 	id: string;
 	label: string;

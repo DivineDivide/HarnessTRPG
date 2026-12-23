@@ -26,6 +26,8 @@ export interface KindRules {
 	typed(f: Field, text: string, at: Typing): Partial<FieldData>;
 	/** What {its name} puts into dice text. */
 	fill(f: Field): string;
+	/** What a new field holds when this is typed for it, where that isn't what `typed` makes. */
+	first?(text: string): FieldData['value'] | undefined;
 	/** What the log shows as "was → now". Without it the log says only that it changed. */
 	brief?(f: Field): string | number;
 }
@@ -41,4 +43,28 @@ export const KIND: Record<FieldKind, KindRules> = {
 	formula,
 	table,
 	clock
+};
+
+/** The kinds a person can pick, in the order they are offered. */
+export const PICKABLE: readonly FieldKind[] = [
+	'number',
+	'resource',
+	'track',
+	'text',
+	'choice',
+	'tags',
+	'image'
+];
+
+export const KIND_NAME: Record<FieldKind, string> = {
+	number: 'Number',
+	resource: 'Number with a most',
+	track: 'Boxes to tick',
+	text: 'Text',
+	choice: 'Choice from a list',
+	tags: 'Tags',
+	image: 'Picture',
+	formula: 'Formula',
+	table: 'Table',
+	clock: 'Clock'
 };

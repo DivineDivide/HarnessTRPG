@@ -10,6 +10,11 @@ export const resource: KindRules = {
 		if (!to) throw notNumber(f.label);
 		return { value: { cur: to.n, max: to.max ?? now(f).max } };
 	},
+	/** 12 typed for a new one is all 12 of 12. */
+	first(text) {
+		const n = readNumber(text, 0);
+		return n && { cur: n.n, max: n.max ?? n.n };
+	},
 	fill: (f) => String(now(f).cur),
 	brief: (f) => now(f).cur
 };

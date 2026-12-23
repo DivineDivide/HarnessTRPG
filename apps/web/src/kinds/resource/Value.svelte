@@ -3,14 +3,16 @@
 </script>
 
 <script lang="ts">
-	import { fullness } from 'engine/bar';
+	import { curAt, curFor, fullness } from 'engine/bar';
+	import { plainName } from 'engine/markdown';
 	import { valueOf, type Resource } from '../../../worker/fields';
-	import Icon from '../../Icon.svelte';
 	import { t } from '../../text';
 	import type { ValueProps } from '..';
 	import Shown from '../Shown.svelte';
+	import Stepper from '../Stepper.svelte';
 	import { Typed, willBe } from '../typed.svelte';
-	import TypedInput from '../TypedInput.svelte';
+
+	type Press = PointerEvent & { currentTarget: HTMLElement };
 
 	let { game, thing, field, id }: ValueProps = $props();
 	const { cur, max } = $derived(valueOf(field) as Resource);
@@ -19,78 +21,115 @@
 		() => String(cur),
 		willBe
 	);
+	const shown = $derived(Number(willBe(typed.draft, String(cur))) || 0);
+	const name = $derived(plainName(field.label));
+	let dragging = $state(false);
+
+	function drag(e: Press) {
+		const r = e.currentTarget.getBoundingClientRect();
+		typed.draft = String(curAt(e.clientX - r.left, r.width, max));
+	}
+
+	function press(e: Press) {
+		if (e.button) return;
+		// Takes the focus first: a number being typed is sent before this one begins.
+		e.currentTarget.focus();
+		e.currentTarget.setPointerCapture(e.pointerId);
+		dragging = true;
+		typed.begin();
+		drag(e);
+	}
+
+	function release(end: () => void) {
+		if (dragging) end();
+		dragging = false;
+	}
+
+	function key(e: KeyboardEvent) {
+		const to = curFor(e.key, shown, max);
+		if (to === undefined) return;
+		e.preventDefault();
+		e.stopPropagation();
+		typed.step(to - shown);
+	}
 </script>
 
+{#snippet most()}<span class="muted of">{t('of {max}', { max })}</span>{/snippet}
+{#snippet bar()}
+	<span class="rail"><span style:width="{fullness({ cur: shown, max })}%"></span></span>
+{/snippet}
+
 {#if thing.edit}
-	<button
-		class="step"
-		aria-label={t('{field}, one less', { field: field.label })}
-		onclick={() => typed.step(-1)}
-	>
-		<Icon name="minus" />
-	</button>
-	<TypedInput
-		{typed}
-		{id}
-		number
-		tip={t('7 sets it. −7 or +7 changes it. 7/10 makes it 7 of 10.')}
-	/>
+	<Stepper {typed} {id} {name} tip={t('7 sets it. −7 or +7 changes it. 7/10 makes it 7 of 10.')}>
+		{@render most()}
+	</Stepper>
 {:else}
 	<Shown {id} text={String(cur)} number />
+	{@render most()}
 {/if}
-<span class="muted of">{t('of {max}', { max })}</span>
-{#if thing.edit}
-	<button
-		class="step"
-		aria-label={t('{field}, one more', { field: field.label })}
-		onclick={() => typed.step(1)}
-	>
-		<Icon name="plus" />
-	</button>
+{#if field.bar !== false}
+	{#if thing.edit}
+		<span
+			class="bar"
+			class:dragging
+			role="slider"
+			tabindex="0"
+			aria-label={t('Bar of {field}', { field: name })}
+			aria-valuemin={0}
+			aria-valuemax={max}
+			aria-valuenow={shown}
+			onpointerdown={press}
+			onpointermove={(e) => dragging && drag(e)}
+			onpointerup={() => release(typed.commit)}
+			onpointercancel={() => release(typed.cancel)}
+			onkeydown={key}
+		>
+			{@render bar()}
+		</span>
+	{:else}
+		<span class="bar">{@render bar()}</span>
+	{/if}
 {/if}
-<span class="bar">
-	<span style:width="{fullness({ cur: Number(typed.draft) || 0, max })}%"></span>
-</span>
 
 <style>
 	.of {
 		flex: none;
-	}
-	.step {
-		display: grid;
-		flex: none;
-		place-items: center;
-		width: calc(var(--hit) - 6px);
-		height: calc(var(--hit) - 6px);
-		border: var(--btn-edge);
-	}
-	@media (hover: hover) {
-		.step:hover {
-			background: var(--ink);
-			color: var(--paper);
-		}
-	}
-	.step :global(svg) {
-		width: 12px;
-		height: 12px;
-		stroke-width: 2.5;
+		padding: calc((var(--hit) - 1lh) / 2) 0;
 	}
 	.bar {
 		flex: none;
 		order: 1;
 		width: 100%;
+		padding: 3px 0 6px;
+	}
+	/* Drawn thin, and pressed with some room around it. A swipe down still scrolls. */
+	[role='slider'] {
+		margin-bottom: -3px;
+		padding: 6px 0 9px;
+		cursor: pointer;
+		touch-action: pan-y;
+	}
+	.rail {
+		display: block;
 		height: 7px;
-		margin: 3px 0 6px;
 		border: 1px solid var(--ink);
 	}
-	.bar span {
+	.rail span {
 		display: block;
 		height: 100%;
 		background: var(--ink);
 		transition: width 0.2s;
 	}
+	.dragging .rail span {
+		transition: none;
+	}
+	@media (pointer: coarse) {
+		.rail {
+			height: 14px;
+		}
+	}
 	@media (prefers-reduced-motion: reduce) {
-		.bar span {
+		.rail span {
 			transition: none;
 		}
 	}

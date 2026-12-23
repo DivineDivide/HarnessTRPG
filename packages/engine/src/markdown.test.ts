@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { markdown, picksIn, setPick } from './markdown';
+import { markdown, markdownName, picksIn, plainName, setPick } from './markdown';
 
 describe('markdown', () => {
 	it('renders emphasis, lists and headings', () => {
@@ -105,5 +105,46 @@ describe('markdown', () => {
 		expect(markdown('[rules](https://example.com)')).toContain(
 			'<a href="https://example.com" target="_blank" rel="noopener noreferrer">rules</a>'
 		);
+	});
+
+	it('shows a picture from this site or an https one, and else only its words', () => {
+		expect(markdown('![A mill](/maps/mill.svg "x")')).toBe(
+			'<p><img src="/maps/mill.svg" alt="A mill" referrerpolicy="no-referrer"></p>\n'
+		);
+		expect(markdown('![a](https://example.com/a.png)')).toContain(
+			'src="https://example.com/a.png"'
+		);
+		for (const bad of ['http://192.168.0.1/x', '//example.com/a.png', 'data:image/png;base64,x'])
+			expect(markdown(`![a "b" <i>](${bad})`)).toBe('<p>a &quot;b&quot; &lt;i&gt;</p>\n');
+	});
+
+	it('lets nobody close a tag or an attribute early', () => {
+		const typed = [
+			'![x" onerror="alert(1)](/a.png)',
+			'![x](/a.png"onerror="alert(1))',
+			'[x](https://e.com/"onclick="alert(1) "t\\" onclick=\\"alert(1)")',
+			'{a" autofocus onfocus|</option></select><script>|<b onclick>="><script>alert(1)</script>}',
+			'```x" onclick="alert(1)\ny\n```'
+		];
+		for (const text of typed)
+			for (const html of [markdown(text), markdown(text, () => undefined)]) {
+				const tags = html.replace(/"[^"]*"/g, '""').match(/<[^>]*>/g)!;
+				expect(tags.join(' ')).not.toMatch(/\son\w+|<script|<b/);
+			}
+	});
+});
+
+describe("a field's name", () => {
+	it('is emphasis and code, and nothing that is pressed or loaded', () => {
+		expect(markdownName('**HP** *now*')).toBe('<strong>HP</strong> <em>now</em>');
+		expect(markdownName('1. Aim')).toBe('1. Aim');
+		expect(markdownName('[x](https://e.com) https://e.com')).not.toContain('<a');
+		expect(markdownName('![x](https://e.com/a.png)')).not.toContain('<img');
+		expect(markdownName('<b onclick=alert(1)>HP')).toBe('&lt;b onclick=alert(1)&gt;HP');
+	});
+
+	it('reads without its marks', () => {
+		expect(plainName('**HP** *now*')).toBe('HP now');
+		expect(plainName('Sword & `Shield`')).toBe('Sword & Shield');
 	});
 });
