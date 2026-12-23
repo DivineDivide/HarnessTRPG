@@ -4,6 +4,7 @@ import { apply, diff, revert, type Op } from 'engine/sync';
 import { fairDice, type Roller } from './dice';
 import type { Fixed } from './fields';
 import { Answers } from './formulas';
+import { ownWords } from './kinds/formula';
 import { TableError } from './limits';
 import type { ClientMessage, DiceRules, LogEntry, ServerMessage, View } from './protocol';
 import { say, type Words } from './say';
@@ -197,7 +198,8 @@ export class Table {
 		if (typeof m?.t !== 'string' || !Object.hasOwn(handlers, m.t))
 			throw new TableError(say('This page is out of date: reload it.'));
 		const handler = handlers[m.t] as (t: Table, v: Viewer, m: ClientMessage) => Result;
-		return handler(this, this.viewer(person), m);
+		const v = this.viewer(person);
+		return handler(this, v, ownWords(v, m));
 	}
 
 	/**

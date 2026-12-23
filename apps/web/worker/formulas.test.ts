@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fieldOf } from './fields';
+import { fieldOf, type FieldData } from './fields';
 import { hereFor } from './here';
 import { typing } from './live/typing';
 import { namesIn } from './names';
@@ -8,7 +8,8 @@ import { read } from './say';
 import { signed } from './sheet';
 import { readSystem, writeSystem } from './system';
 import { readEntry, Table } from './table';
-import type { Step } from './tree';
+import { handlers } from './topics';
+import type { Step, Viewer } from './tree';
 
 /**
  * Gina's table. Alice's sheet and Bob's lie open, their Backpacks closed; the Cultist, whose
@@ -286,6 +287,37 @@ describe('what a formula may read', () => {
 		expect(signed(now())).toEqual({ by: 'bob', text: '1' });
 		undo('bob', first);
 		expect(signed(now()).by).toBe('GM');
+	});
+
+	it('makes a formula inside any message the sender’s, whoever it says wrote it', () => {
+		const { field, id, send, cultist } = game();
+		// Stands for a handler that takes fields whole, as pasting them does.
+		const whole = (table: Table, v: Viewer, m: { fields: FieldData[] }) => {
+			table.tree.edit(table.edited(v, id('Bob'))).fields.push(...m.fields);
+			return {};
+		};
+		Object.assign(handlers, { whole });
+		const paste = (as: string, label: string, by: string) =>
+			send(as, {
+				t: 'whole',
+				fields: [
+					{ id: label, label, kind: 'formula', value: '', formula: by + cultist },
+					{ id: `${label}2`, label: `${label}2`, kind: 'text', value: '', showIf: by + cultist }
+				]
+			} as never);
+		try {
+			for (const by of ['{GM}', '{GM}{GM}', '{gina}', '{}', '']) paste('bob', `B${by.length}`, by);
+			paste('gina', 'G', '{bob}');
+			expect(() => paste('bob', 'Long', 'x'.repeat(8192))).toThrow(/at most 8192/);
+		} finally {
+			delete (handlers as Record<string, unknown>).whole;
+		}
+		for (const n of [0, 2, 4, 6, 8]) {
+			expect(field('bob', 'Bob', `B${n}`)!.value).not.toMatch(/4815162/);
+			expect(field('gina', 'Bob', `B${n}`)!.value).not.toMatch(/4815162/);
+			expect(field('bob', 'Bob', `B${n}2`)!.offWhy).toBeTruthy();
+		}
+		expect(field('bob', 'Bob', 'G')!.value).toBe('4815162');
 	});
 
 	it('tells nobody by typing where a formula or a hidden field is', () => {
