@@ -187,7 +187,7 @@ export function place(
 	tab: string,
 	at: { x: number; y: number },
 	room: Sheet['others'] = [],
-	id = newId
+	id: () => string = newId
 ): string[] {
 	const boxAt = (f: Field, d: { x: number; y: number }) =>
 		clamp({ ...f.box, x: f.box.x + d.x, y: f.box.y + d.y });
