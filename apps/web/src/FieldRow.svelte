@@ -28,12 +28,19 @@
 	} = $props();
 
 	const uid = $props.id();
+	const other = $derived(game.together.inField(thing.id, field.id));
 	const Value = $derived(VALUES[field.kind].default);
 	const name = $derived(plainName(field.label));
 	let open = $state(untrack(() => fresh));
 </script>
 
-<div class="field" class:wide={VALUES[field.kind].wide}>
+<div
+	class="field"
+	class:wide={VALUES[field.kind].wide}
+	class:other
+	data-field="{thing.id}!{field.id}"
+	style:--tint={other && game.together.tint(other.person)}
+>
 	{#if !bare}
 		<label for={uid}>
 			{#if full && thing.edit}
@@ -51,6 +58,12 @@
 		</label>
 	{/if}
 	{#key field.kind}<Value {game} {thing} {field} id={uid} {bare} />{/key}
+	{#if other}
+		<span class="typing">
+			<b>{game.nameOf(other.person)}</b>
+			{other.text ?? ''}
+		</span>
+	{/if}
 	{#if full && thing.edit}
 		<button
 			class="x quiet"
@@ -83,6 +96,32 @@
 		padding: calc((var(--hit) - 1lh) / 2) 0;
 		color: var(--muted);
 		overflow-wrap: anywhere;
+	}
+	.other {
+		outline: 2px solid var(--tint);
+		outline-offset: 2px;
+	}
+	/* What someone else is typing. Over what is below, so that nothing moves as they come and go. */
+	.typing {
+		position: absolute;
+		z-index: 1;
+		top: calc(100% + 2px);
+		left: -2px;
+		max-width: 100%;
+		padding-right: 5px;
+		background: var(--paper);
+		box-shadow: 0 0 0 1px var(--tint);
+		max-height: 7em;
+		overflow: hidden;
+		color: var(--muted);
+		font-size: 13px;
+		overflow-wrap: anywhere;
+		white-space: pre-wrap;
+	}
+	.typing b {
+		padding: 0 5px;
+		background: var(--tint);
+		color: #fff;
 	}
 	.set {
 		color: inherit;

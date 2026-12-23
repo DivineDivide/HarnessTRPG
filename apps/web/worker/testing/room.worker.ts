@@ -1,5 +1,6 @@
 import { GameRoom } from '../room';
 
+export { Meter } from '../meter';
 export { Shelf } from '../shelf';
 
 const watched = new Map<string, { woke: number; rows: number }>();

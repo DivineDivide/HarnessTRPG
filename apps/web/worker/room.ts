@@ -1,9 +1,12 @@
 import { DurableObject } from 'cloudflare:workers';
+import { rtcIn } from 'engine/cursor';
 import { diff } from 'engine/sync';
 import type { Fixed } from './fields';
+import { hereFor, seatIn, type Seat } from './here';
 import { LIMITS, TableError } from './limits';
 import { live, type LiveMessage, type LiveRule } from './live';
-import type { ClientMessage, LogEntry, Sent, ServerMessage, View } from './protocol';
+import { Pointers, type Rtc } from './pointers';
+import type { ClientMessage, LogEntry, RoomView, Sent, ServerMessage } from './protocol';
 import { say, type Words } from './say';
 import { Table, type About, type NewEntry, type Result } from './table';
 import type { Step, Thing } from './tree';
@@ -22,6 +25,15 @@ interface StepRow extends Record<string, SqlStorageValue> {
 	step: string;
 }
 
+/** What a socket keeps through a sleep, unlike a map of sockets. */
+interface Held {
+	person: string;
+	/** This page's name to the others' pages. No person's id has a ~. */
+	who: string;
+	seat: Seat;
+	rtc?: Rtc;
+}
+
 /**
  * One room. It is billed while it runs, so it must be able to sleep: between messages it
  * holds no timer, no open fetch and nothing in memory that its storage lacks, and its
@@ -33,13 +45,28 @@ export class GameRoom extends DurableObject<Env> {
 	/** Bytes of each stored thing. */
 	private sizes = new Map<string, number>();
 	/** What each person here was last sent, to send only what differs. */
-	private readonly views = new Map<string, View>();
+	private readonly views = new Map<string, RoomView>();
+	private readonly pointers: Pointers;
 
 	constructor(ctx: DurableObjectState, env: Env) {
 		super(ctx, env);
 		// Answered without waking the room, so keeping a connection open costs nothing.
 		ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
 		this.table = this.load();
+		this.pointers = new Pointers({
+			env,
+			pages: () => this.sockets().map(([ws, { who, rtc }]) => ({ ws, who, rtc })),
+			keep: (ws, rtc) => this.hold(ws, { rtc }),
+			tell: (ws, m) => this.send(ws, { t: 'rtc', m }),
+			wake: async (at) => {
+				const set = await ctx.storage.getAlarm();
+				if (set === null || set > at) await ctx.storage.setAlarm(at);
+			}
+		});
+	}
+
+	async alarm(): Promise<void> {
+		await this.pointers.renew();
 	}
 
 	/** Null for an address nobody made a room at: reading it stores nothing. */
@@ -96,10 +123,10 @@ export class GameRoom extends DurableObject<Env> {
 		const joined = table.join(person, name);
 		const news = joined || table.changes().about;
 		if (news) this.keep({ log: joined }, null, null);
-		// It outlives a sleep, unlike a map of sockets.
-		server.serializeAttachment(person);
-		if (news) this.tellAll(joined, server);
-		const view = table.view(person);
+		const who = `${person}~${crypto.randomUUID().slice(0, 8)}`;
+		server.serializeAttachment({ person, who, seat: { open: [] } } satisfies Held);
+		this.tellAll(joined, server);
+		const view = this.viewFor(person);
 		this.views.set(person, view);
 		this.send(server, { t: 'full', view, log: this.recent(person), online: this.online() });
 		if (newcomer) this.tellOnline(server);
@@ -121,13 +148,16 @@ export class GameRoom extends DurableObject<Env> {
 	}
 
 	async webSocketMessage(ws: WebSocket, data: string | ArrayBuffer): Promise<void> {
-		const person = ws.deserializeAttachment() as string | null;
+		const person = (ws.deserializeAttachment() as Held | null)?.person;
 		const { table } = this;
 		if (!person || !table || typeof data !== 'string') return;
 		let sent: Sent;
 		try {
 			sent = JSON.parse(data);
 			if ('live' in sent) return this.relay(ws, person, sent as unknown as LiveMessage);
+			if ('seat' in sent) return this.sit(ws, seatIn(sent.seat));
+			const rtc = rtcIn(sent);
+			if (rtc) return this.pointers.take(ws, rtc);
 			if (typeof sent.mid !== 'string' || sent.mid.length > 64) return;
 		} catch {
 			return;
@@ -155,7 +185,7 @@ export class GameRoom extends DurableObject<Env> {
 		answer();
 		if (result.show)
 			for (const [other, who] of this.sockets())
-				if (other !== ws && table.sees(who, result.show))
+				if (other !== ws && table.sees(who.person, result.show))
 					this.send(other, { t: 'show', id: result.show });
 		if (result.save) await this.shelve(ws, person, result.save);
 	}
@@ -166,7 +196,21 @@ export class GameRoom extends DurableObject<Env> {
 		const hears = (live[m.live] as LiveRule<LiveMessage>)(table, table.viewer(person), m);
 		if (!hears) return;
 		for (const [other, who] of this.sockets())
-			if (other !== ws && hears(table.viewer(who))) this.send(other, { t: 'live', by: person, m });
+			if (other !== ws && hears(table.viewer(who.person)))
+				this.send(other, { t: 'live', by: person, m });
+	}
+
+	/** Notes what this page shows, for the others who may know. */
+	private sit(ws: WebSocket, seat: Seat | undefined): void {
+		if (!seat) return;
+		this.look();
+		this.hold(ws, { seat });
+		this.tellAll();
+	}
+
+	private hold(ws: WebSocket, part: Partial<Held>): void {
+		const held = ws.deserializeAttachment() as Held | null;
+		if (held) ws.serializeAttachment({ ...held, ...part });
 	}
 
 	/** Whether a message sent again was done the first time. */
@@ -278,56 +322,71 @@ export class GameRoom extends DurableObject<Env> {
 	}
 
 	async webSocketClose(ws: WebSocket): Promise<void> {
-		this.leave(ws);
+		await this.leave(ws);
 	}
 
 	async webSocketError(ws: WebSocket): Promise<void> {
-		this.leave(ws);
+		await this.leave(ws);
 	}
 
-	private leave(ws: WebSocket): void {
-		const person = ws.deserializeAttachment() as string | null;
+	private async leave(ws: WebSocket): Promise<void> {
+		const held = ws.deserializeAttachment() as Held | null;
+		this.look(ws);
 		ws.serializeAttachment(null);
 		try {
 			ws.close();
 		} catch {
 			// Already closed by the other side.
 		}
-		if (!person || this.online().includes(person)) return;
-		this.views.delete(person);
-		this.tellOnline();
+		if (!held || !this.table) return;
+		this.tellAll();
+		if (!this.online().includes(held.person)) {
+			this.views.delete(held.person);
+			this.tellOnline();
+		}
+		// Kept waiting for, so that what Realtime still holds of it is let go.
+		await this.pointers.left({ ws, who: held.who, rtc: held.rtc });
 	}
 
-	private sockets(): [WebSocket, string][] {
-		return this.ctx.getWebSockets().flatMap((ws): [WebSocket, string][] => {
-			const person = ws.deserializeAttachment() as string | null;
-			return person && ws.readyState === WebSocket.OPEN ? [[ws, person]] : [];
+	/** Everyone here; `leaving` counts, though its socket is closed already. */
+	private sockets(leaving?: WebSocket): [WebSocket, Held][] {
+		return this.ctx.getWebSockets().flatMap((ws): [WebSocket, Held][] => {
+			const held = ws.deserializeAttachment() as Held | null;
+			const here = ws === leaving || ws.readyState === WebSocket.OPEN;
+			return held && here ? [[ws, held]] : [];
 		});
 	}
 
 	private online(): string[] {
-		return [...new Set(this.sockets().map(([, person]) => person))];
+		return [...new Set(this.sockets().map(([, { person }]) => person))];
+	}
+
+	private viewFor(person: string, leaving?: WebSocket): RoomView {
+		const table = this.table!;
+		const seats = this.sockets(leaving).map(([, h]): [string, Seat] => [h.person, h.seat]);
+		return { ...table.view(person), ...hereFor(table, table.viewer(person), seats) };
 	}
 
 	/** Before a change: what everyone here sees now, which is what they were last sent. */
-	private look(): void {
+	private look(leaving?: WebSocket): void {
+		if (!this.table) return;
 		for (const person of this.online())
-			if (!this.views.has(person)) this.views.set(person, this.table!.view(person));
+			if (!this.views.has(person)) this.views.set(person, this.viewFor(person, leaving));
 	}
 
 	/** Sends each person what changed for them: what they may not see never leaves the room. */
-	private tellAll(log: NewEntry | undefined, skip?: WebSocket): void {
+	private tellAll(log?: NewEntry, skip?: WebSocket): void {
 		const at = Date.now();
 		const messages = new Map<string, ServerMessage | null>();
 		for (const person of this.online()) {
-			const view = this.table!.view(person);
+			const view = this.viewFor(person);
 			const ops = diff(this.views.get(person), view);
 			this.views.set(person, view);
 			const lines = log ? Table.linesFor(person, [{ ...log, at }]) : [];
 			// Silence, not an empty message: even that would tell of something hidden.
 			messages.set(person, ops.length || lines.length ? { t: 'change', ops, log: lines } : null);
 		}
-		for (const [ws, person] of this.sockets()) {
+		for (const [ws, { person }] of this.sockets()) {
 			const m = messages.get(person);
 			if (m && ws !== skip) this.send(ws, m);
 		}

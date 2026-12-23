@@ -14,7 +14,8 @@ import {
 
 describe('encode and decode', () => {
 	it('carry a point and its sequence number', () => {
-		expect(decode(encode(7, { x: -120.5, y: 48 }))).toEqual({ seq: 7, at: { x: -120.5, y: 48 } });
+		const at = { on: 'k3x9', x: -120.5, y: 48 };
+		expect(decode(encode(7, at))).toEqual({ seq: 7, at });
 	});
 
 	it('carry the pointer leaving the sheet', () => {
@@ -23,7 +24,10 @@ describe('encode and decode', () => {
 
 	it('refuse anything else', () => {
 		expect(decode('12,4')).toBeNull();
-		expect(decode(new ArrayBuffer(13))).toBeNull();
+		expect(decode(new ArrayBuffer(11))).toBeNull();
+		expect(decode(new ArrayBuffer(45))).toBeNull();
+		// A point on no sheet.
+		expect(decode(new ArrayBuffer(12))).toEqual({ seq: 0, at: null });
 	});
 });
 

@@ -4,8 +4,9 @@ import { afterAll, beforeAll, expect } from 'vitest';
 import { createTestHarness } from 'wrangler';
 import millCreek from '../../../../systems/mill-creek.json';
 import { fieldOf } from '../fields';
+import type { Seat } from '../here';
 import type { LiveMessage } from '../live';
-import type { ClientMessage, LogEntry, ServerMessage, View } from '../protocol';
+import type { ClientMessage, LogEntry, RoomView, ServerMessage } from '../protocol';
 import { read } from '../say';
 
 const server = createTestHarness({
@@ -34,7 +35,7 @@ export const sleep = (name: string) =>
 
 /** One page: its view kept up to date by what the room sends, as the site's page does. */
 export class Page {
-	view!: View;
+	view!: RoomView;
 	log: LogEntry[] = [];
 	online: string[] = [];
 	got: ServerMessage[] = [];
@@ -89,6 +90,8 @@ export class Page {
 		return this.send({ t: 'field', id: t.id, field: fieldOf(t, 'HP')!.id, text });
 	};
 	lines = () => this.log.map((l) => `${l.who}: ${read(l.text)}`);
+	/** Says what this page shows. */
+	sit = (seat: Seat) => this.ws.send(JSON.stringify({ seat }));
 	/** Sends what the room passes on and never answers. */
 	live = (m: LiveMessage) => this.ws.send(JSON.stringify(m));
 	ping = () => this.ws.send('ping');

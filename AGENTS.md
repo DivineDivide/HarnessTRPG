@@ -30,6 +30,8 @@ game's rules: people apply them.
     needs Cloudflare to be tested.
   - `room.ts` is the Durable Object around them: a row per thing, a row per change that also
     holds what takes it back, and the sockets. Each person gets only what changed for them.
+  - `here.ts` is who has what open, kept with each socket. Pointers go from page to page over
+    Cloudflare Realtime (`pointers.ts`), and only where everybody here may look.
   - `routes/` is the addresses under `/api/`; `identity.ts` says who is asking.
 - **`apps/web/src`** is the page: `Tree` on the left, a playground of `Window`s in the middle,
   `Detail` and `Log` on the right. `game.svelte.ts` is what they share, `connection.svelte.ts`

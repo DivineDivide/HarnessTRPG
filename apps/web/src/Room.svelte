@@ -18,8 +18,8 @@
 
 	// RoomPage remounts this for another account, so the first values are the only ones.
 	const game = untrack(() => new Game(id, person));
-	const { conn, desk } = game;
-	$effect(() => () => conn.close());
+	const { conn, desk, together, pointers } = game;
+	$effect(() => () => game.close());
 
 	const view = $derived(conn.view);
 	const room = $derived(view && game.things.get(view.room));
@@ -49,13 +49,27 @@
 	});
 	$effect(() => desk.keep());
 
+	// Also when the room is back, since it knows nothing of a page that comes anew.
+	$effect(() => {
+		if (conn.status === 'open') together.open(windows.map((w) => w.win.id));
+	});
+	$effect(() => pointers.want(together.others.length > 0 && !desk.narrow));
+
 	const undo = () => game.ask({ t: 'undo' });
 	const redo = () => game.ask({ t: 'redo' });
 	$effect(() => shortcut({ keys: 'mod+z', does: t('Take back your last change'), run: undo }));
 	$effect(() => shortcut({ keys: 'mod+shift+z', does: t('Do it again'), run: redo }));
 </script>
 
-<svelte:window onresize={() => desk.resized()} onkeydown={press} />
+<svelte:window
+	onresize={() => desk.resized()}
+	onkeydown={press}
+	onfocusin={(e) => together.focus(e.target)}
+	onfocusout={(e) => together.focus(e.relatedTarget)}
+	oninput={(e) => together.type(e.target)}
+	onpointermove={(e) => pointers.from(e)}
+/>
+<svelte:document onpointerleave={() => pointers.off()} />
 <svelte:head><title>{room ? `${room.name} · HarnessTRPG` : 'HarnessTRPG'}</title></svelte:head>
 
 {#if !view}

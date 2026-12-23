@@ -23,7 +23,14 @@
 		{@const here = game.conn.online.includes(p.id)}
 		{@const who = p.gm ? t('{name} (GM)', { name: p.name }) : p.name}
 		<li class:muted={!here}>
-			<span class="face" class:away={!here}>{[...p.name][0]}</span>
+			<span
+				class="face"
+				class:away={!here}
+				style:background={here ? game.together.tint(p.id) : null}
+				style:color={here ? '#fff' : null}
+			>
+				{[...p.name][0]}
+			</span>
 			<span>{here ? who : t('{name}, away', { name: who })}</span>
 		</li>
 	{/each}

@@ -6,6 +6,7 @@
 	import Icon from './Icon.svelte';
 	import { KIND_LABEL } from './icons';
 	import { follow } from './pointer';
+	import PointerLayer from './PointerLayer.svelte';
 	import { t } from './text';
 
 	let { game, win, thing }: { game: Game; win: Win; thing: ViewThing } = $props();
@@ -106,6 +107,7 @@
 	class:full
 	class:front
 	aria-label={thing.name}
+	data-window={win.id}
 	style:z-index={win.z}
 	style:left="{full ? 0 : x}px"
 	style:top="{full ? 0 : y}px"
@@ -154,6 +156,7 @@
 	<div class="body" class:over={game.carried?.over === thing.id} data-drop={thing.id}>
 		<Body {game} {thing} list={!!win.list} />
 	</div>
+	<PointerLayer {game} id={win.id} />
 	{#each full ? [] : SIDES as side (side)}
 		<div class="side {side}" aria-hidden="true" onpointerdown={(e) => resize(e, side)}></div>
 	{/each}
