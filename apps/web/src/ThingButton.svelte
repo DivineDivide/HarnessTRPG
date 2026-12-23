@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { label } from './accounts';
 	import type { Game } from './game.svelte';
 	import Icon from './Icon.svelte';
 	import { KIND_LABEL } from './icons';
 	import { follow } from './pointer';
+	import { t } from './text';
 	import type { ViewThing } from '../worker/protocol';
 
 	let { game, thing, look }: { game: Game; thing: ViewThing; look: 'row' | 'icon' | 'token' } =
@@ -17,7 +17,7 @@
 		return [...word].length <= 2 ? word : '';
 	});
 	const about = $derived(
-		[KIND_LABEL[thing.kind], thing.owner && label(thing.owner), hidden && 'hidden']
+		[t(KIND_LABEL[thing.kind]), thing.owner && game.nameOf(thing.owner), hidden && t('hidden')]
 			.filter(Boolean)
 			.join(', ')
 	);

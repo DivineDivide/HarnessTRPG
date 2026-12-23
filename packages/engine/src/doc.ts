@@ -306,7 +306,7 @@ export function blank(kind: Kind): Value {
 	}
 }
 
-function fits(kind: Kind, v: unknown): boolean {
+export function fits(kind: Kind, v: unknown): boolean {
 	switch (kind) {
 		case 'number':
 			return typeof v === 'number' && Number.isFinite(v);

@@ -6,6 +6,7 @@
 	import Icon from './Icon.svelte';
 	import { KIND_LABEL } from './icons';
 	import { follow } from './pointer';
+	import { t } from './text';
 
 	let { game, win, thing }: { game: Game; win: Win; thing: ViewThing } = $props();
 
@@ -117,7 +118,7 @@
 	<header
 		tabindex="0"
 		role="group"
-		aria-label="Move {thing.name} with the arrow keys"
+		aria-label={t('Move {thing} with the arrow keys', { thing: thing.name })}
 		onpointerdown={drag}
 		ondblclick={(e) => {
 			if (!(e.target as Element).closest('button')) win.full = !win.full;
@@ -126,12 +127,12 @@
 	>
 		<Icon name={thing.kind} />
 		<b class="names">{thing.name}</b>
-		<span class="kind">{KIND_LABEL[thing.kind]}</span>
+		<span class="kind">{t(KIND_LABEL[thing.kind])}</span>
 		{#if thing.kind === 'scene' && thing.inside}
-			<div class="look" role="group" aria-label="Show as">
+			<div class="look" role="group" aria-label={t('Show as')}>
 				{#each [false, true] as list (list)}
 					<button aria-pressed={!!win.list === list} onclick={() => (win.list = list)}>
-						{list ? 'List' : 'Map'}
+						{list ? t('List') : t('Map')}
 					</button>
 				{/each}
 			</div>
@@ -139,14 +140,14 @@
 		{#if !desk.narrow}
 			<button
 				class="tool"
-				aria-label={win.full ? 'Back to its size' : 'Fill the playground'}
-				data-tip={win.full ? 'Back to its size' : 'Fill the playground'}
+				aria-label={win.full ? t('Back to its size') : t('Fill the playground')}
+				data-tip={win.full ? t('Back to its size') : t('Fill the playground')}
 				onclick={() => (win.full = !win.full)}
 			>
 				<Icon name={win.full ? 'unfill' : 'fill'} />
 			</button>
 		{/if}
-		<button class="tool" aria-label="Close" data-close onclick={() => desk.close(win.id)}>
+		<button class="tool" aria-label={t('Close')} data-close onclick={() => desk.close(win.id)}>
 			<Icon name="close" />
 		</button>
 	</header>

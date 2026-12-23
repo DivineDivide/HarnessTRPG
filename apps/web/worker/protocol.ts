@@ -1,5 +1,10 @@
 // What the page and a room say to each other over the room's socket, as JSON.
-import type { Field, Kind, Who } from './tree';
+import type { Op } from 'engine/sync';
+import type { Field, Fixed, Tab } from './fields';
+import type { Words } from './say';
+import type { Person } from './table';
+import type { handlers } from './topics';
+import type { Kind, Who } from './tree';
 
 /** The BCDice rules a table can roll by, and what the page calls them. */
 export const DICE_RULES = {
@@ -21,6 +26,8 @@ export interface Listed {
 	at?: number;
 }
 
+export type ViewField = Field;
+
 /** One thing as one person may see it. */
 export interface ViewThing {
 	id: string;
@@ -35,62 +42,61 @@ export interface ViewThing {
 	picture?: string;
 	/** False when only its name and picture may be seen: then it has no fields here. */
 	inside: boolean;
-	fields: Field[];
+	fields: readonly ViewField[];
+	tabs?: Fixed<Tab[]>;
 	edit: boolean;
 	take: boolean;
 	use: boolean;
 	/** The rest is set only for those who may change it. Unset, its holder's owner has it. */
 	ownerSet?: boolean;
-	seen?: Who;
-	open?: Who;
+	seen?: Fixed<Who>;
+	open?: Fixed<Who>;
 }
 
 export interface View {
 	me: { id: string; gm: boolean };
-	gm: string;
+	/** Whoever made the room. */
+	owner: string;
 	/** Everyone who has joined, in the order they came. */
-	people: { id: string; online: boolean }[];
+	people: Fixed<Person[]>;
 	room: string;
 	dice: DiceRules;
 	discord: string;
+	/** In order. */
 	things: ViewThing[];
 }
 
 /** One log line, worded for the person it is sent to. */
 export interface LogEntry {
-	id: number;
 	at: number;
 	who: string;
-	text: string;
-	roll?: boolean;
+	text: Words;
+	roll?: true;
 }
 
-export type ClientMessage =
-	| { t: 'add'; parent: string; kind: Kind }
-	| { t: 'move'; id: string; to: string; x?: number; y?: number }
-	| { t: 'copy'; id: string }
-	| { t: 'remove'; id: string }
-	| { t: 'rename'; id: string; name: string }
-	/** Text as typed: -7 takes seven off a number. Null removes the field. */
-	| { t: 'field'; id: string; key: string; value: string | null }
-	/** Null leaves it to the holder's owner. */
-	| { t: 'owner'; id: string; owner: string | null }
-	| { t: 'seen'; id: string; who: Who }
-	| { t: 'open'; id: string; who: Who }
-	/** Opens a thing's window for everyone who may see it. */
-	| { t: 'show'; id: string }
-	| { t: 'press'; id: string }
-	/** Dice typed by hand; `from` is the thing whose fields it may name. */
-	| { t: 'roll'; text: string; from?: string }
-	| { t: 'dice'; rules: DiceRules }
-	| { t: 'discord'; link: string }
-	| { t: 'save' }
-	| { t: 'export' };
+type Handlers = typeof handlers;
+/** Each message is what its handler in `topics/` takes, with the handler's name as `t`. */
+export type ClientMessage = {
+	[T in keyof Handlers]: { t: T } & Parameters<Handlers[T]>[2];
+}[keyof Handlers];
+
+/** What a page sends: a message, and an id of its own by which the room answers it. */
+export type Sent = (ClientMessage | { t: 'undo' } | { t: 'redo' }) & {
+	mid: string;
+	/** Set when it is sent again after a lost connection, since it may have been done already. */
+	again?: true;
+};
 
 export type ServerMessage =
-	| { t: 'state'; view: View; log: LogEntry[]; full: boolean }
+	/** On joining, and on coming back. */
+	| { t: 'full'; view: View; log: LogEntry[]; online: string[] }
+	/** What changed in this person's view since the last message. */
+	| { t: 'change'; ops: Op[]; log: LogEntry[] }
+	/** To its sender, once a message is dealt with and what it changed is sent. */
+	| { t: 'ack'; mid: string; error?: Words }
+	| { t: 'online'; online: string[] }
 	| { t: 'made'; id: string }
 	| { t: 'show'; id: string }
 	| { t: 'saved'; name: string }
 	| { t: 'file'; name: string; json: string }
-	| { t: 'error'; message: string };
+	| { t: 'error'; message: Words };

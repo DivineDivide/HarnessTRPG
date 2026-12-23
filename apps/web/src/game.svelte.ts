@@ -1,7 +1,9 @@
 import type { ClientMessage, ViewThing } from '../worker/protocol';
-import { mapSize, type Kind } from '../worker/tree';
+import { say, type Words } from '../worker/say';
+import { GM, mapSize, type Kind } from '../worker/tree';
 import { Connection } from './connection.svelte';
 import { CELL, Desk, MIN } from './desk.svelte';
+import { t, told } from './text';
 
 interface Landing {
 	/** A thing's id, or the playground. */
@@ -32,11 +34,11 @@ function sizeOf(t: ViewThing): [number, number] {
 export class Game {
 	readonly conn: Connection;
 	readonly desk: Desk;
-	things = $derived.by(() => new Map(this.conn.view?.things.map((t) => [t.id, t])));
+	things = $derived.by(() => new Map(this.conn.view?.things.map((x) => [x.id, x])));
 	private readonly inside = $derived.by(() => {
 		const out = new Map<string, ViewThing[]>();
-		for (const t of this.things.values())
-			if (t.parent) out.set(t.parent, [...(out.get(t.parent) ?? []), t]);
+		for (const x of this.things.values())
+			if (x.parent) out.set(x.parent, [...(out.get(x.parent) ?? []), x]);
 		return out;
 	});
 	selected = $derived.by(
@@ -45,18 +47,21 @@ export class Game {
 	carried = $state<{ thing: ViewThing; x: number; y: number; over: string } | null>(null);
 	/** A thing just made, whose name is ready to type. */
 	made = $state('');
-	/** Good news, shown until the next. */
-	note = $state('');
+	/** The latest thing to tell this person. Numbered, so the same words again are news again. */
+	notice = $state.raw<{ text: string; n: number } | null>(null);
+	private notices = 0;
 
 	constructor(room: string, person: string) {
 		this.conn = new Connection(room, person);
 		this.desk = new Desk(`harness-desk-${room}-${person}`);
+		this.conn.onNotice = (words) => this.tell(words);
 		this.conn.onMessage = (m) => {
 			if (m.t === 'made') {
 				this.desk.selected = this.made = m.id;
 				if (this.desk.narrow) this.desk.right = true;
 			} else if (m.t === 'show') this.open(m.id);
-			else if (m.t === 'saved') this.note = `Saved ${m.name}. Start a room from it in the lobby.`;
+			else if (m.t === 'saved')
+				this.tell(say('Saved {name}. Start a room from it in the lobby.', { name: m.name }));
 			else if (m.t === 'file') download(`${m.name}.json`, m.json);
 		};
 	}
@@ -65,9 +70,28 @@ export class Game {
 		return this.conn.view!.me;
 	}
 
+	/** Changes something. It is kept and sent later when the room is away. */
 	send(m: ClientMessage): void {
-		this.note = '';
+		this.notice = null;
 		this.conn.send(m);
+	}
+
+	/** Asks for something that only means anything now, such as a roll. */
+	ask(m: ClientMessage | { t: 'undo' } | { t: 'redo' }): void {
+		this.notice = null;
+		this.conn.ask(m);
+	}
+
+	tell(words: Words): void {
+		const text = told(words);
+		this.notice = { text: text.charAt(0).toUpperCase() + text.slice(1), n: ++this.notices };
+	}
+
+	/** A person's name, or the GM's for what is kept from players. */
+	nameOf(id: string | undefined): string {
+		if (!id) return t('Nobody');
+		if (id === GM) return t('GM');
+		return this.conn.view?.people.find((p) => p.id === id)?.name ?? id;
 	}
 
 	holds(id: string): ViewThing[] {
@@ -75,8 +99,8 @@ export class Game {
 	}
 
 	open(id: string, at?: { x: number; y: number }): void {
-		const t = this.things.get(id);
-		if (t) this.desk.open(id, sizeOf(t), at);
+		const thing = this.things.get(id);
+		if (thing) this.desk.open(id, sizeOf(thing), at);
 	}
 
 	/** What a dragged thing would land on at this point of the screen. */

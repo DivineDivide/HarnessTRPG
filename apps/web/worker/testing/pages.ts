@@ -1,0 +1,103 @@
+// Drives the real room in Cloudflare's own runtime, the way pages do.
+import { apply } from 'engine/sync';
+import { afterAll, beforeAll, expect } from 'vitest';
+import { createTestHarness } from 'wrangler';
+import millCreek from '../../../../systems/mill-creek.json';
+import { fieldOf } from '../fields';
+import type { ClientMessage, LogEntry, ServerMessage, View } from '../protocol';
+import { read } from '../say';
+
+const server = createTestHarness({
+	root: import.meta.dirname,
+	workers: [{ configPath: './wrangler.jsonc' }]
+});
+let url: URL;
+
+/** Starts the runtime for a test file. */
+export function start(): void {
+	beforeAll(async () => {
+		({ url } = await server.listen());
+	}, 60_000);
+	afterAll(() => server.close());
+}
+
+export const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+export const watch = async (room: string) =>
+	(await (await fetch(new URL(`/${room}/watch`, url))).json()) as { woke: number; rows: number };
+/** What a room answers a plain request for its socket with. */
+export const status = async (room: string) =>
+	(await fetch(new URL(`/${room}/ws?as=bob`, url))).status;
+/** What Cloudflare does to a quiet room, at once. */
+export const sleep = (name: string) =>
+	server.getWorker().evictDurableObject('ROOMS', { name, webSockets: 'hibernate' });
+
+/** One page: its view kept up to date by what the room sends, as the site's page does. */
+export class Page {
+	view!: View;
+	log: LogEntry[] = [];
+	online: string[] = [];
+	got: ServerMessage[] = [];
+	pongs = 0;
+	private n = 0;
+	private constructor(
+		private readonly ws: WebSocket,
+		private readonly as: string
+	) {}
+
+	static async open(room: string, as: string): Promise<Page> {
+		const at = new URL(`/${room}/ws?as=${as}`, url);
+		at.protocol = 'ws:';
+		const page = new Page(new WebSocket(at.href), as);
+		page.ws.onmessage = (e) => (e.data === 'pong' ? page.pongs++ : page.take(JSON.parse(e.data)));
+		await page.until(() => page.got.length > 0);
+		return page;
+	}
+
+	private take(m: ServerMessage) {
+		if (m.t === 'full') Object.assign(this, { view: m.view, log: m.log, online: m.online });
+		else if (m.t === 'change') {
+			for (const op of m.ops) apply(this.view, op);
+			this.log.push(...m.log);
+		} else if (m.t === 'online') this.online = m.online;
+		this.got.push(m);
+	}
+
+	async until(ok: () => boolean) {
+		for (let i = 0; !ok(); i++) {
+			if (i > 400) throw new Error(`${this.as} waited in vain`);
+			await wait(5);
+		}
+	}
+
+	/** Sends one message and waits for its answer: the refusal, if any. */
+	async send(m: ClientMessage | { t: 'undo' } | { t: 'redo' }, more: object = {}) {
+		const mid = `${this.as}-${++this.n}`;
+		this.ws.send(JSON.stringify({ mid, ...m, ...more }));
+		const sent = (more as { mid?: string }).mid ?? mid;
+		const from = this.got.length;
+		const answer = () => this.got.slice(from).find((x) => x.t === 'ack' && x.mid === sent);
+		await this.until(() => !!answer());
+		const { error } = answer() as { error?: Parameters<typeof read>[0] };
+		return error && read(error);
+	}
+
+	thing = (name: string) => this.view.things.find((t) => t.name === name)!;
+	hp = (name: string) => (fieldOf(this.thing(name), 'HP')!.value as { cur: number }).cur;
+	hit = (name: string, text: string) => {
+		const t = this.thing(name);
+		return this.send({ t: 'field', id: t.id, field: fieldOf(t, 'HP')!.id, text });
+	};
+	lines = () => this.log.map((l) => `${l.who}: ${read(l.text)}`);
+	ping = () => this.ws.send('ping');
+	/** The connection drops, with no word to the room first. */
+	close = () => this.ws.close();
+}
+
+let rooms = 0;
+export async function room() {
+	const name = `room${++rooms}`;
+	const body = JSON.stringify(millCreek);
+	const made = await fetch(new URL(`/${name}/make`, url), { method: 'POST', body });
+	expect(await made.json()).toEqual({});
+	return name;
+}

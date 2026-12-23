@@ -1,42 +1,74 @@
 import { describe, expect, it } from 'vitest';
+import { fieldOf } from './fields';
 import type { ClientMessage, ViewThing } from './protocol';
+import { read } from './say';
 import { readSystem, writeSystem } from './system';
 import { SYSTEMS } from './systems';
-import { readEntry, Table, type NewEntry } from './table';
+import { readEntry, Table } from './table';
+import type { Step } from './tree';
 
 /** Mill Creek with Gina as GM, Alice playing Alice and Bob playing Bob. */
 function game(...dice: number[]) {
-	const table = Table.create(SYSTEMS['mill-creek'], 'gina');
+	const table = Table.create(SYSTEMS['mill-creek'], { id: 'gina', name: 'Gina' });
 	table.roller = () => dice.shift()!;
-	table.join('alice');
-	table.join('bob');
-	const things = (as: string) => table.view(as, []).things;
+	table.join('alice', 'Alice');
+	table.join('bob', 'Bob');
+	table.settle();
+	const things = (as: string) => table.view(as).things;
 	const find = (as: string, name: string, inside?: string): ViewThing | undefined => {
 		const holder = inside && things('gina').find((t) => t.name === inside)!.id;
 		return things(as).find((t) => t.name === name && (!holder || t.parent === holder));
 	};
 	const id = (name: string, inside?: string) => find('gina', name, inside)!.id;
+	const field = (name: string, label: string) =>
+		fieldOf(
+			things('gina').find((t) => t.name === name)!,
+			label
+		)!.id;
 	const heard: Record<string, string[]> = { gina: [], alice: [], bob: [], carol: [] };
+	const steps: Record<string, Step[]> = {};
 	/** Handles a message and records the line each person gets, a later joiner's included. */
 	const send = (as: string, m: ClientMessage) => {
-		const r = table.handle(as, m);
-		const lines = (p: string) =>
-			(r.log ?? []).map((e: NewEntry) => readEntry(e, p)).filter((l) => l !== undefined);
+		let r;
+		try {
+			r = table.handle(as, m);
+		} catch (e) {
+			table.rollback();
+			throw e;
+		}
+		const { step } = table.changes();
+		if (step.done.length) (steps[as] ??= []).push(JSON.parse(JSON.stringify(step)));
+		table.settle();
+		const lines = (p: string) => {
+			const words = r.log && readEntry(r.log, p);
+			return words ? [read(words)] : [];
+		};
 		for (const p of Object.keys(heard)) heard[p].push(...lines(p));
 		return { ...r, lines };
+	};
+	/** As the room does: this person's last step, taken back or done again. */
+	const undo = (as: string, step: Step, again = false) => {
+		try {
+			return table.takeBack(as, step, again);
+		} catch (e) {
+			table.rollback();
+			throw e;
+		} finally {
+			table.settle();
+		}
 	};
 	send('gina', { t: 'owner', id: id('Alice'), owner: 'alice' });
 	send('gina', { t: 'owner', id: id('Bob'), owner: 'bob' });
 	for (const p of Object.keys(heard)) heard[p].length = 0;
-	return { table, find, id, send, heard };
+	return { table, find, id, field, send, heard, steps, undo };
 }
 
 describe('Table', () => {
 	it('plays a shot by hand: Shoot, Damage, then the GM types the loss', () => {
-		const { id, send, find, heard } = game(30, 7);
+		const { id, field, send, find, heard } = game(30, 7);
 		send('alice', { t: 'press', id: id('Shoot', 'Alice') });
 		send('alice', { t: 'press', id: id('Damage', 'Revolver') });
-		send('gina', { t: 'field', id: id('Cultist'), key: 'HP', value: '-7' });
+		send('gina', { t: 'field', id: id('Cultist'), field: field('Cultist', 'HP'), text: '-7' });
 		expect(heard.gina).toEqual([
 			'Shoot: (1D100<=50) → 30 → Success',
 			'Damage: (1D10) → 7',
@@ -44,7 +76,10 @@ describe('Table', () => {
 		]);
 		// Bob can't see into the Backpack or the Cultist: he gets the dice, not the names.
 		expect(heard.bob).toEqual(['Shoot: (1D100<=50) → 30 → Success', '(1D10) → 7']);
-		expect(find('gina', 'Cultist')!.fields[0]).toEqual({ key: 'HP', value: 2, max: 9 });
+		expect(find('gina', 'Cultist')!.fields[0]).toMatchObject({
+			label: 'HP',
+			value: { cur: 2, max: 9 }
+		});
 		expect(find('bob', 'Cultist')).toMatchObject({ inside: false, fields: [] });
 	});
 
@@ -55,8 +90,8 @@ describe('Table', () => {
 		send('alice', { t: 'move', id: rope, to: id('Backpack', 'Alice') });
 		expect(find('alice', 'Rope')).toMatchObject({ take: true, edit: true, owner: 'alice' });
 		send('alice', { t: 'rename', id: rope, name: 'Silk rope' });
-		send('alice', { t: 'field', id: rope, key: 'Length', value: '15' });
-		const sent = JSON.stringify([table.view('bob', []), heard.bob.slice(1)]);
+		send('alice', { t: 'addField', id: rope, label: 'Length', text: '15' });
+		const sent = JSON.stringify([table.view('bob'), heard.bob.slice(1)]);
 		expect(sent).not.toMatch(new RegExp(`rope|Length|${rope}`, 'i'));
 		expect(heard.bob).toEqual(['takes Rope']);
 		expect(heard.alice[0]).toBe('moves Rope from The old mill to Backpack');
@@ -67,10 +102,10 @@ describe('Table', () => {
 	});
 
 	it('names nothing hidden in anyone else’s log', () => {
-		const { id, send, heard } = game(12, 3);
+		const { id, field, send, heard } = game(12, 3);
 		const [page, cellar] = [id('Torn page'), id('The cellar')];
 		send('gina', { t: 'rename', id: page, name: 'Bloody page' });
-		send('gina', { t: 'field', id: page, key: 'Text', value: 'Run.' });
+		send('gina', { t: 'field', id: page, field: field('Bloody page', 'Text'), text: 'Run.' });
 		send('gina', { t: 'move', id: id('Cultist'), to: cellar });
 		send('gina', { t: 'press', id: id('Shoot', 'Cultist') });
 		expect(heard.gina.at(-1)).toMatch(/^Cultist · Shoot: /);
@@ -88,16 +123,24 @@ describe('Table', () => {
 		const { table, id, send, find, heard } = game();
 		send('gina', { t: 'move', id: id('Alice'), to: id('The cellar') });
 		const alice = find('alice', 'Alice')!;
-		expect(alice.parent).toBe(table.view('alice', []).room);
+		expect(alice.parent).toBe(table.view('alice').room);
 		expect(alice).not.toHaveProperty('x');
 		expect(find('bob', 'Alice')).toBeUndefined();
-		expect(JSON.stringify([table.view('alice', []), heard.alice])).not.toContain('cellar');
+		expect(JSON.stringify([table.view('alice'), heard.alice])).not.toContain('cellar');
 	});
 
 	it('refuses what is not yours, and a guessed id says no more than "gone"', () => {
-		const { id, send } = game();
+		const { id, field, send } = game();
 		const refused: [string, ClientMessage, string][] = [
-			['bob', { t: 'field', id: id('Alice'), key: 'HP', value: '0' }, "Alice isn't yours"],
+			[
+				'bob',
+				{ t: 'field', id: id('Alice'), field: field('Alice', 'HP'), text: '0' },
+				"Alice isn't yours"
+			],
+			['bob', { t: 'addField', id: id('Alice'), label: 'x', text: '0' }, "Alice isn't yours"],
+			['alice', { t: 'field', id: id('Alice'), field: field('Bob', 'HP'), text: '0' }, 'gone'],
+			['alice', { t: 'addField', id: id('Alice'), label: 'hp', text: '0' }, 'has a hp already'],
+			['alice', { t: 'toString' } as never, 'out of date'],
 			['bob', { t: 'press', id: id('Shoot', 'Alice') }, "Shoot isn't yours to use."],
 			['bob', { t: 'move', id: id('Alice'), to: id('Bob') }, "Alice isn't yours to move."],
 			['bob', { t: 'rename', id: id('Torn page'), name: 'x' }, 'That is gone.'],
@@ -135,7 +178,7 @@ describe('Table', () => {
 		const crate = add(mill, 'item', 'Crate');
 		send('gina', { t: 'move', id: chest, to: crate });
 		expect(() => steal(crate)).toThrow('Chest is closed, so only the GM can hand it over.');
-		expect(JSON.stringify(table.view('bob', []))).not.toContain('Idol');
+		expect(JSON.stringify(table.view('bob'))).not.toContain('Idol');
 		send('gina', { t: 'open', id: chest, who: 'all' });
 		steal(crate);
 		expect(find('bob', 'Idol')).toMatchObject({ owner: 'bob' });
@@ -154,9 +197,10 @@ describe('Table', () => {
 	});
 
 	it('shows a picture only from a safe link', () => {
-		const { id, send, find } = game();
-		const picture = (value: string) => {
-			send('alice', { t: 'field', id: id('Alice'), key: 'Picture', value });
+		const { id, field, send, find } = game();
+		send('alice', { t: 'addField', id: id('Alice'), label: 'Picture', text: 'x' });
+		const picture = (text: string) => {
+			send('alice', { t: 'field', id: id('Alice'), field: field('Alice', 'Picture'), text });
 			return find('bob', 'Alice')!.picture;
 		};
 		expect(picture('https://example.com/a.png')).toBe('https://example.com/a.png');
@@ -166,25 +210,29 @@ describe('Table', () => {
 	});
 
 	it('reads what is typed into a field', () => {
-		const { id, send, find } = game();
+		const { id, field, send, find } = game();
 		const alice = id('Alice');
-		const type = (key: string, value: string | null) =>
-			send('alice', { t: 'field', id: alice, key, value });
-		const field = (key: string) => find('alice', 'Alice')!.fields.find((f) => f.key === key);
+		const add = (label: string, text: string) =>
+			send('alice', { t: 'addField', id: alice, label, text });
+		const type = (label: string, text: string) =>
+			send('alice', { t: 'field', id: alice, field: field('Alice', label), text });
+		const value = (label: string) => fieldOf(find('alice', 'Alice')!, label)?.value;
 		type('hp', '−4');
-		expect(field('HP')).toEqual({ key: 'HP', value: 11, max: 15 });
+		expect(value('HP')).toEqual({ cur: 11, max: 15 });
 		type('HP', '+ 2');
 		type('HP', '20/30');
-		expect(field('HP')).toEqual({ key: 'HP', value: 20, max: 30 });
+		expect(value('HP')).toEqual({ cur: 20, max: 30 });
 		expect(() => type('HP', 'lots')).toThrow('HP is a number');
 		expect(() => type('HP', '9'.repeat(400))).toThrow('too big');
-		type('Luck', '55');
-		type('Trade', 'Librarian');
+		add('Luck', '55');
+		add('Trade', 'Librarian');
 		type('Trade', '7');
-		expect([field('Luck')?.value, field('Trade')?.value]).toEqual([55, '7']);
-		type('Luck', null);
-		expect(field('Luck')).toBeUndefined();
-		expect(() => type('a{b}', '1')).toThrow("can't hold {");
+		expect([value('Luck'), value('Trade')]).toEqual([55, '7']);
+		type('Luck', '5/9');
+		expect(value('Luck')).toEqual({ cur: 5, max: 9 });
+		send('alice', { t: 'removeField', id: alice, field: field('Alice', 'Luck') });
+		expect(value('Luck')).toBeUndefined();
+		expect(() => add('a{b}', '1')).toThrow("can't hold a {");
 	});
 
 	it('finds a Move’s field on its holders, then on the presser’s own character', () => {
@@ -217,37 +265,157 @@ describe('Table', () => {
 		expect(pressed.lines('bob')).toEqual(['Shoot: (1D100<=25) → 20 → Success']);
 	});
 
-	it('comes back from its save as it was', () => {
+	it('comes back from its stored rows as it was', () => {
 		const { table, id, send } = game();
 		send('alice', { t: 'move', id: id('Rope'), to: id('Backpack', 'Alice') });
-		const back = new Table(JSON.parse(JSON.stringify(table.saved())));
-		for (const p of ['gina', 'alice', 'bob']) expect(back.view(p, [])).toEqual(table.view(p, []));
+		const back = new Table(table.about, JSON.parse(JSON.stringify(table.tree.all())).reverse());
+		for (const p of ['gina', 'alice', 'bob']) expect(back.view(p)).toEqual(table.view(p));
+	});
+
+	it('hands back only the things a change touched', () => {
+		const { table, id, field } = game();
+		const alice = id('Alice');
+		table.handle('alice', { t: 'field', id: alice, field: field('Alice', 'HP'), text: '-7' });
+		expect(table.changes().things.map(([x]) => x)).toEqual([alice]);
+		expect(table.changes().about).toBeUndefined();
+		expect(table.changes().step.done).toEqual([
+			{ k: 'set', p: ['things', alice, 'fields', field('Alice', 'HP'), 'value', 'cur'], v: 8 }
+		]);
+	});
+
+	it('tells a player nothing of how a field works, only what it shows', () => {
+		const { table, id, field, send, find } = game();
+		const [bob, hp] = [id('Bob'), field('Bob', 'HP')];
+		const t = table.tree.edit(table.tree.get(bob));
+		t.fields.find((f) => f.id === hp)!.rules = [
+			{ id: 'r', when: { press: 'x' }, then: ['HP -= [The vampire]!Bite'] }
+		];
+		table.settle();
+		expect(JSON.stringify(find('bob', 'Bob'))).toContain('vampire');
+		expect(JSON.stringify(find('alice', 'Bob'))).not.toContain('vampire');
+		send('gina', { t: 'rename', id: bob, name: 'Rob' });
+	});
+});
+
+describe('taking back', () => {
+	it('undoes and redoes a person’s own step, and nobody else’s since', () => {
+		const { id, field, send, find, steps, undo } = game();
+		const [alice, hp] = [id('Alice'), field('Alice', 'HP')];
+		const now = () => fieldOf(find('gina', 'Alice')!, 'HP')!.value;
+		send('alice', { t: 'field', id: alice, field: hp, text: '-7' });
+		expect(undo('alice', steps.alice[0])).toBe(true);
+		expect(now()).toEqual({ cur: 15, max: 15 });
+		expect(undo('alice', steps.alice[0], true)).toBe(true);
+		expect(now()).toEqual({ cur: 8, max: 15 });
+		send('gina', { t: 'field', id: alice, field: hp, text: '3' });
+		expect(undo('alice', steps.alice[0])).toBe(false);
+		expect(now()).toEqual({ cur: 3, max: 15 });
+	});
+
+	it('brings back a removed character with all it held, where it stood', () => {
+		const { table, id, send, steps, undo } = game();
+		const before = table.view('gina').things;
+		send('gina', { t: 'remove', id: id('Alice') });
+		expect(table.view('gina').things.length).toBeLessThan(before.length - 3);
+		expect(undo('gina', steps.gina.at(-1)!)).toBe(true);
+		expect(table.view('gina').things).toEqual(before);
+	});
+
+	it('leaves the table whole when what it needs is gone', () => {
+		const { table, id, send, steps, undo } = game();
+		const mill = id('The old mill');
+		send('gina', { t: 'add', parent: mill, kind: 'backpack' });
+		const [, , made] = steps.gina;
+		const sack = id('New backpack');
+		send('alice', { t: 'move', id: id('Rope'), to: sack });
+		const before = table.view('gina');
+		// Taking back the sack would leave the rope in nothing.
+		expect(() => undo('gina', made)).toThrow("can't be taken back");
+		expect(table.view('gina')).toEqual(before);
+		send('gina', { t: 'move', id: id('Rope'), to: mill });
+		send('gina', { t: 'remove', id: sack });
+		expect(undo('alice', steps.alice[0])).toBe(false);
+	});
+
+	it('never undoes past what a person may still change', () => {
+		const { id, field, send, steps, undo } = game();
+		const [bob, hp] = [id('Bob'), field('Bob', 'HP')];
+		send('bob', { t: 'field', id: bob, field: hp, text: '-1' });
+		send('gina', { t: 'owner', id: bob, owner: 'alice' });
+		expect(() => undo('bob', steps.bob[0])).toThrow("Bob isn't yours to change any more.");
+		send('gina', { t: 'seen', id: bob, who: [] });
+		send('gina', { t: 'rename', id: bob, name: 'The traitor' });
+		// A thing hidden since tells nothing, its new name least of all.
+		expect(() => undo('bob', steps.bob[0])).toThrow('That is gone.');
+		send('gina', { t: 'dice', rules: 'DiceBot' });
+		expect(() => undo('bob', steps.gina.at(-1)!)).toThrow('Only the GM');
+		expect(undo('gina', steps.gina.at(-1)!)).toBe(true);
 	});
 });
 
 describe('a system', () => {
 	it('is the table as it stands, without its people', () => {
-		const { table, id, send } = game();
-		send('gina', { t: 'field', id: id('Cultist'), key: 'HP', value: '-7' });
+		const { table, id, field, send } = game();
+		send('gina', { t: 'field', id: id('Cultist'), field: field('Cultist', 'HP'), text: '-7' });
 		send('gina', { t: 'seen', id: id('Torn page'), who: ['alice'] });
 		send('alice', { t: 'move', id: id('Rope'), to: id('Backpack', 'Alice') });
 		const { save } = send('gina', { t: 'save' });
 		expect(JSON.stringify(save)).not.toMatch(/gina|"alice"|"bob"/);
 
-		const opened = Table.create(JSON.parse(JSON.stringify(save)), 'dave');
+		const opened = Table.create(JSON.parse(JSON.stringify(save)), { id: 'dave', name: 'Dave' });
 		const plain = (t: Table, as: string) => {
-			const { things } = t.view(as, []);
+			const { things } = t.view(as);
 			const names = new Map(things.map((x) => [x.id, x.name]));
 			return things.map((x) => [names.get(x.parent!), x.kind, x.name, x.x, x.y, x.fields]);
 		};
 		expect(plain(opened, 'dave').sort()).toEqual(plain(table, 'gina').sort());
-		opened.join('alice');
-		expect(opened.view('alice', []).things.map((t) => t.name)).not.toContain('Torn page');
+		opened.join('alice', 'Alice');
+		expect(opened.view('alice').things.map((t) => t.name)).not.toContain('Torn page');
 	});
 
-	it.each(Object.entries(SYSTEMS))('%s opens and writes back the same', (_, file) => {
-		const { tree, dice } = readSystem(file);
-		expect(writeSystem(tree, dice)).toEqual(file);
+	it.each(Object.entries(SYSTEMS))('%s opens, and what it writes opens the same', (_, file) => {
+		const plain = (t: ReturnType<typeof readSystem>) =>
+			JSON.stringify(writeSystem(t.tree, t.dice)).replace(/"id":"\w+",?/g, '');
+		const first = readSystem(file);
+		const again = readSystem(JSON.parse(JSON.stringify(writeSystem(first.tree, first.dice))));
+		expect(plain(again)).toEqual(plain(first));
+		expect(first.tree.get(first.tree.rootId).name).toBe(file.room.name);
+	});
+
+	it('gives every thing a new id, and its formulas and rules follow', () => {
+		const file = {
+			format: 2,
+			dice: 'DiceBot',
+			room: {
+				kind: 'room',
+				name: 'R',
+				holds: [
+					{ id: 'gm', kind: 'move', name: 'Curse' },
+					{
+						id: 'mira',
+						kind: 'character',
+						name: 'Mira',
+						fields: [
+							{ id: 'might', label: 'Might', kind: 'number', value: 2 },
+							{ label: 'Defense', kind: 'formula', formula: '10 + @{mira!might}' },
+							{
+								label: 'HP',
+								kind: 'resource',
+								value: { cur: 7, max: 12 },
+								rules: [{ id: 'r', when: { press: 'gm!' }, then: ['HP -= 1d6'] }]
+							},
+							{ label: 'Turn', kind: 'clock' }
+						]
+					}
+				]
+			}
+		};
+		const { tree } = readSystem(file);
+		const [move, mira] = tree.children(tree.rootId);
+		expect(mira.id).not.toBe('mira');
+		expect(mira.fields[1].formula).toBe(`10 + @{${mira.id}!might}`);
+		expect(mira.fields[2].rules![0].when).toEqual({ press: `${move.id}!` });
+		expect(mira.fields[3].value).toBe(1);
 	});
 
 	it('says what is wrong with a file it refuses', () => {
@@ -265,6 +433,13 @@ describe('a system', () => {
 		expect(() => open(room({ kind: 'item', name: 'x', fields: { HP: ['a', 2] } }))).toThrow(
 			"HP isn't a number or text"
 		);
+		const field = (f: object) => () => open(room({ kind: 'item', name: 'x', fields: [f] }));
+		expect(field({ label: 'A', kind: 'map' })).toThrow('no such kind');
+		expect(field({ label: 'A', kind: 'number', value: 'x' })).toThrow('A holds no number');
+		expect(field({ label: 'A', kind: 'text', formula: 3 })).toThrow('a formula that is not text');
+		expect(field({ label: 'A', kind: 'table', columns: [{}] })).toThrow('malformed columns');
+		const two = { kind: 'item', name: 'x', fields: { hp: 1, HP: 2 } };
+		expect(() => open(room(two))).toThrow('two fields named HP');
 		const many = Array.from({ length: 1001 }, () => ({ kind: 'item', name: 'x' }));
 		expect(() => open(room(...many))).toThrow('past 1000 things');
 	});

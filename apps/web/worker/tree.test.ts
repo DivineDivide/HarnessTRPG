@@ -7,7 +7,7 @@ const bob = { id: 'bob', gm: false };
 
 /** A room with a scene; Alice and Bob, played by alice and bob; Alice's Backpack holds a Rope. */
 function table() {
-	const root: Thing = { id: 'room', kind: 'room', name: 'Mill Creek', fields: [] };
+	const root: Thing = { id: 'room', kind: 'room', name: 'Mill Creek', n: 0, fields: [] };
 	const tree = new Tree('room', [root]);
 	const add = (kind: Kind, name: string, parent: Thing) => tree.add(kind, name, parent);
 	const mill = add('scene', 'Mill', root);
@@ -53,8 +53,8 @@ describe('Tree', () => {
 		expect(pack2.id).not.toBe(pack.id);
 		expect(tree.children(pack2.id).map((t) => t.name)).toEqual(['Rope']);
 		expect([twin.x, twin.y]).toEqual([2, 0]);
-		twin.fields[0].value = 1;
-		expect(a.fields[0].value).toBe(10);
+		twin.fields[0].value = { cur: 1, max: 10 };
+		expect(a.fields[0].value).toEqual({ cur: 10, max: 10 });
 		tree.remove(twin);
 		expect(tree.all()).toHaveLength(6);
 		expect(tree.children(mill.id)).toHaveLength(2);
@@ -124,5 +124,37 @@ describe('Tree', () => {
 		expect(tree.uses(alice, shoot)).toBe(false);
 		expect(tree.uses(bob, shoot)).toBe(true);
 		expect(tree.uses(bob, add('move', 'Luck', root))).toBe(true);
+	});
+
+	it('keeps what was read before a change as it was, and takes a change back', () => {
+		const { tree, mill, a, rope } = table();
+		tree.settle();
+		const before = tree.all();
+		const was = tree.get(a.id);
+		tree.edit(was).name = 'Alicia';
+		tree.move(rope, mill);
+		tree.remove(tree.get(tree.children(a.id)[0].id));
+		expect(was.name).toBe('Alice');
+		expect(tree.get(a.id).name).toBe('Alicia');
+		expect(tree.touched()).toHaveLength(3);
+		tree.rollback();
+		expect(tree.all()).toEqual(before);
+		expect(tree.step()).toEqual({ done: [], undo: [] });
+	});
+
+	it('points a copy’s formulas at the copy, and leaves what people typed', () => {
+		const { tree, a, pack } = table();
+		const [hp] = a.fields;
+		const text = `${pack.id}! is mine`;
+		tree.edit(pack).fields = [
+			{ id: 'half', label: 'Half', kind: 'formula', formula: `@{${a.id}!${hp.id}}/2`, value: '' },
+			{ id: 'note', label: 'Note', kind: 'text', value: text }
+		];
+		const twin = tree.copy(a);
+		const [half, note] = tree.children(twin.id)[0].fields;
+		expect(half.formula).toBe(`@{${twin.id}!${hp.id}}/2`);
+		expect(note.value).toBe(text);
+		// Copied alone, it still reads the Alice it came from.
+		expect(tree.copy(pack).fields[0].formula).toBe(`@{${a.id}!${hp.id}}/2`);
 	});
 });

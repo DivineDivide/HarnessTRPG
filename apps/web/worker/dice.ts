@@ -6,7 +6,8 @@ import 'bcdice/lib/bcdice/game_system/DiceBot';
 import 'bcdice/lib/bcdice/game_system/DungeonsAndDragons5';
 import cthulhu from 'bcdice/lib/bcdice/i18n/Cthulhu.en_us.json';
 import type { DiceRules } from './protocol';
-import { TableError } from './tree';
+import { TableError } from './limits';
+import { say } from './say';
 
 I18n.$load_translation(JSON.stringify(cthulhu));
 
@@ -35,7 +36,8 @@ export const fairDice: Roller = (sides) => {
 export function fill(text: string, field: (name: string) => string | undefined): string {
 	const filled = text.replace(/\{([^{}]*)\}/g, (_, name: string) => {
 		const value = field(name.trim());
-		if (value === undefined || value === '') throw new TableError(`No field ${name.trim()}.`);
+		if (value === undefined || value === '')
+			throw new TableError(say('No field {field}.', { field: name.trim() }));
 		return value;
 	});
 	// BCDice can't read the 1d20+-1 that a negative field leaves.
@@ -61,7 +63,9 @@ export interface Rolled {
 
 /** Rolls one BCDice command on the room's own dice, answered in English. */
 export function roll(command: string, rules: DiceRules, dice: Roller): Rolled {
-	const unread = new TableError(`"${command}" isn't dice this table's rules can read.`);
+	const unread = new TableError(
+		say('"{text}" isn\'t dice this table\'s rules can read.', { text: command })
+	);
 	if (command.length > MAX_COMMAND) throw unread;
 	const game = BCDice.GameSystem[RULES[rules].game].$new(command) as unknown as {
 		locale: string;

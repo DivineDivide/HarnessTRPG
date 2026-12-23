@@ -1,0 +1,44 @@
+import { SvelteSet } from 'svelte/reactivity';
+
+export interface Shortcut {
+	/** As 'mod+shift+z', 'delete' or '?'. `mod` is ⌘ on a Mac and Ctrl elsewhere. */
+	keys: string;
+	/** What it does, as the list under ? says it. */
+	does: string;
+	run: () => void;
+}
+
+/** The shortcuts of whatever is on the screen now. */
+export const shortcuts = new SvelteSet<Shortcut>();
+
+/** Adds a shortcut while a component is there: `$effect(() => shortcut({ … }))`. */
+export function shortcut(s: Shortcut): () => void {
+	shortcuts.add(s);
+	return () => shortcuts.delete(s);
+}
+
+const mac = /Mac|iPhone|iPad/.test(navigator.platform);
+
+export function written(keys: string): string {
+	const parts = keys.split('+');
+	const key = parts.pop()!;
+	// A Mac writes ⌘ last, and Windows Ctrl first.
+	const held = mac
+		? parts.map((k) => (k === 'mod' ? '⌘' : '⇧')).reverse()
+		: parts.map((k) => (k === 'mod' ? 'Ctrl+' : 'Shift+'));
+	return held.join('') + key.charAt(0).toUpperCase() + key.slice(1);
+}
+
+/** Runs the shortcut an event presses. In a text box a press belongs to the text. */
+export function press(e: KeyboardEvent): void {
+	const at = e.target as HTMLElement;
+	if (e.altKey || e.isComposing || at.closest('input, textarea, [contenteditable]')) return;
+	const mod = mac ? e.metaKey : e.ctrlKey;
+	const key = e.key.toLowerCase();
+	// ? is typed with Shift on many keyboards, so its own Shift doesn't count.
+	const name = [mod && 'mod', e.shiftKey && key !== '?' && 'shift', key].filter(Boolean).join('+');
+	const hit = [...shortcuts].filter((s) => s.keys === name).at(-1);
+	if (!hit) return;
+	e.preventDefault();
+	hit.run();
+}

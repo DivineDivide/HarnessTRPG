@@ -1,0 +1,13 @@
+{
+	// For `room.test.ts` only: the real room in the real runtime, watched from outside.
+	"name": "room-test",
+	"main": "./room.worker.ts",
+	"compatibility_date": "2026-12-01",
+	"durable_objects": {
+		"bindings": [
+			{ "name": "ROOMS", "class_name": "WatchedRoom" },
+			{ "name": "SHELF", "class_name": "Shelf" }
+		]
+	},
+	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["WatchedRoom", "Shelf"] }]
+}

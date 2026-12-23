@@ -2,6 +2,7 @@
 	import type { ViewThing } from '../worker/protocol';
 	import type { Game } from './game.svelte';
 	import Icon from './Icon.svelte';
+	import { t } from './text';
 	import ThingButton from './ThingButton.svelte';
 
 	let { game }: { game: Game } = $props();
@@ -11,7 +12,7 @@
 		const walk = (thing: ViewThing, depth: number) => {
 			const holds = game.holds(thing.id);
 			out.push({ thing, depth, holds: holds.length > 0 });
-			if (!game.desk.folded[thing.id]) for (const t of holds) walk(t, depth + 1);
+			if (!game.desk.folded[thing.id]) for (const x of holds) walk(x, depth + 1);
 		};
 		const room = game.things.get(game.conn.view!.room);
 		if (room) walk(room, 0);
@@ -27,7 +28,9 @@
 				<button
 					class="fold"
 					class:folded
-					aria-label="{folded ? 'Unfold' : 'Fold'} {thing.name}"
+					aria-label={folded
+						? t('Unfold {thing}', { thing: thing.name })
+						: t('Fold {thing}', { thing: thing.name })}
 					aria-expanded={!folded}
 					onclick={() => (game.desk.folded[thing.id] = !folded)}
 				>

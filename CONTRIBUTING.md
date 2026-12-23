@@ -28,7 +28,7 @@ in an issue first.
 
 - A branch is `<area>/<slug>`: `web/dark-mode`, `repo/ci-cache`.
 - A commit's subject says what is now true: `web: the page follows the system's dark mode`.
-- The areas are `web`, `docs` and `repo`.
+- The areas are `web`, `engine`, `docs` and `repo`.
 
 ## Written with AI
 

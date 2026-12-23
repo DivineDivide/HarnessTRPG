@@ -1,9 +1,10 @@
 <script lang="ts">
+	import type { Fixed } from '../worker/fields';
 	import type { Who } from '../worker/tree';
-	import { label } from './accounts';
 	import type { Game } from './game.svelte';
 	import Icon from './Icon.svelte';
 	import Select from './Select.svelte';
+	import { t } from './text';
 
 	let {
 		game,
@@ -11,13 +12,12 @@
 		who,
 		nobody,
 		pick
-	}: { game: Game; title: string; who: Who; nobody: string; pick: (who: Who) => void } = $props();
+	}: { game: Game; title: string; who: Fixed<Who>; nobody: string; pick: (who: Who) => void } =
+		$props();
 
 	const uid = $props.id();
 	const players = $derived(
-		game.conn
-			.view!.people.map((p) => p.id)
-			.filter((p) => p !== game.conn.view!.gm && p !== game.me.id)
+		game.conn.view!.people.filter((p) => !p.gm && p.id !== game.me.id).map((p) => p.id)
 	);
 	/** An owner is always let in, so for them a list of only themselves is nobody else. */
 	const named = $derived(who === 'all' ? [] : who.filter((p) => game.me.gm || p !== game.me.id));
@@ -40,9 +40,9 @@
 		value={shown}
 		onpick={choose}
 		options={[
-			{ value: 'all', label: 'Everyone' },
+			{ value: 'all', label: t('Everyone') },
 			{ value: 'none', label: nobody },
-			{ value: 'some', label: 'Chosen people' }
+			{ value: 'some', label: t('Chosen people') }
 		]}
 	/>
 </div>
@@ -52,10 +52,10 @@
 			{@const on = named.includes(p)}
 			<button class:on aria-pressed={on} onclick={() => toggle(p)}>
 				{#if on}<Icon name="check" />{/if}
-				{label(p)}
+				{game.nameOf(p)}
 			</button>
 		{:else}
-			<span class="muted">No player has joined yet.</span>
+			<span class="muted">{t('No player has joined yet.')}</span>
 		{/each}
 	</div>
 {/if}

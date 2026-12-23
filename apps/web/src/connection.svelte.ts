@@ -1,44 +1,156 @@
-import type { ClientMessage, LogEntry, ServerMessage, View } from '../worker/protocol';
+import { apply } from 'engine/sync';
+import type { ClientMessage, LogEntry, Sent, ServerMessage, View } from '../worker/protocol';
+import { say, type Words } from '../worker/say';
 
 const LOG_KEPT = 500;
+const PING_MS = 30_000;
+/** A connection that hasn't answered a ping by then is gone, whatever the browser believes. */
+const PONG_MS = 10_000;
+const RETRY_MS = { first: 500, most: 10_000 };
 
-/** The room's socket: the latest view, the log, and what the room last said to this person. */
+export type Status = 'joining' | 'open' | 'offline' | 'gone';
+export type Line = LogEntry & { n: number };
+type Message = ClientMessage | { t: 'undo' } | { t: 'redo' };
+
+/** The room's socket. It comes back by itself, and sends again what the room never answered. */
 export class Connection {
-	view = $state.raw<View | null>(null);
-	log = $state.raw<LogEntry[]>([]);
-	error = $state('');
-	closed = $state('');
+	view = $state<View | null>(null);
+	log = $state.raw<Line[]>([]);
+	online = $state.raw<string[]>([]);
+	status = $state<Status>('joining');
+	/** How many changes the room hasn't answered yet. */
+	unsent = $state(0);
 	/** Goes up on every answer, a refusal too, so a typed value falls back to the real one. */
 	answers = $state(0);
 	onMessage: (m: ServerMessage) => void = () => {};
-	private readonly ws: WebSocket;
+	/** Something this person should read. */
+	onNotice: (words: Words) => void = () => {};
 
-	constructor(room: string, person: string) {
+	private ws: WebSocket | null = null;
+	/** Changes the room hasn't answered, in order. */
+	private waiting: Sent[] = [];
+	private tries = 0;
+	private lines = 0;
+	private retry: ReturnType<typeof setTimeout> | undefined;
+	private pong: ReturnType<typeof setTimeout> | undefined;
+	private readonly beat = setInterval(() => this.ping(), PING_MS);
+	private readonly url: string;
+
+	constructor(room: string, as: string) {
 		const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
-		const as = encodeURIComponent(person);
-		this.ws = new WebSocket(`${scheme}://${location.host}/api/rooms/${room}/ws?as=${as}`);
-		this.ws.onmessage = (e) => this.receive(JSON.parse(e.data));
-		this.ws.onclose = (e) => (this.closed = e.reason || 'The connection to the room closed.');
+		this.url = `${scheme}://${location.host}/api/rooms/${room}/ws?as=${encodeURIComponent(as)}`;
+		document.addEventListener('visibilitychange', this.back);
+		addEventListener('online', this.back);
+		addEventListener('beforeunload', this.leaving);
+		this.connect();
+	}
+
+	private connect(): void {
+		clearTimeout(this.retry);
+		this.retry = undefined;
+		const ws = new WebSocket(this.url);
+		this.ws = ws;
+		ws.onmessage = (e) => {
+			clearTimeout(this.pong);
+			if (e.data !== 'pong') this.receive(JSON.parse(e.data));
+		};
+		ws.onclose = (e) => {
+			if (this.ws !== ws) return;
+			if (e.code === 4404) this.status = 'gone';
+			this.lost();
+		};
+	}
+
+	private lost(): void {
+		clearTimeout(this.pong);
+		if (this.ws) this.ws.onclose = this.ws.onmessage = null;
+		this.ws = null;
+		if (this.status === 'gone') return;
+		this.status = this.view ? 'offline' : 'joining';
+		// Each return wakes the room. A tab nobody is looking at waits until somebody does.
+		if (document.hidden && !this.waiting.length) return;
+		const { first, most } = RETRY_MS;
+		this.retry = setTimeout(() => this.connect(), Math.min(most, first * 2 ** this.tries++));
+	}
+
+	private readonly back = () => {
+		if (document.hidden || this.status === 'gone') return;
+		this.tries = 0;
+		if (this.ws?.readyState === WebSocket.OPEN) this.ping();
+		else if (!this.ws) this.connect();
+	};
+
+	private readonly leaving = (e: BeforeUnloadEvent) => {
+		if (this.waiting.length) e.preventDefault();
+	};
+
+	private ping(): void {
+		if (this.ws?.readyState !== WebSocket.OPEN) return;
+		this.ws.send('ping');
+		clearTimeout(this.pong);
+		this.pong = setTimeout(() => {
+			this.ws?.close();
+			this.lost();
+		}, PONG_MS);
 	}
 
 	private receive(m: ServerMessage): void {
-		if (m.t === 'state') {
+		if (m.t === 'full') {
 			this.view = m.view;
-			this.log = (m.full ? m.log : [...this.log, ...m.log]).slice(-LOG_KEPT);
+			this.online = m.online;
+			this.log = m.log.map((l) => this.numbered(l));
+			this.status = 'open';
+			this.tries = 0;
+			for (const sent of this.waiting) {
+				this.ws!.send(JSON.stringify(sent));
+				sent.again = true;
+			}
+		} else if (m.t === 'change') {
+			for (const op of m.ops) apply(this.view, op);
+			if (m.log.length)
+				this.log = [...this.log, ...m.log.map((l) => this.numbered(l))].slice(-LOG_KEPT);
+		} else if (m.t === 'online') {
+			this.online = m.online;
+		} else if (m.t === 'ack') {
+			this.waiting = this.waiting.filter((w) => w.mid !== m.mid);
+			this.unsent = this.waiting.length;
+			if (m.error) this.onNotice(m.error);
+			this.answers++;
 		} else if (m.t === 'error') {
-			this.error = m.message;
+			this.onNotice(m.message);
 		}
-		this.answers++;
 		this.onMessage(m);
 	}
 
-	send(m: ClientMessage): void {
-		this.error = '';
-		if (this.ws.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(m));
+	/** Numbered here, since a number from the room would tell of lines kept from this person. */
+	private numbered = (l: LogEntry): Line => ({ ...l, n: ++this.lines });
+
+	/** Sends a change. While the room is away it waits, and goes once the room is back. */
+	send(m: Message): void {
+		const sent: Sent = { ...m, mid: crypto.randomUUID() };
+		if (this.status === 'open') {
+			this.ws!.send(JSON.stringify(sent));
+			sent.again = true;
+		}
+		this.waiting.push(sent);
+		this.unsent = this.waiting.length;
+	}
+
+	/** Sends what means something only now, such as a roll: never kept for later. */
+	ask(m: Message): void {
+		if (this.status !== 'open')
+			return this.onNotice(say('The room is not connected. Try again in a moment.'));
+		this.ws!.send(JSON.stringify({ ...m, mid: crypto.randomUUID() } satisfies Sent));
 	}
 
 	close(): void {
-		this.ws.onclose = null;
-		this.ws.close();
+		clearInterval(this.beat);
+		clearTimeout(this.retry);
+		clearTimeout(this.pong);
+		document.removeEventListener('visibilitychange', this.back);
+		removeEventListener('online', this.back);
+		removeEventListener('beforeunload', this.leaving);
+		if (this.ws) this.ws.onclose = null;
+		this.ws?.close();
 	}
 }

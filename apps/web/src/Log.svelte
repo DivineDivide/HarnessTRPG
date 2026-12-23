@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Game } from './game.svelte';
 	import Rolled from './Rolled.svelte';
+	import { t, told } from './text';
 
 	let { game }: { game: Game } = $props();
 
@@ -12,7 +13,7 @@
 	function roll(e: SubmitEvent) {
 		e.preventDefault();
 		if (!text.trim()) return;
-		game.send({ t: 'roll', text, from: game.selected?.inside ? game.selected.id : undefined });
+		game.ask({ t: 'roll', text, from: game.selected?.inside ? game.selected.id : undefined });
 		text = '';
 	}
 </script>
@@ -20,20 +21,22 @@
 <section>
 	<form onsubmit={roll}>
 		<input
-			aria-label="Dice to roll"
-			placeholder="2d6+3 or .ra 60"
-			data-tip=".r rolls. .ra checks a number, or a field of the selected thing. .rh stays between you and the GM."
+			aria-label={t('Dice to roll')}
+			placeholder={t('2d6+3 or .ra 60')}
+			data-tip={t(
+				'.r rolls. .ra checks a number, or a field of the selected thing. .rh stays between you and the GM.'
+			)}
 			autocomplete="off"
 			bind:value={text}
 		/>
-		<button class="btn main">Roll</button>
+		<button class="btn main">{t('Roll')}</button>
 	</form>
-	<ol role="log" aria-label="Log">
-		{#each newest as e (e.id)}
+	<ol role="log" aria-label={t('Log')}>
+		{#each newest as e (e.n)}
 			<li class:roll={e.roll}>
 				<time class="muted">{time(e.at)}</time>
 				<div>
-					{#if e.roll}<Rolled entry={e} />{:else}{e.who}: {e.text}{/if}
+					{#if e.roll}<Rolled entry={e} />{:else}{e.who}: {told(e.text)}{/if}
 				</div>
 			</li>
 		{/each}

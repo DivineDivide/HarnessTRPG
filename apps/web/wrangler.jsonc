@@ -4,7 +4,8 @@
 	"main": "./worker/index.ts",
 	"compatibility_date": "2026-12-01",
 	"workers_dev": true,
-	"observability": { "enabled": true },
+	// Errors are kept. A line for every message in every room would be most of what is logged.
+	"observability": { "enabled": true, "logs": { "invocation_logs": false } },
 	// Each room is one Durable Object: its state, its log and its sockets live together. The
 	// Shelf is one more, holding every saved system.
 	"durable_objects": {
@@ -14,6 +15,13 @@
 		]
 	},
 	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["GameRoom", "Shelf"] }],
+	// Cloudflare makes both on the first deploy, and `vite dev` keeps them on this computer.
+	"d1_databases": [{ "binding": "ACCOUNTS" }],
+	"r2_buckets": [{ "binding": "PICTURES" }],
+	"vars": {
+		// Public: which site Google signs people in to.
+		"GOOGLE_CLIENT_ID": "94923174639-310djq5nnj4ch2blccdnc1bhrth4l5g6.apps.googleusercontent.com"
+	},
 	"assets": {
 		// Every page is the one app; only /api/* reaches the Worker.
 		"not_found_handling": "single-page-application",

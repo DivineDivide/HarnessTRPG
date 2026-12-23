@@ -1,23 +1,22 @@
 // Everything in a room is one kind of object, a Thing, in one tree. What a kind changes is
 // its window on the page, the fields it starts with, and whether it is closed at first.
+import { apply, diff, type Op } from 'engine/sync';
+import { fieldOf, valueOf, type Field, type FieldData, type Fixed, type Tab } from './fields';
+import { LIMITS, TableError } from './limits';
+import { say } from './say';
 
 export const KINDS = ['room', 'scene', 'character', 'move', 'backpack', 'item', 'note'] as const;
 export type Kind = (typeof KINDS)[number];
 
-export interface Field {
-	key: string;
-	value: string | number;
-	/** Shown as "12 of 15"; it caps nothing, since games differ on what may go past it. */
-	max?: number;
-}
-
 /** Everyone, or only the people named. The GM always may, so an empty list is the GM alone. */
 export type Who = 'all' | string[];
 
-export interface Thing {
+export interface ThingData {
 	id: string;
 	kind: Kind;
 	name: string;
+	/** Its place among all things, lowest first. Never sent: gaps would tell of hidden things. */
+	n: number;
 	/** Unset on the room only. */
 	parent?: string;
 	/** Its cell, when its holder is a scene. */
@@ -29,8 +28,12 @@ export interface Thing {
 	seen?: string[];
 	/** Who may look inside; unset is everyone, or for a backpack only its owner. */
 	open?: Who;
-	fields: Field[];
+	fields: FieldData[];
+	/** The tabs of its sheet, once arranged. */
+	tabs?: Tab[];
 }
+/** Read only: what changes a thing goes through `Tree.edit`, or the room would not save it. */
+export type Thing = Fixed<ThingData>;
 
 /** The owner that keeps a thing from being anyone's to take. No account can have this name. */
 export const GM = 'GM';
@@ -40,44 +43,39 @@ export interface Viewer {
 	gm: boolean;
 }
 
-/** Refused, with a reason to show the person who asked. */
-export class TableError extends Error {}
-
-export const MAX_THINGS = 1000;
+/** What a change did, and what takes it back. */
+export interface Step {
+	done: Op[];
+	undo: Op[];
+}
 
 /** What a person may pick up when nobody owns it. */
 const LOOSE: ReadonlySet<Kind> = new Set<Kind>(['backpack', 'item', 'note']);
 
-const START: Record<Kind, Field[]> = {
+type Start = Omit<FieldData, 'id'>;
+const picture: Start = { label: 'Picture', kind: 'image', value: '' };
+const START: Record<Kind, Start[]> = {
 	room: [],
 	scene: [
-		{ key: 'Columns', value: 12 },
-		{ key: 'Rows', value: 8 },
-		{ key: 'Picture', value: '' }
+		{ label: 'Columns', kind: 'number', value: 12 },
+		{ label: 'Rows', kind: 'number', value: 8 },
+		picture
 	],
-	character: [
-		{ key: 'HP', value: 10, max: 10 },
-		{ key: 'Picture', value: '' }
-	],
-	move: [{ key: 'Dice', value: '1d100' }],
+	character: [{ label: 'HP', kind: 'resource', value: { cur: 10, max: 10 } }, picture],
+	move: [{ label: 'Dice', kind: 'text', value: '1d100' }],
 	backpack: [],
 	item: [],
-	note: [
-		{ key: 'Text', value: '' },
-		{ key: 'Picture', value: '' }
-	]
+	note: [{ label: 'Text', kind: 'text', value: '' }, picture]
 };
 
-export const startFields = (kind: Kind): Field[] => START[kind].map((f) => ({ ...f }));
+export const startFields = (kind: Kind): FieldData[] =>
+	START[kind].map((f) => ({ id: newId(), ...structuredClone(f) }));
 
-/** Finds a field whatever its capitals, so {firearms} reads Firearms. */
-export const fieldOf = (t: { fields: Field[] }, key: string): Field | undefined =>
-	t.fields.find((f) => f.key.toLowerCase() === key.trim().toLowerCase());
-
-export function mapSize(scene: { fields: Field[] }): { columns: number; rows: number } {
-	const size = (key: string, usual: number) => {
-		const v = fieldOf(scene, key)?.value;
-		return typeof v === 'number' ? Math.min(60, Math.max(1, Math.round(v))) : usual;
+export function mapSize(scene: { fields: readonly Field[] }): { columns: number; rows: number } {
+	const size = (label: string, usual: number) => {
+		const f = fieldOf(scene, label);
+		if (f?.kind !== 'number') return usual;
+		return Math.min(60, Math.max(1, Math.round(valueOf(f) as number)));
 	};
 	return { columns: size('Columns', 12), rows: size('Rows', 8) };
 }
@@ -88,23 +86,51 @@ export function newId(): string {
 	return [...bytes].map((b) => (b % 36).toString(36)).join('');
 }
 
+/**
+ * A field whose references to things in `ids` name their new ids instead. A reference to a
+ * thing is always written with a ! after it, so the words people typed are left alone.
+ */
+export function refer(f: Field, ids: ReadonlyMap<string, string>): FieldData {
+	const swap = (s: string) =>
+		s.replace(/([\w-]+)!/g, (all, id: string) => (ids.has(id) ? `${ids.get(id)}!` : all));
+	const { label, value, ...rest } = structuredClone(f) as FieldData;
+	const rows = f.kind === 'table' ? (valueOf({ kind: 'table', value }) ?? []) : undefined;
+	for (const r of rows ?? []) if (r.link) r.link.table = swap(r.link.table);
+	return { ...JSON.parse(swap(JSON.stringify(rest))), label, value: rows ?? value };
+}
+
 export class Tree {
 	private readonly things = new Map<string, Thing>();
+	/** Each thing touched since the last `settle`, as it was; undefined was not there. */
+	private readonly was = new Map<string, Thing | undefined>();
+	private last = 0;
 
 	constructor(
 		readonly rootId: string,
-		things: Thing[]
+		things: Iterable<Thing>
 	) {
-		for (const t of things) this.things.set(t.id, t);
+		for (const t of things) {
+			this.things.set(t.id, t);
+			this.last = Math.max(this.last, t.n);
+		}
 	}
 
+	/** In order. */
 	all(): Thing[] {
-		return [...this.things.values()];
+		return [...this.things.values()].sort((a, b) => a.n - b.n);
+	}
+
+	get size(): number {
+		return this.things.size;
+	}
+
+	find(id: string): Thing | undefined {
+		return this.things.get(id);
 	}
 
 	get(id: string): Thing {
 		const t = this.things.get(id);
-		if (!t) throw new TableError('That is gone.');
+		if (!t) throw new TableError(say('That is gone.'));
 		return t;
 	}
 
@@ -115,54 +141,163 @@ export class Tree {
 	/** What holds it, nearest first, up to the room. */
 	holders(t: Thing): Thing[] {
 		const out: Thing[] = [];
-		for (let p = t.parent; p; p = this.get(p).parent) out.push(this.get(p));
+		for (let p = this.now(t).parent; p; p = this.get(p).parent) out.push(this.get(p));
 		return out;
 	}
 
-	private roomFor(more: number): void {
-		if (this.things.size + more > MAX_THINGS)
-			throw new TableError(`A room holds at most ${MAX_THINGS} things.`);
+	/** A thing read before a change is answered for as it stands after it. */
+	private now(t: Thing): Thing {
+		return this.things.get(t.id) ?? t;
 	}
 
-	add(kind: Kind, name: string, parent: Thing, at?: { x: number; y: number }): Thing {
+	/**
+	 * The thing to change. It is a copy that takes the old one's place, so whoever still holds
+	 * the old one, such as a view already sent, sees no change in it.
+	 */
+	edit(t: Thing): ThingData {
+		const now = this.get(t.id);
+		if (this.was.has(t.id)) return now as ThingData;
+		this.was.set(t.id, now);
+		const copy = structuredClone(now) as ThingData;
+		this.things.set(t.id, copy);
+		return copy;
+	}
+
+	private put(t: ThingData): void {
+		if (!this.was.has(t.id)) this.was.set(t.id, this.things.get(t.id));
+		this.things.set(t.id, t);
+	}
+
+	private drop(id: string): void {
+		if (!this.was.has(id)) this.was.set(id, this.things.get(id));
+		this.things.delete(id);
+	}
+
+	/** The things touched since the last `settle`, as they are now; undefined is gone. */
+	touched(): [string, Thing | undefined][] {
+		return [...this.was.keys()]
+			.map((id): [string, Thing | undefined] => [id, this.things.get(id)])
+			.filter(([id, now]) => now || this.was.get(id));
+	}
+
+	/** What changed since the last `settle`. */
+	step(): Step {
+		const out: Step = { done: [], undo: [] };
+		for (const [id, now] of this.touched()) {
+			const was = this.was.get(id);
+			const p = ['things', id];
+			if (was && now) {
+				diff(was, now, p, out.done);
+				diff(now, was, p, out.undo);
+			} else {
+				out.done.push(now ? { k: 'set', p, v: now } : { k: 'del', p });
+				out.undo.push(was ? { k: 'set', p, v: was } : { k: 'del', p });
+			}
+		}
+		return out;
+	}
+
+	/** Keeps the changes: the next step starts here. */
+	settle(): void {
+		this.was.clear();
+	}
+
+	/** Takes back every change since the last `settle`. */
+	rollback(): void {
+		for (const [id, was] of this.was) {
+			if (was) this.things.set(id, was);
+			else this.things.delete(id);
+		}
+		this.was.clear();
+	}
+
+	/** The things that ops name, to change by `apply`; `land` puts them back. */
+	lift(ops: Op[]): Record<string, ThingData> {
+		const ids = new Set(ops.map((op) => op.p[1]).filter((id) => this.things.has(id)));
+		return Object.fromEntries(
+			[...ids].map((id) => [id, structuredClone(this.get(id)) as ThingData])
+		);
+	}
+
+	land(lifted: Record<string, ThingData>, ops: Op[]): void {
+		const root = { things: lifted };
+		const before = Object.keys(lifted);
+		for (const op of ops) apply(root, op);
+		for (const id of before) if (!root.things[id]) this.drop(id);
+		for (const t of Object.values(root.things)) this.put(t);
+		if (this.size > LIMITS.things || !this.whole())
+			throw new TableError(say("It can't be taken back: what it needs has changed since."));
+	}
+
+	/** Whether every thing hangs from the room. */
+	private whole(): boolean {
+		for (const t of this.things.values()) {
+			let up: Thing | undefined = t;
+			for (let i = 0; up?.parent && i <= this.size; i++) up = this.things.get(up.parent);
+			if (up?.id !== this.rootId) return false;
+		}
+		return true;
+	}
+
+	private roomFor(more: number): void {
+		if (this.size + more > LIMITS.things)
+			throw new TableError(say('A room holds at most {n} things.', { n: LIMITS.things }));
+	}
+
+	add(kind: Kind, name: string, parent: Thing, at?: { x: number; y: number }): ThingData {
 		this.roomFor(1);
-		const t: Thing = { id: newId(), kind, name, fields: startFields(kind) };
+		const t: ThingData = { id: newId(), kind, name, n: 0, fields: startFields(kind) };
 		this.place(t, parent, at);
+		this.put(t);
 		return t;
 	}
 
-	move(t: Thing, to: Thing, at?: { x: number; y: number }): void {
-		if (!t.parent) throw new TableError("The room can't be moved.");
-		if (t === to || this.holders(to).includes(t))
-			throw new TableError(`${t.name} can't go inside itself.`);
+	move(t: Thing, to: Thing, at?: { x: number; y: number }): ThingData {
+		if (!t.parent) throw new TableError(say("The room can't be moved."));
+		if (t.id === to.id || this.holders(to).some((h) => h.id === t.id))
+			throw new TableError(say("{thing} can't go inside itself.", { thing: t.name }));
+		const moved = this.edit(t);
 		// Handed over, it becomes its new holder's. A character stays its player's anywhere.
-		if (t.parent !== to.id && t.kind !== 'character' && this.ownerOf(to)) delete t.owner;
-		this.place(t, to, at);
+		if (moved.parent !== to.id && t.kind !== 'character' && this.ownerOf(to)) delete moved.owner;
+		this.place(moved, to, at);
+		return moved;
 	}
 
-	/** A copy of it and everything inside, beside the original. */
-	copy(t: Thing): Thing {
-		if (!t.parent) throw new TableError("The room can't be copied.");
-		const inside = this.all().filter((x) => this.holders(x).includes(t));
+	/** A copy of it and everything inside, beside the original. What names a copied thing names its copy. */
+	copy(t: Thing): ThingData {
+		if (!t.parent) throw new TableError(say("The room can't be copied."));
+		const inside = this.inside(t);
 		this.roomFor(inside.length + 1);
 		const ids = new Map([t, ...inside].map((x) => [x.id, newId()]));
-		for (const x of inside)
-			this.put({ ...structuredClone(x), id: ids.get(x.id)!, parent: ids.get(x.parent!)! });
-		const made: Thing = { ...structuredClone(t), id: ids.get(t.id)! };
+		const twin = (x: Thing): ThingData => ({
+			...(structuredClone(x) as ThingData),
+			id: ids.get(x.id)!,
+			parent: ids.get(x.parent!) ?? x.parent,
+			fields: x.fields.map((f) => refer(f, ids))
+		});
+		const made = twin(t);
+		delete made.x;
 		this.place(made, this.get(t.parent));
+		this.put(made);
+		for (const x of inside) this.put({ ...twin(x), n: ++this.last });
 		return made;
 	}
 
 	/** Removes it and everything inside. */
 	remove(t: Thing): void {
-		if (!t.parent) throw new TableError("The room can't be removed.");
-		for (const x of this.all().filter((x) => this.holders(x).includes(t))) this.things.delete(x.id);
-		this.things.delete(t.id);
+		if (!t.parent) throw new TableError(say("The room can't be removed."));
+		for (const x of this.inside(t)) this.drop(x.id);
+		this.drop(t.id);
+	}
+
+	/** Everything in it, however deep. */
+	private inside(t: Thing): Thing[] {
+		return this.all().filter((x) => this.holders(x).some((h) => h.id === t.id));
 	}
 
 	/** Last among its new holder's things, on the cell asked for or the first free one. */
-	private place(t: Thing, parent: Thing, at?: { x: number; y: number }): void {
-		const same = t.parent === parent.id;
+	private place(t: ThingData, parent: Thing, at?: { x: number; y: number }): void {
+		const same = t.parent === parent.id && this.things.has(t.id);
 		if (parent.kind !== 'scene') {
 			delete t.x;
 			delete t.y;
@@ -171,12 +306,11 @@ export class Tree {
 			const cell = (n: number, size: number) => Math.min(size - 1, Math.max(0, Math.trunc(n) || 0));
 			t.x = cell(at.x, columns);
 			t.y = cell(at.y, rows);
-		} else if (!same || t.x === undefined || !this.things.has(t.id)) {
+		} else if (!same || t.x === undefined) {
 			Object.assign(t, this.freeCell(parent));
 		}
 		t.parent = parent.id;
-		if (!same) this.things.delete(t.id);
-		this.put(t);
+		if (!same) t.n = ++this.last;
 	}
 
 	private freeCell(scene: Thing): { x: number; y: number } {
@@ -187,13 +321,9 @@ export class Tree {
 		return { x: 0, y: 0 };
 	}
 
-	private put(t: Thing): void {
-		this.things.set(t.id, t);
-	}
-
 	/** Its own owner, or its nearest holder's. */
 	ownerOf(t: Thing): string | undefined {
-		return [t, ...this.holders(t)].find((x) => x.owner)?.owner;
+		return [this.now(t), ...this.holders(t)].find((x) => x.owner)?.owner;
 	}
 
 	/** Nobody's: no owner on it or around it, and not on a character. */
@@ -206,13 +336,15 @@ export class Tree {
 	 * Sees that it is there. A person's own thing stays in view wherever the GM puts it, so
 	 * a character walked into a hidden scene doesn't vanish from its player.
 	 */
-	sees(v: Viewer, t: Thing): boolean {
+	sees(v: Viewer, of: Thing): boolean {
+		const t = this.now(of);
 		if (v.gm || !t.parent) return true;
 		if (t.seen && !t.seen.includes(v.id)) return false;
 		return t.owner === v.id || this.opens(v, this.get(t.parent));
 	}
 
-	openTo(t: Thing): Who {
+	openTo(of: Thing): Fixed<Who> {
+		const t = this.now(of);
 		return t.open ?? (t.kind === 'backpack' ? [] : 'all');
 	}
 
@@ -237,9 +369,7 @@ export class Tree {
 
 	/** Something inside that this person sees but may not open: owning it would open it. */
 	closedInside(v: Viewer, t: Thing): Thing | undefined {
-		return this.all().find(
-			(x) => this.holders(x).includes(t) && this.sees(v, x) && !this.opens(v, x)
-		);
+		return this.inside(t).find((x) => this.sees(v, x) && !this.opens(v, x));
 	}
 
 	/** May press a Move: its owner, or anyone when it lies in the room, a scene or a loose thing. */

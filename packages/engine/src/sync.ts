@@ -61,6 +61,7 @@ export function equal(a: unknown, b: unknown): boolean {
 
 /** The ops that turn `a` into `b`. Lists of things with ids are diffed item by item. */
 export function diff(a: unknown, b: unknown, p: Path = [], out: Op[] = []): Op[] {
+	if (a === b) return out;
 	if (isObj(a) && isObj(b)) {
 		for (const k of Object.keys(a)) {
 			if (a[k] !== undefined && b[k] === undefined) out.push({ k: 'del', p: [...p, k] });

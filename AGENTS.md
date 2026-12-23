@@ -15,40 +15,73 @@ which is out of date.
 
 ## Parts
 
-- **`apps/web/worker`** is the room. Everything in it is one kind of object, a `Thing`, in one
-  tree: `tree.ts` holds the tree and every rule on who sees, opens, changes, takes and uses a
-  thing. `table.ts` answers what people send and words each log line for each reader, and
-  neither needs Cloudflare to be tested. `room.ts` is the Durable Object around them: its
-  snapshot and log in SQLite, and its open sockets. `protocol.ts` is what the page and the
-  room say to each other.
+Everything in a room is one kind of object, a `Thing`, in one tree. Nothing in the site knows a
+game's rules: people apply them.
+
+- **`packages/engine`** is what a sheet can do, with no page and no Worker in it: formulas,
+  rules, dice text, layout, tables, Excel reading, and `sync.ts`, which finds and applies the
+  difference between two states. It came from an older project, so its `Character` is our thing;
+  `worker/sheet.ts` is the one place that translates.
+- **`apps/web/worker`** is the room.
+  - `tree.ts` holds the tree and every rule on who sees, opens, changes, takes and uses a
+    thing. A thing is read only: `tree.edit(t)` gives the copy to change, and what is changed
+    any other way is not saved, sent or undone.
+  - `table.ts` answers what people send, and `view.ts` is what one person is sent. Neither
+    needs Cloudflare to be tested.
+  - `room.ts` is the Durable Object around them: a row per thing, a row per change that also
+    holds what takes it back, and the sockets. Each person gets only what changed for them.
+  - `routes/` is the addresses under `/api/`; `identity.ts` says who is asking.
 - **`apps/web/src`** is the page: `Tree` on the left, a playground of `Window`s in the middle,
-  `Detail` and `Log` on the right. `game.svelte.ts` is what they share. `desk.svelte.ts` is
-  one person's own windows, kept in their browser and never sent.
-- **A kind changes only a thing's window** (`Body.svelte`), the fields it starts with and
-  whether it starts closed. The tree and the detail are the same for all. A window reads some
-  fields by name: `Columns`, `Rows` and `Picture` on a scene, `Picture` and `Text` on a note,
-  `Dice` on a Move.
-- **`dice.ts`** hands dice text to BCDice, which judges it on the room's own random numbers.
+  `Detail` and `Log` on the right. `game.svelte.ts` is what they share, `connection.svelte.ts`
+  the socket, `desk.svelte.ts` one person's own windows, kept in their browser and never sent.
 - **`systems/*.json`** are the tables the site offers to start from, in the form a saved table
-  has (`worker/system.ts`). Nothing in the site knows a game's rules: people apply them.
+  has (`worker/system.ts`).
+
+## Where new work goes
+
+A feature is files of its own, so that two of them don't meet in one file:
+
+| What                                    | Where                                                            |
+| --------------------------------------- | ---------------------------------------------------------------- |
+| something people can do                 | a handler in `worker/topics/<topic>.ts`; its name is the message |
+| what a kind of field does when typed in | `worker/kinds/<kind>.ts`                                         |
+| how a kind of field looks               | `src/kinds/<kind>/Value.svelte`, and `Settings.svelte`           |
+| a setting any field can have            | `src/settings/<Part>.svelte`, with its `order`                   |
+| what a thing's window shows             | `src/bodies/<kind>.svelte`                                       |
+| a part of the detail                    | `src/sections/<Part>.svelte`, with its `order`                   |
+| a part of the lobby                     | `src/home/<Part>.svelte`                                         |
+| an address under `/api/`                | `worker/routes/<topic>.ts`                                       |
 
 ## Rules
 
 - **It runs with nothing.** A fresh clone runs every command with no account, key or `.env`.
   Never add a required secret: a public value goes in `wrangler.jsonc`'s `vars`; raise
   anything else in an issue first.
-- **Comments say why,** at under one line per four of code.
-- **What a person may not see never leaves the room.** A new message or log line goes through
-  `Table.view` or `Table.tell`, and its test looks at what the other players were sent.
+- **A quiet room sleeps.** Cloudflare bills a room for as long as it can't. So nothing in
+  `room.ts` or what it calls may leave a timer, an interval or an open fetch behind, a socket
+  is taken with `ctx.acceptWebSocket` and never `accept()`, and whatever must outlive ten quiet
+  seconds is in storage, not in a property. `sleep.test.ts` fails when a room can't sleep.
+- **What a person may not see never leaves the room.** A change goes out through `view.ts` and
+  a log line through `Table.tell`, and its test looks at what the other players were sent.
+  Nor may its absence show: no counts, no numbers in order, no empty message.
 - **Rooms open only under `vite dev` until sign-in exists.** The page names its own test
-  account (`/r/<id>?as=bob` opens a tab as Bob), so a built Worker answers
-  every `/api/` call with a refusal.
+  account (`/r/<id>?as=bob` opens a tab as Bob), so a built Worker answers every `/api/` call
+  with a refusal.
+- **Text is a phrase.** The page shows words through `t('…')`, and the room sends
+  `say('adds {what} to {where}', {…})`, never finished English: the log is kept, and each page
+  shows it in its reader's language.
+- **No browser-made controls.** Every input, list and tip wears the site's own style: use
+  `Select.svelte`, `Tip.svelte`, `.btn` and the variables at the top of `app.css`.
+- **Changes wait, questions don't.** `game.send` keeps a change until the room is back;
+  `game.ask` is for what means something only now, such as a roll.
+- **Comments say why,** at under one line per four of code.
 - **Tests sit beside the code** (`name.ts`, `name.test.ts`); a fix starts as a failing test.
+  `room.test.ts` drives the real room in Cloudflare's own runtime.
 
 ## How work lands
 
 - A session works in its own worktree, and runs `npm ci` there:
   `git worktree add .claude/worktrees/<slug> -b <area>/<slug>`.
-- A commit's subject is `<area>: <what is now true>`, one purpose each; the areas are `web`,
-  `docs` and `repo`.
+- A commit's subject is `<area>: <what is now true>`, one purpose each; the areas are
+  `web`, `engine`, `docs` and `repo`.
 - Everything lands by pull request with CI green. An agent never merges or deploys.

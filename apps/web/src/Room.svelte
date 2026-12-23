@@ -1,11 +1,15 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { label, remember } from './accounts';
+	import { remember } from './accounts';
 	import Detail from './Detail.svelte';
 	import { Game, PLAYGROUND } from './game.svelte';
 	import Icon from './Icon.svelte';
+	import Keys from './Keys.svelte';
+	import { press, shortcut, written } from './shortcuts.svelte';
 	import Log from './Log.svelte';
+	import Notice from './Notice.svelte';
 	import Rolled from './Rolled.svelte';
+	import { t } from './text';
 	import ThingButton from './ThingButton.svelte';
 	import Tree from './Tree.svelte';
 	import Window from './Window.svelte';
@@ -33,8 +37,8 @@
 		if (!view || started || !desk.width) return;
 		started = true;
 		const things = [...game.things.values()];
-		const mine = things.find((t) => t.kind === 'character' && t.owner === person);
-		const scene = things.find((t) => t.kind === 'scene');
+		const mine = things.find((x) => x.kind === 'character' && x.owner === person);
+		const scene = things.find((x) => x.kind === 'scene');
 		if (mine && !desk.narrow) game.open(mine.id, { x: desk.width - 324, y: 40 });
 		if (scene) game.open(scene.id, { x: 84, y: 40 });
 		if (mine) desk.selected = mine.id;
@@ -44,33 +48,42 @@
 		if (room) remember({ id, system: room.name, made: Date.now() });
 	});
 	$effect(() => desk.keep());
+
+	const undo = () => game.ask({ t: 'undo' });
+	const redo = () => game.ask({ t: 'redo' });
+	$effect(() => shortcut({ keys: 'mod+z', does: t('Take back your last change'), run: undo }));
+	$effect(() => shortcut({ keys: 'mod+shift+z', does: t('Do it again'), run: redo }));
 </script>
 
-<svelte:window onresize={() => desk.resized()} />
+<svelte:window onresize={() => desk.resized()} onkeydown={press} />
 <svelte:head><title>{room ? `${room.name} · HarnessTRPG` : 'HarnessTRPG'}</title></svelte:head>
 
 {#if !view}
 	<main class="waiting desk">
 		<div>
-			{#if conn.closed}
-				<h1>{conn.closed}</h1>
-				<a class="btn" href="/">Back to the lobby</a>
+			{#if conn.status === 'gone'}
+				<h1>{t('There is no such room.')}</h1>
+				<a class="btn" href="/">{t('Back to the lobby')}</a>
 			{:else}
-				<h1>Joining the room…</h1>
+				<h1>{t('Joining the room…')}</h1>
 			{/if}
 		</div>
 	</main>
 {:else}
 	<div class="room" class:left={desk.left} class:right={desk.right}>
-		<nav class="pane" class:shut={!desk.left} aria-label="Things">
+		<nav class="pane" class:shut={!desk.left} aria-label={t('Things')}>
 			<header>
 				{#if desk.left}
-					<a class="quiet" href="/" aria-label="Lobby" data-tip="Lobby"><Icon name="back" /></a>
-					<span class="who">{label(person)}{view.me.gm ? ' (GM)' : ''}</span>
+					<a class="quiet" href="/" aria-label={t('Lobby')} data-tip={t('Lobby')}>
+						<Icon name="back" />
+					</a>
+					<span class="who">
+						{view.me.gm ? t('{name} (GM)', { name: game.nameOf(person) }) : game.nameOf(person)}
+					</span>
 					<button
 						class="quiet"
-						aria-label="Play as someone else"
-						data-tip="Play as someone else"
+						aria-label={t('Play as someone else')}
+						data-tip={t('Play as someone else')}
 						onclick={onswitch}
 					>
 						<Icon name="swap" />
@@ -78,8 +91,8 @@
 				{/if}
 				<button
 					class="quiet"
-					aria-label="{desk.left ? 'Hide' : 'Show'} the tree"
-					data-tip="{desk.left ? 'Hide' : 'Show'} the tree"
+					aria-label={desk.left ? t('Hide the tree') : t('Show the tree')}
+					data-tip={desk.left ? t('Hide the tree') : t('Show the tree')}
 					onclick={() => desk.toggle('left')}
 				>
 					<Icon name="pane" />
@@ -95,7 +108,7 @@
 			bind:clientHeight={desk.height}
 		>
 			{#if !windows.length}
-				<p class="hint">Double-click a thing in the tree, or drag it here.</p>
+				<p class="hint">{t('Double-click a thing in the tree, or drag it here.')}</p>
 			{/if}
 			{#each windows as { win, thing } (win.id)}<Window {game} {win} {thing} />{/each}
 			{#if desk.snap}
@@ -108,23 +121,42 @@
 				></div>
 			{/if}
 			{#if !desk.right && lastRoll}
-				{#key lastRoll.id}
+				{#key lastRoll.n}
 					<div class="rolled" role="status"><Rolled entry={lastRoll} /></div>
 				{/key}
 			{/if}
 		</main>
 
-		<aside class="pane side" class:shut={!desk.right} aria-label="Detail">
+		<aside class="pane side" class:shut={!desk.right} aria-label={t('Detail')}>
 			<header>
 				<button
 					class="quiet flip"
-					aria-label="{desk.right ? 'Hide' : 'Show'} the detail"
-					data-tip="{desk.right ? 'Hide' : 'Show'} the detail"
+					aria-label={desk.right ? t('Hide the detail') : t('Show the detail')}
+					data-tip={desk.right ? t('Hide the detail') : t('Show the detail')}
 					onclick={() => desk.toggle('right')}
 				>
 					<Icon name="pane" />
 				</button>
-				{#if desk.right}<span class="who">Detail</span>{/if}
+				{#if desk.right}
+					<span class="who">{t('Detail')}</span>
+					<button
+						class="quiet"
+						aria-label={t('Take back your last change')}
+						data-tip="{t('Take back your last change')} ({written('mod+z')})"
+						onclick={undo}
+					>
+						<Icon name="undo" />
+					</button>
+					<button
+						class="quiet"
+						aria-label={t('Do it again')}
+						data-tip="{t('Do it again')} ({written('mod+shift+z')})"
+						onclick={redo}
+					>
+						<Icon name="redo" />
+					</button>
+					<Keys />
+				{/if}
 			</header>
 			{#if desk.right}
 				<div class="detail">
@@ -137,16 +169,7 @@
 		</aside>
 	</div>
 
-	{#if conn.closed || conn.error || game.note}
-		<div class="toast" role="alert">
-			{conn.closed || conn.error || game.note}
-			{#if conn.closed}
-				<button class="btn" onclick={() => location.reload()}>Rejoin</button>
-			{:else}
-				<button class="btn" onclick={() => (conn.error = game.note = '')}>OK</button>
-			{/if}
-		</div>
-	{/if}
+	<Notice {game} />
 
 	{#if game.carried}
 		<div class="ghost" style:left="{game.carried.x}px" style:top="{game.carried.y}px">
@@ -279,21 +302,6 @@
 		flex: 1 1 65%;
 		padding: 12px 14px 16px;
 		overflow: auto;
-	}
-	.toast {
-		position: fixed;
-		z-index: 20;
-		bottom: 16px;
-		left: 50%;
-		display: flex;
-		align-items: center;
-		gap: 14px;
-		width: max-content;
-		max-width: calc(100vw - 32px);
-		padding: 8px 8px 8px 16px;
-		background: var(--bar);
-		color: #fff;
-		transform: translateX(-50%);
 	}
 	.ghost {
 		position: fixed;

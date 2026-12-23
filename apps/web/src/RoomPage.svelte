@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { ACCOUNTS, account, label } from './accounts';
 	import Room from './Room.svelte';
+	import { t } from './text';
 
 	let { id }: { id: string } = $props();
 
@@ -22,12 +23,12 @@
 {:else}
 	<main class="desk">
 		<div>
-			<h1>Who are you?</h1>
-			<p class="muted">Pick a test account for this tab.</p>
+			<h1>{t('Who are you?')}</h1>
+			<p class="muted">{t('Pick a test account for this tab.')}</p>
 			{#each ACCOUNTS as a (a)}
 				<button onclick={() => pick(a)}><span class="face">{label(a)[0]}</span>{label(a)}</button>
 			{/each}
-			<a href="/">Back to the lobby</a>
+			<a href="/">{t('Back to the lobby')}</a>
 		</div>
 	</main>
 {/if}

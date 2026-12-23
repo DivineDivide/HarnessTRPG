@@ -1,0 +1,104 @@
+import { describe, expect, it } from 'vitest';
+import { fieldOf } from './fields';
+import { Page, room, sleep, start, status, watch } from './testing/pages';
+
+start();
+
+describe('a room', () => {
+	it('keeps each page the same as a fresh look at it', async () => {
+		const name = await room();
+		const gina = await Page.open(name, 'gina');
+		const alice = await Page.open(name, 'alice');
+		await gina.until(() => gina.online.length === 2);
+		await gina.send({ t: 'owner', id: gina.thing('Alice').id, owner: 'alice' });
+		await alice.send({ t: 'move', id: alice.thing('Rope').id, to: alice.thing('Alice').id });
+		await alice.send({ t: 'copy', id: alice.thing('Rope').id });
+		await gina.send({ t: 'seen', id: gina.thing('Bob').id, who: [] });
+		await gina.send({ t: 'move', id: gina.thing('Alice').id, to: gina.thing('The cellar').id });
+		await gina.send({ t: 'remove', id: gina.thing('Cultist').id });
+		await alice.until(() => !alice.thing('Cultist'));
+		const [gina2, alice2] = [await Page.open(name, 'gina'), await Page.open(name, 'alice')];
+		expect(gina.view).toEqual(gina2.view);
+		expect(alice.view).toEqual(alice2.view);
+		expect(alice.lines()).toEqual(alice2.lines().slice(-alice.log.length));
+		expect(JSON.stringify(alice.got)).not.toContain('cellar');
+	});
+
+	it('sends nobody word of what they may not see', async () => {
+		const name = await room();
+		const gina = await Page.open(name, 'gina');
+		const bob = await Page.open(name, 'bob');
+		await gina.until(() => gina.online.length === 2);
+		const heard = bob.got.length;
+		await gina.send({ t: 'rename', id: gina.thing('Torn page').id, name: 'Bloody page' });
+		await gina.send({ t: 'add', parent: gina.thing('The cellar').id, kind: 'item' });
+		// Something he may see, so that silence before it means silence.
+		await gina.send({ t: 'rename', id: gina.thing('Bob').id, name: 'Rob' });
+		await bob.until(() => !!bob.thing('Rob'));
+		expect(bob.got.slice(heard).map((m) => m.t)).toEqual(['change']);
+	});
+
+	it('writes two rows for a change, however big the room', async () => {
+		const name = await room();
+		const gina = await Page.open(name, 'gina');
+		await gina.hit('Bob', '-1');
+		const before = await watch(name);
+		await gina.hit('Bob', '-1');
+		expect((await watch(name)).rows - before.rows).toBe(2);
+	});
+
+	it('does a message sent twice once', async () => {
+		const name = await room();
+		const gina = await Page.open(name, 'gina');
+		const bob = gina.thing('Bob');
+		const hit = { t: 'field', id: bob.id, field: fieldOf(bob, 'HP')!.id, text: '-4' } as const;
+		await gina.send(hit, { mid: 'once' });
+		gina.close();
+		await sleep(name);
+		const back = await Page.open(name, 'gina');
+		await back.send(hit, { mid: 'once', again: true });
+		expect(back.hp('Bob')).toBe(7);
+		await back.send(hit, { mid: 'twice', again: true });
+		expect(back.hp('Bob')).toBe(3);
+	});
+
+	it('undoes and redoes, before and after a sleep', async () => {
+		const name = await room();
+		const gina = await Page.open(name, 'gina');
+		const bob = await Page.open(name, 'bob');
+		await gina.hit('Bob', '-4');
+		await gina.hit('Bob', '-5');
+		await gina.send({ t: 'undo' });
+		expect(gina.hp('Bob')).toBe(7);
+		await sleep(name);
+		await gina.send({ t: 'undo' });
+		expect(gina.hp('Bob')).toBe(11);
+		expect(await gina.send({ t: 'undo' })).toBe('Nothing to take back.');
+		await gina.send({ t: 'redo' });
+		await sleep(name);
+		await gina.send({ t: 'redo' });
+		expect(gina.hp('Bob')).toBe(2);
+		expect(await gina.send({ t: 'redo' })).toBe('Nothing to do again.');
+		await gina.send({ t: 'undo' });
+		await gina.hit('Alice', '-1');
+		// A new change leaves nothing to redo, and nobody undoes another's.
+		expect(await gina.send({ t: 'redo' })).toBe('Nothing to do again.');
+		expect(await bob.send({ t: 'undo' })).toBe('Nothing to take back.');
+		await bob.until(() => bob.lines().at(-1) === 'Gina (GM): Alice: HP 15 → 14');
+		expect(bob.lines()).toContain('Gina (GM): takes back: Bob: HP 7 → 2');
+	});
+
+	it('leaves nothing behind of a change that is refused', async () => {
+		const name = await room();
+		const gina = await Page.open(name, 'gina');
+		const rope = gina.thing('Rope').id;
+		expect(await gina.send({ t: 'move', id: rope, to: rope })).toContain("can't go inside itself");
+		expect(await gina.send({ t: 'nonsense' } as never)).toContain('out of date');
+		expect((await Page.open(name, 'gina')).view).toEqual(gina.view);
+	});
+
+	it('stores nothing at an address with no room', async () => {
+		expect(await status('nowhere')).toBe(404);
+		expect((await watch('nowhere')).rows).toBe(0);
+	});
+});

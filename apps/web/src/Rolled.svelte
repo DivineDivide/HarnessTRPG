@@ -1,10 +1,11 @@
 <script lang="ts">
 	import type { LogEntry } from '../worker/protocol';
+	import { told } from './text';
 
 	let { entry }: { entry: LogEntry } = $props();
 
 	/** BCDice writes "(1D100<=50) → 23 → Special": what was asked, then how it came out. */
-	const [ask, ...out] = $derived(entry.text.split(' → '));
+	const [ask, ...out] = $derived(told(entry.text).split(' → '));
 </script>
 
 <span>{entry.who}: {ask}{out.length ? ' → ' : ''}</span>

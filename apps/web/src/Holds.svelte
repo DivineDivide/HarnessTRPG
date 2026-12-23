@@ -1,14 +1,16 @@
 <script lang="ts">
+	import { fieldOf } from '../worker/fields';
 	import type { ViewThing } from '../worker/protocol';
 	import type { Game } from './game.svelte';
+	import { t } from './text';
 	import ThingButton from './ThingButton.svelte';
 
 	let { game, thing }: { game: Game; thing: ViewThing } = $props();
 
 	const all = $derived(game.holds(thing.id));
-	const moves = $derived(all.filter((t) => t.kind === 'move'));
-	const rest = $derived(all.filter((t) => t.kind !== 'move'));
-	const dice = (t: ViewThing) => t.fields.find((f) => f.key === 'Dice')?.value ?? '';
+	const moves = $derived(all.filter((x) => x.kind === 'move'));
+	const rest = $derived(all.filter((x) => x.kind !== 'move'));
+	const dice = (move: ViewThing) => String(fieldOf(move, 'Dice')?.value ?? '');
 </script>
 
 {#each moves as move (move.id)}
@@ -18,16 +20,16 @@
 		<button
 			class="btn main"
 			disabled={!move.use}
-			aria-label="Roll {move.name}"
-			onclick={() => game.send({ t: 'press', id: move.id })}
+			aria-label={t('Roll {move}', { move: move.name })}
+			onclick={() => game.ask({ t: 'press', id: move.id })}
 		>
-			Roll
+			{t('Roll')}
 		</button>
 	</div>
 {/each}
 {#if rest.length}
 	<div class="grid">
-		{#each rest as t (t.id)}<ThingButton {game} thing={t} look="icon" />{/each}
+		{#each rest as x (x.id)}<ThingButton {game} thing={x} look="icon" />{/each}
 	</div>
 {/if}
 

@@ -30,6 +30,9 @@ export const PATHS = {
 	back: 'M20 12H4M11 5l-7 7 7 7',
 	swap: 'M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4',
 	hidden: 'M3 12c3-5 6-7 9-7s6 2 9 7c-3 5-6 7-9 7s-6-2-9-7M4 20L20 4',
-	file: 'M12 16V4M7 9l5-5 5 5M4 15v5h16v-5'
+	file: 'M12 16V4M7 9l5-5 5 5M4 15v5h16v-5',
+	undo: 'M4 9h10a5.500 5.500 0 0 1 0 11H8M8 5L4 9l4 4',
+	redo: 'M20 9H10a5.500 5.500 0 0 0 0 11h6M16 5l4 4-4 4',
+	keys: 'M3 6h18v12H3zM7 10h.01M11 10h.01M15 10h.01M7 14h10'
 };
 export type IconName = keyof typeof PATHS;
