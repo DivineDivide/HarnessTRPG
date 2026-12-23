@@ -24,8 +24,10 @@ room, then open its link in a second tab with `?as=bob` to be a second player.
 ## Put it online
 
 A deployed copy needs a Google client id of its own, as `GOOGLE_CLIENT_ID` in
-[wrangler.jsonc](apps/web/wrangler.jsonc). It is public, and there is no secret beside it. The
-database makes its own tables. Two more settings are for your copy only, and it runs without:
+[wrangler.jsonc](apps/web/wrangler.jsonc), and Google must list your address among the client's
+JavaScript origins. The id is public, and there is no secret beside it. The database makes its own
+tables. A copy runs without the settings below; `npx wrangler secret put <name>` sets one so that
+the next deploy leaves it alone.
 
 - `ADMIN_EMAILS`, comma separated, names who sees and deletes every room.
 - `TURNSTILE_SITE_KEY` and the secret `TURNSTILE_SECRET` let a visitor try a room for a day
