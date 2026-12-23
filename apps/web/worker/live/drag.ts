@@ -7,7 +7,8 @@ export const drag = {
 		const t = tree.find(id);
 		const scene = t?.parent ? tree.find(t.parent) : undefined;
 		if (!t || scene?.kind !== 'scene' || !tree.takes(v, t)) return undefined;
-		if (![x, y].every((n) => n === undefined || Number.isFinite(n))) return undefined;
+		const gone = x === undefined && y === undefined;
+		if (!gone && !(Number.isFinite(x) && Number.isFinite(y))) return undefined;
 		return (r) => tree.sees(r, t) && tree.opens(r, scene);
 	}) satisfies LiveRule<{ id: string; x?: number; y?: number }>
 };

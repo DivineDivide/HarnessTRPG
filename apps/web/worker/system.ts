@@ -28,11 +28,15 @@ export interface SystemThing {
 	kind: Kind;
 	name: string;
 	at?: [number, number];
+	/** In a scene but off its map. */
+	off?: true;
 	/** Kept for the GM: a player may not take it. */
 	owner?: typeof GM;
 	/** Only the GM sees it is there. */
 	seen?: 'gm';
 	open?: 'all' | 'owner';
+	/** Of a scene: anyone may move the group to it and to the scenes inside it. */
+	lead?: 'all';
 	tabs?: Tab[];
 	/** Either each field in full, or by name: a number, a text, or [12, 15] for 12 of 15. */
 	fields?: SystemField[] | Record<string, string | number | [number, number]>;
@@ -55,9 +59,11 @@ export function writeSystem(tree: Tree, dice: DiceRules): SystemFile {
 			kind: t.kind,
 			name: t.name,
 			...(t.x !== undefined && t.y !== undefined && { at: [t.x, t.y] }),
+			...(t.x === undefined && tree.find(t.parent!)?.kind === 'scene' && { off: true }),
 			...(t.owner === GM && { owner: GM }),
 			...(t.seen && { seen: 'gm' }),
 			...(t.open && { open: t.open === 'all' ? 'all' : 'owner' }),
+			...(t.lead === 'all' && { lead: 'all' }),
 			...(t.tabs && { tabs: t.tabs as Tab[] }),
 			...(t.fields.length && {
 				fields: t.fields.map((f) => ({ ...(f as FieldData), value: valueOf(f) as never }))
@@ -120,6 +126,7 @@ export function readSystem(file: unknown): { tree: Tree; dice: DiceRules } {
 
 	const things: ThingData[] = [];
 	const ids = new Map<string, string>();
+	const off = new Set<ThingData>();
 	const read = (v: unknown, where: string, parent?: string): string => {
 		if (things.length >= LIMITS.things) refuse(where, `is past ${LIMITS.things} things`);
 		const o = object(v, where);
@@ -138,9 +145,11 @@ export function readSystem(file: unknown): { tree: Tree; dice: DiceRules } {
 			if (!Number.isInteger(x) || !Number.isInteger(y)) refuse(where, 'has a cell of no numbers');
 			Object.assign(t, { x, y });
 		}
+		if (o.off === true) off.add(t);
 		if (o.owner === GM) t.owner = GM;
 		if (o.seen === 'gm') t.seen = [];
 		if (o.open !== undefined) t.open = o.open === 'all' ? 'all' : [];
+		if (o.lead === 'all' && kind === 'scene') t.lead = 'all';
 		if (o.tabs !== undefined) t.tabs = o.tabs as Tab[];
 		const fields = Array.isArray(o.fields)
 			? o.fields.map((f) => fullField(object(f, `${where} fields`), `${where} › ${name}`, refuse))
@@ -168,7 +177,7 @@ export function readSystem(file: unknown): { tree: Tree; dice: DiceRules } {
 	}
 	const tree = new Tree(rootId, things);
 	for (const t of things)
-		if (t.parent && tree.get(t.parent).kind === 'scene')
+		if (t.parent && tree.get(t.parent).kind === 'scene' && !off.has(t))
 			tree.move(t, tree.get(t.parent), t.x === undefined ? undefined : { x: t.x, y: t.y! });
 	tree.settle();
 	return { tree, dice };

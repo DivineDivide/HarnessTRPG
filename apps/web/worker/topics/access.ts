@@ -4,7 +4,7 @@ import { say, type Words } from '../say';
 import type { Result, Table } from '../table';
 import { GM, type Thing, type Viewer, type Who } from '../tree';
 
-function names(table: Table, who: Fixed<Who>, nobody: Words): Words {
+export function names(table: Table, who: Fixed<Who>, nobody: Words): Words {
 	if (who === 'all') return say('everyone');
 	return who.length ? who.map((p) => table.nameOf(p)).join(', ') : nobody;
 }

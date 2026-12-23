@@ -185,7 +185,7 @@ export class GameRoom extends DurableObject<Env> {
 		answer();
 		if (result.show)
 			for (const [other, who] of this.sockets())
-				if (other !== ws && table.sees(who.person, result.show))
+				if (other !== ws && table.sees(who.person, result.show, result.within))
 					this.send(other, { t: 'show', id: result.show });
 		if (result.save) await this.shelve(ws, person, result.save);
 	}

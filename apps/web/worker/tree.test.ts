@@ -45,6 +45,47 @@ describe('Tree', () => {
 		expect(rope).not.toHaveProperty('x');
 	});
 
+	it('stands a big thing whole on its map, on squares nobody has', () => {
+		const { tree, mill, a, b, add } = table();
+		a.fields.push({ id: 's', label: 'Size', kind: 'number', value: 2 });
+		tree.move(a, mill, { x: 11, y: 7 });
+		expect([a.x, a.y]).toEqual([10, 6]);
+		tree.move(a, mill, { x: 1, y: 0 });
+		const c = add('item', 'Crate', mill);
+		expect([c.x, c.y]).toEqual([0, 0]);
+		tree.move(b, mill, { x: 3, y: 0 });
+		const twin = tree.copy(a);
+		expect([twin.x, twin.y]).toEqual([4, 0]);
+	});
+
+	it('keeps a thing off the map, its copy too, until it is put there', () => {
+		const { tree, mill, b } = table();
+		tree.offMap(b);
+		const twin = tree.copy(b);
+		expect(twin.parent).toBe(mill.id);
+		expect([b.x, twin.x]).toEqual([undefined, undefined]);
+		tree.move(b, mill);
+		expect([b.x, b.y]).toEqual([1, 0]);
+	});
+
+	it('knows where the group is, for each person as far as they may go', () => {
+		const { tree, root, mill, add } = table();
+		const cellar = add('scene', 'Cellar', mill);
+		cellar.open = ['alice'];
+		expect(tree.group(gm)).toBeUndefined();
+		tree.visit(mill);
+		tree.visit(cellar);
+		expect([gm, alice, bob].map((v) => tree.group(v)?.name)).toEqual(['Cellar', 'Cellar', 'Mill']);
+		expect(tree.group(gm)?.id).not.toBe(tree.copy(cellar).id);
+		tree.remove(cellar);
+		expect(tree.group(alice)?.name).toBe('Mill');
+		expect([tree.leads(gm, mill), tree.leads(bob, mill), tree.leads(gm, root)]).toEqual([
+			true,
+			false,
+			false
+		]);
+	});
+
 	it('copies a thing with its insides, and neither changes the other', () => {
 		const { tree, mill, a, pack } = table();
 		const twin = tree.copy(a);

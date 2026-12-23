@@ -47,6 +47,12 @@ export interface ViewThing {
 	parent?: string;
 	x?: number;
 	y?: number;
+	/** How many squares across it stands on a map, when more than one. */
+	size?: number;
+	/** The group is in this scene, as far as this person knows. */
+	group?: true;
+	/** This person may move the group to this scene. */
+	go?: true;
 	/** Whose it is, by its own owner or its holder's. */
 	owner?: string;
 	picture?: string;
@@ -61,6 +67,7 @@ export interface ViewThing {
 	ownerSet?: boolean;
 	seen?: Fixed<Who>;
 	open?: Fixed<Who>;
+	lead?: Fixed<Who>;
 }
 
 export interface View {

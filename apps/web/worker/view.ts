@@ -3,7 +3,7 @@
 import { fieldOf, SETTINGS, valueOf, type Field } from './fields';
 import type { View, ViewField, ViewThing } from './protocol';
 import type { Table } from './table';
-import type { Thing, Viewer } from './tree';
+import { spanOf, type Thing, type Viewer } from './tree';
 
 /** A picture loads in every player's browser, so it may not reach into their own network. */
 const PICTURE = /^(https:\/\/|\/(?!\/))/;
@@ -18,6 +18,7 @@ const SECRET = [
 
 export function viewOf(table: Table, v: Viewer): View {
 	const { tree, about } = table;
+	const group = tree.group(v);
 	return {
 		me: v,
 		owner: about.owner,
@@ -28,7 +29,7 @@ export function viewOf(table: Table, v: Viewer): View {
 		things: tree
 			.all()
 			.filter((t) => tree.sees(v, t))
-			.map((t) => thingView(table, v, t))
+			.map((t) => ({ ...thingView(table, v, t), ...(t.id === group?.id && { group: true }) }))
 	};
 }
 
@@ -37,6 +38,7 @@ function thingView({ tree }: Table, v: Viewer, t: Thing): ViewThing {
 	const inView = holder && tree.opens(v, holder);
 	const inside = tree.opens(v, t);
 	const edit = tree.edits(v, t);
+	const size = inView && t.x !== undefined ? spanOf(t) : 1;
 	const image = fieldOf(t, 'Picture');
 	const picture = image?.kind === 'image' ? String(valueOf(image)) : '';
 	return {
@@ -45,6 +47,9 @@ function thingView({ tree }: Table, v: Viewer, t: Thing): ViewThing {
 		name: t.name,
 		parent: holder && (inView ? holder.id : tree.rootId),
 		...(inView && { x: t.x, y: t.y }),
+		...(size > 1 && { size }),
+		...(tree.leads(v, t) && { go: true }),
+		...(v.gm && t.lead && { lead: t.lead }),
 		owner: tree.ownerOf(t),
 		picture: PICTURE.test(picture) ? picture : undefined,
 		inside,

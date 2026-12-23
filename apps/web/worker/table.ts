@@ -42,6 +42,8 @@ export interface Result {
 	log?: NewEntry;
 	/** A thing to open on the screen of everyone who sees it. */
 	show?: string;
+	/** `show` is only for those who may look inside. */
+	within?: true;
 	/** A table to keep as a system. */
 	save?: SystemFile;
 }
@@ -132,9 +134,10 @@ export class Table {
 		return this.about.people.find((p) => p.id === id)?.name ?? id;
 	}
 
-	sees(person: string, id: string): boolean {
+	sees(person: string, id: string, within?: true): boolean {
 		const t = this.tree.find(id);
-		return !!t && this.tree.sees(this.viewer(person), t);
+		const v = this.viewer(person);
+		return !!t && (within ? this.tree.opens(v, t) : this.tree.sees(v, t));
 	}
 
 	/** A thing this person may see; one they may not is "gone", so a guessed id tells nothing. */
@@ -205,7 +208,8 @@ export class Table {
 		for (const op of ops) {
 			if (op.p[0] === 'about') this.gmOnly(v);
 			const t = tree.find(op.p[1]) && this.seen(v, op.p[1]);
-			if (t && !tree.edits(v, t) && !tree.takes(v, t))
+			const own = t && (op.p[2] === 'visited' ? tree.leads(v, t) : tree.edits(v, t));
+			if (t && !own && !tree.takes(v, t))
 				throw new TableError(say("{thing} isn't yours to change any more.", { thing: t.name }));
 		}
 		const of = (root: string) => ops.filter((op: Op) => op.p[0] === root);
