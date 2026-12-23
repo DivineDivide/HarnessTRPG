@@ -11,7 +11,7 @@ describe('formulas in a room', () => {
 		const gina = await Page.open(name, 'gina');
 		const cultist = gina.thing('Cultist');
 		await gina.send({ t: 'seen', id: cultist.id, who: [] });
-		await gina.send({ t: 'field', id: cultist.id, field: hp(cultist), text: '1234/5678' });
+		await gina.send({ t: 'field', id: cultist.id, field: hp(cultist), text: '4815162/2342108' });
 		const bob = await Page.open(name, 'bob');
 		await gina.send({ t: 'owner', id: gina.thing('Bob').id, owner: 'bob' });
 		await bob.until(() => bob.thing('Bob').edit);
@@ -22,20 +22,20 @@ describe('formulas in a room', () => {
 		await add(bob, 'Typed', '=Cultist!HP');
 		await add(bob, 'By id', `=@{${cultist.id}!${hp(cultist)}}`);
 		expect([answer('Typed'), answer('By id')]).toEqual(['#REF!', '#REF!']);
-		expect(JSON.stringify(bob.got)).not.toMatch(/1234|5678/);
+		expect(JSON.stringify(bob.got)).not.toMatch(/4815162|2342108/);
 		await add(gina, 'Omen', '=Cultist!HP');
-		await bob.until(() => answer('Omen') === '1234');
+		await bob.until(() => answer('Omen') === '4815162');
 
 		// He typed the name himself, so that field's own text is the one place it may stand.
 		const got = JSON.stringify(bob.got).replaceAll('"formula":"Cultist!HP"', '');
-		for (const secret of ['Cultist', cultist.id, hp(cultist), '5678'])
+		for (const secret of ['Cultist', cultist.id, hp(cultist), '2342108'])
 			expect(got).not.toContain(secret);
-		expect(got.match(/1234/g)).toHaveLength(1);
+		expect(got.match(/4815162/g)).toHaveLength(1);
 
 		// What he sees of an open thing goes once it is hidden, and a sleep changes nothing.
 		await gina.send({ t: 'open', id: cultist.id, who: ['bob'] });
 		await gina.send({ t: 'seen', id: cultist.id, who: ['bob'] });
-		await bob.until(() => answer('By id') === '1234');
+		await bob.until(() => answer('By id') === '4815162');
 		await sleep(name);
 		await gina.send({ t: 'seen', id: cultist.id, who: [] });
 		await bob.until(() => answer('By id') === '#REF!');

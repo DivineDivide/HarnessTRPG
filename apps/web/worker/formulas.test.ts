@@ -12,7 +12,7 @@ import type { Step } from './tree';
 
 /**
  * Gina's table. Alice's sheet and Bob's lie open, their Backpacks closed; the Cultist, whose
- * HP is 37, is hidden. All that anyone is ever sent is kept, to look for what shouldn't be there.
+ * HP is 4815162, is hidden. All that anyone is ever sent is kept, to look for what shouldn't be there.
  */
 function game() {
 	const bag = (gold: number) => ({ kind: 'backpack', name: 'Backpack', fields: { Gold: gold } });
@@ -26,7 +26,7 @@ function game() {
 			holds: [
 				{ kind: 'character', name: 'Alice', fields: { Might: 2, HP: [8, 9] }, holds: [bag(73)] },
 				{ kind: 'character', name: 'Bob', fields: { Might: 3, HP: [5, 9] }, holds: [bag(11)] },
-				{ kind: 'character', name: 'Cultist', seen: 'gm', fields: { HP: 37 } },
+				{ kind: 'character', name: 'Cultist', seen: 'gm', fields: { HP: 4815162 } },
 				{ kind: 'item', name: 'Rope', fields: { Weight: 4 } }
 			]
 		}
@@ -198,14 +198,14 @@ describe('what a formula may read', () => {
 		expect([byId.value, byId.why, byId.formula]).toEqual([noId.value, noId.why, noId.formula]);
 		expect(byId.formula).toBe('#REF!');
 		expect(sent.bob).not.toContain(id('Cultist'));
-		expect(sent.bob).not.toContain('37');
+		expect(sent.bob).not.toContain('4815162');
 	});
 
 	it('gives the reader of a GM’s formula its answer and nothing else', () => {
 		const { add, field, sent, id, at } = game();
 		add('gina', 'Bob', 'Omen', '=Cultist!HP*2');
 		add('gina', 'Bob', 'Hint', '=IF(Cultist!HP>5,"The cultist waits","")&" "&IF(Might>9,"x","y")');
-		expect(field('bob', 'Bob', 'Omen')).toMatchObject({ value: '74', formula: '#REF!*2' });
+		expect(field('bob', 'Bob', 'Omen')).toMatchObject({ value: '9630324', formula: '#REF!*2' });
 		expect(field('bob', 'Bob', 'Hint')!.formula).toMatch(
 			/^IF\(#REF!>5,#REF!,""\)&" "&IF\(@\w+>9,"x","y"\)$/
 		);
@@ -217,12 +217,12 @@ describe('what a formula may read', () => {
 			id: at(id('Bob'), 'Omen').field,
 			label: 'Omen',
 			kind: 'formula',
-			value: '74'
+			value: '9630324'
 		});
 		for (const p of ['alice', 'bob']) {
 			expect(sent[p]).not.toContain(id('Cultist'));
 			expect(sent[p]).not.toContain(at(id('Cultist'), 'HP').field);
-			expect(sent[p]).not.toContain('37');
+			expect(sent[p]).not.toContain('4815162');
 		}
 		// Only the answer says it, as the GM wrote it to.
 		expect(sent.bob.replaceAll('The cultist waits y', '')).not.toMatch(/cultist/i);
@@ -232,7 +232,7 @@ describe('what a formula may read', () => {
 		const { add, field, id, send } = game();
 		send('gina', { t: 'seen', id: id('Cultist'), who: ['bob'] });
 		add('bob', 'Bob', 'Foe', '=Cultist!HP');
-		expect(field('bob', 'Bob', 'Foe')!.value).toBe('37');
+		expect(field('bob', 'Bob', 'Foe')!.value).toBe('4815162');
 		send('gina', { t: 'seen', id: id('Cultist'), who: [] });
 		for (const p of ['bob', 'alice', 'gina']) expect(field(p, 'Bob', 'Foe')!.value).toBe('#REF!');
 		expect(field('bob', 'Bob', 'Foe')!.formula).toBe('#REF!');
@@ -240,7 +240,7 @@ describe('what a formula may read', () => {
 		send('gina', { t: 'open', id: id('Cultist'), who: [] });
 		expect(field('bob', 'Bob', 'Foe')!.value).toBe('#REF!');
 		send('gina', { t: 'open', id: id('Cultist'), who: 'all' });
-		expect(field('bob', 'Bob', 'Foe')!.value).toBe('37');
+		expect(field('bob', 'Bob', 'Foe')!.value).toBe('4815162');
 	});
 
 	it('lets a player show what is theirs, and each step reads by its own writer', () => {
@@ -252,7 +252,7 @@ describe('what a formula may read', () => {
 		// The GM's formula reads Bob's, which still reads only as Bob.
 		add('bob', 'Bob', 'Peek', '=Cultist!HP');
 		add('gina', 'Bob', 'Both', '=IFERROR(Peek,"no")&Cultist!HP');
-		expect(field('bob', 'Bob', 'Both')!.value).toBe('no37');
+		expect(field('bob', 'Bob', 'Both')!.value).toBe('no4815162');
 	});
 
 	it('reads nothing more for having been given away', () => {
@@ -433,8 +433,8 @@ describe('a copy, and a file', () => {
 		const { tree } = readSystem(file);
 		const again = new Table({ ...table.about, root: tree.rootId }, tree.all());
 		const bob = again.view('gina').things.find((t) => t.name === 'Bob')!;
-		expect(['Omen', 'Defense'].map((l) => fieldOf(bob, l)!.value)).toEqual(['37', '13']);
+		expect(['Omen', 'Defense'].map((l) => fieldOf(bob, l)!.value)).toEqual(['4815162', '13']);
 		const foe = again.view('gina').things.find((t) => t.name === 'Cultist')!;
-		expect(fieldOf(foe, 'Twice')!.value).toBe('74');
+		expect(fieldOf(foe, 'Twice')!.value).toBe('9630324');
 	});
 });

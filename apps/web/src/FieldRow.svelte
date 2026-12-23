@@ -36,6 +36,7 @@
 	class="field"
 	class:wide={VALUES[field.kind].wide}
 	class:other
+	class:off={field.off}
 	data-field="{thing.id}!{field.id}"
 	style:--tint={other && game.together.tint(other.person)}
 >
@@ -92,6 +93,10 @@
 		flex: 1 0 80px;
 		color: var(--muted);
 		overflow-wrap: anywhere;
+	}
+	/* Its condition doesn't hold: here only so that it can be found again. */
+	.off {
+		opacity: 0.55;
 	}
 	.other {
 		outline: 2px solid var(--tint);
