@@ -53,9 +53,12 @@ export class Game {
 	private notices = 0;
 	private readonly ears = new Set<(by: string, m: LiveMessage) => void>();
 
-	constructor(room: string, person: string) {
-		this.conn = new Connection(room, person);
-		this.desk = new Desk(`harness-desk-${room}-${person}`);
+	constructor(
+		readonly id: string,
+		person: string
+	) {
+		this.conn = new Connection(id);
+		this.desk = new Desk(`harness-desk-${id}-${person}`);
 		this.conn.onNotice = (words) => this.tell(words);
 		this.conn.onMessage = (m) => {
 			if (m.t === 'made') {

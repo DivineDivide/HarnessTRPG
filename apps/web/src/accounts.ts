@@ -1,33 +1,64 @@
-/** Dev accounts: until sign-in is built, each tab says who it is, and only `vite dev` believes it. */
-export const ACCOUNTS = ['alice', 'bob', 'carol', 'dave', 'erin'];
+// Who this page is, and how it asks the Worker for something.
+import { t, told } from './text';
+
+/** Test accounts, which only the dev server believes. A built page has none and goes by its cookie. */
+export const ACCOUNTS = import.meta.hot ? ['alice', 'bob', 'carol', 'dave', 'erin'] : [];
 
 export const label = (id: string) => id.charAt(0).toUpperCase() + id.slice(1);
 
-const ACCOUNT = 'harness-account';
-const ROOMS = 'harness-rooms';
+const KEY = 'harness-account';
+let kept: string | null = null;
 
-/** Per tab, so two tabs of one browser can be two people. */
+/** This tab's test account, so two tabs of one browser can be two people. Empty is signed out. */
 export const account = {
-	get: () => sessionStorage.getItem(ACCOUNT),
-	set: (id: string) => sessionStorage.setItem(ACCOUNT, id)
+	get(): string | null {
+		if (!ACCOUNTS.length) return null;
+		try {
+			return sessionStorage.getItem(KEY);
+		} catch {
+			return kept;
+		}
+	},
+	set(id: string): void {
+		kept = id;
+		try {
+			sessionStorage.setItem(KEY, id);
+		} catch {
+			// The browser keeps nothing for us: this page still knows.
+		}
+	}
 };
 
-export interface RoomLink {
-	id: string;
-	system: string;
-	/** When this browser last opened it. */
-	made: number;
+/** An address under /api/, asked as this tab's test account if it has one. */
+export function asked(path: string): string {
+	const as = account.get();
+	return as ? `${path}${path.includes('?') ? '&' : '?'}as=${as}` : path;
 }
 
-export function myRooms(): RoomLink[] {
-	try {
-		return JSON.parse(localStorage.getItem(ROOMS) ?? '[]');
-	} catch {
-		return [];
-	}
+/** Asks the Worker. A refusal is thrown with the words to show. */
+export async function api<T>(path: string, method = 'GET', body?: object): Promise<T> {
+	const r = await fetch(asked(path), {
+		method,
+		...(body && {
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify(body)
+		})
+	}).catch(() => null);
+	const answer = await r?.json().catch(() => null);
+	if (!r || !answer) throw new Error(t('The server is not answering.'));
+	if (!r.ok) throw new Error(told(answer.said));
+	return answer;
 }
 
-export function remember(room: RoomLink): void {
-	const rest = myRooms().filter((r) => r.id !== room.id);
-	localStorage.setItem(ROOMS, JSON.stringify([room, ...rest].slice(0, 20)));
-}
+/** What to show of a refusal. */
+export const why = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+/** Runs another site's script, only once somebody needs it. */
+export const script = (src: string) =>
+	new Promise<void>((ok, no) => {
+		const el = document.createElement('script');
+		el.src = src;
+		el.onload = () => ok();
+		el.onerror = () => no(new Error(t('{site} is not answering.', { site: new URL(src).host })));
+		document.head.append(el);
+	});

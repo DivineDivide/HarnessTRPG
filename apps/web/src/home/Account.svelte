@@ -1,25 +1,62 @@
 <script lang="ts">
-	import { ACCOUNTS, account, label } from '../accounts';
+	// Who this visitor is. On the built site it is a name to change; under `vite dev`, a test account.
+	import type { Account } from '../../worker/site';
+	import { ACCOUNTS, account, api, label, why } from '../accounts';
 	import Select from '../Select.svelte';
 	import { t } from '../text';
 
-	let { me = $bindable() }: { me: string } = $props();
+	let { me, onchange }: { me: Account | null | undefined; onchange: () => void } = $props();
 
-	function pick(a: string) {
-		me = a;
-		account.set(a);
+	const SIGNED_OUT = { value: '', label: t('Signed out') };
+	let error = $state('');
+
+	async function rename(e: Event & { currentTarget: HTMLInputElement }) {
+		const input = e.currentTarget;
+		error = '';
+		try {
+			input.value = (await api<{ name: string }>('/api/me', 'PATCH', { name: input.value })).name;
+		} catch (e) {
+			input.value = me!.name;
+			error = why(e);
+		}
+	}
+
+	async function signOut() {
+		try {
+			await api('/api/sign-out', 'POST');
+			location.reload();
+		} catch (e) {
+			error = why(e);
+		}
 	}
 </script>
 
 <div class="line">
 	<label for="me">{t('You are')}</label>
-	<Select
-		id="me"
-		value={me}
-		options={ACCOUNTS.map((a) => ({ value: a, label: label(a) }))}
-		onpick={pick}
-	/>
+	{#if ACCOUNTS.length}
+		<Select
+			id="me"
+			value={ACCOUNTS.find((a) => a === me?.id) ?? ''}
+			options={[...ACCOUNTS.map((a) => ({ value: a, label: label(a) })), SIGNED_OUT]}
+			onpick={(a) => {
+				account.set(a);
+				onchange();
+			}}
+		/>
+	{:else}
+		<input
+			id="me"
+			value={me!.name}
+			maxlength="40"
+			autocomplete="off"
+			data-tip={t('The name others see in your rooms')}
+			onchange={rename}
+			onkeydown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+		/>
+		<button class="btn" onclick={signOut}>{t('Sign out')}</button>
+	{/if}
 </div>
+{#if error}<p class="error" role="alert">{error}</p>{/if}
 
 <style>
 	.line {

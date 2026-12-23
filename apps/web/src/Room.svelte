@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { remember } from './accounts';
+	import { ACCOUNTS } from './accounts';
 	import Detail from './Detail.svelte';
 	import { Game, PLAYGROUND } from './game.svelte';
 	import Icon from './Icon.svelte';
@@ -9,7 +9,7 @@
 	import Log from './Log.svelte';
 	import Notice from './Notice.svelte';
 	import Rolled from './Rolled.svelte';
-	import { t } from './text';
+	import { t, told } from './text';
 	import ThingButton from './ThingButton.svelte';
 	import Tree from './Tree.svelte';
 	import Window from './Window.svelte';
@@ -45,7 +45,7 @@
 	});
 
 	$effect(() => {
-		if (room) remember({ id, system: room.name, made: Date.now() });
+		if (conn.status === 'out') onswitch();
 	});
 	$effect(() => desk.keep());
 
@@ -58,14 +58,14 @@
 <svelte:window onresize={() => desk.resized()} onkeydown={press} />
 <svelte:head><title>{room ? `${room.name} · HarnessTRPG` : 'HarnessTRPG'}</title></svelte:head>
 
-{#if !view}
+{#if !view || conn.status === 'gone'}
 	<main class="waiting desk">
 		<div>
 			{#if conn.status === 'gone'}
-				<h1>{t('There is no such room.')}</h1>
+				<h1>{told(conn.over)}</h1>
 				<a class="btn" href="/">{t('Back to the lobby')}</a>
 			{:else}
-				<h1>{t('Joining the room…')}</h1>
+				<h1>{game.notice?.text ?? t('Joining the room…')}</h1>
 			{/if}
 		</div>
 	</main>
@@ -80,14 +80,16 @@
 					<span class="who">
 						{view.me.gm ? t('{name} (GM)', { name: game.nameOf(person) }) : game.nameOf(person)}
 					</span>
-					<button
-						class="quiet"
-						aria-label={t('Play as someone else')}
-						data-tip={t('Play as someone else')}
-						onclick={onswitch}
-					>
-						<Icon name="swap" />
-					</button>
+					{#if ACCOUNTS.length}
+						<button
+							class="quiet"
+							aria-label={t('Play as someone else')}
+							data-tip={t('Play as someone else')}
+							onclick={onswitch}
+						>
+							<Icon name="swap" />
+						</button>
+					{/if}
 				{/if}
 				<button
 					class="quiet"

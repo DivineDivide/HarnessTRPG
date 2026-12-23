@@ -1,12 +1,27 @@
 <script lang="ts">
-	import { ACCOUNTS, account } from './accounts';
+	import type { Site } from '../worker/site';
+	import { ACCOUNTS, account, api, why } from './accounts';
 	import Account from './home/Account.svelte';
 	import Look from './home/Look.svelte';
 	import Rooms from './home/Rooms.svelte';
 	import Shelf from './home/Shelf.svelte';
+	import SignIn from './home/SignIn.svelte';
 	import { t } from './text';
 
-	let me = $state(account.get() ?? ACCOUNTS[0]);
+	let site = $state<Site | null>(null);
+	let error = $state('');
+	const me = $derived(site?.me);
+	const member = $derived(!!me && !me.guest);
+
+	async function ask() {
+		try {
+			site = await api<Site>('/api/me');
+		} catch (e) {
+			error = why(e);
+		}
+	}
+	if (ACCOUNTS.length && account.get() === null) account.set(ACCOUNTS[0]);
+	void ask();
 </script>
 
 <svelte:head><title>HarnessTRPG</title></svelte:head>
@@ -15,11 +30,13 @@
 	<header>
 		<h1>Harness<br />TRPG</h1>
 		<p>{t('A table for roleplaying games. Your group brings the rules.')}</p>
-		<Account bind:me />
-		<Rooms {me} />
+		{#if error}<p class="error" role="alert">{error}</p>{/if}
+		{#if site && (ACCOUNTS.length || member)}<Account {me} onchange={ask} />{/if}
+		{#if site && !member}<div class="in"><SignIn {site} /></div>{/if}
+		{#if me}{#key me.id}<Rooms {me} />{/key}{/if}
 		<Look />
 	</header>
-	<Shelf {me} />
+	<Shelf />
 </div>
 
 <style>
@@ -40,6 +57,9 @@
 	}
 	header > p {
 		font-size: 17px;
+	}
+	.in {
+		margin-top: 28px;
 	}
 	@media (max-width: 760px) {
 		.lobby {

@@ -1,27 +1,105 @@
 <script lang="ts">
-	import { account, myRooms } from '../accounts';
+	import { ordered, type By, type ListedRoom } from 'engine/rooms';
+	import type { Account } from '../../worker/site';
+	import { api, why } from '../accounts';
+	import Select from '../Select.svelte';
 	import { t } from '../text';
-	import { when } from './when';
+	import RoomRow from './RoomRow.svelte';
 
-	let { me }: { me: string } = $props();
-	const rooms = myRooms();
+	let { me }: { me: Account } = $props();
+
+	/** Who is in a room now is asked again while someone looks. */
+	const AGAIN_MS = 60_000;
+	/** So few rooms need no search. */
+	const FEW = 3;
+
+	let rooms = $state.raw<ListedRoom[] | null>(null);
+	let now = $state(Date.now());
+	let error = $state('');
+	let query = $state('');
+	let by = $state<By>('played');
+	let show = $state<'all' | 'mine' | 'shared' | 'everyone'>('all');
+	const everyone = $derived(show === 'everyone');
+
+	const shown = $derived.by(() => {
+		const q = query.trim().toLocaleLowerCase();
+		const mine = (r: ListedRoom) => r.role === 'owner';
+		const list = (rooms ?? []).filter(
+			(r) =>
+				r.name.toLocaleLowerCase().includes(q) &&
+				(show === 'mine' ? mine(r) : show === 'shared' ? !mine(r) : true)
+		);
+		return ordered(list, by, document.documentElement.lang);
+	});
+
+	async function load(all = everyone) {
+		try {
+			const list = await api<ListedRoom[]>(`/api/rooms${all ? '?all' : ''}`);
+			// An answer to what was asked before the last press is no answer.
+			if (all !== everyone) return;
+			rooms = list;
+			now = Date.now();
+			error = '';
+		} catch (e) {
+			error = why(e);
+		}
+	}
+	const look = () => document.hidden || load();
+	$effect(() => {
+		void load(everyone);
+		const again = setInterval(look, AGAIN_MS);
+		return () => clearInterval(again);
+	});
 </script>
 
+<svelte:document onvisibilitychange={look} />
+
 <h2>{t('Your rooms')}</h2>
-{#if rooms.length}
-	<ul>
-		{#each rooms as r (r.id)}
-			<li>
-				<a href="/r/{r.id}" onclick={() => account.set(me)}>
-					<b class="names">{r.system || t('Room')}</b>
-					<span class="muted">{when(r.made)}</span>
-				</a>
-			</li>
-		{/each}
-	</ul>
-{:else}
-	<p class="muted">{t('None in this browser yet.')}</p>
+{#if me.admin || (rooms?.length ?? 0) > FEW}
+	<div class="tools">
+		<input
+			placeholder={t('Search rooms')}
+			aria-label={t('Search rooms')}
+			autocomplete="off"
+			bind:value={query}
+		/>
+		<div class="line">
+			<label for="rooms-by">{t('Sort by')}</label>
+			<Select
+				id="rooms-by"
+				value={by}
+				options={[
+					{ value: 'played', label: t('Last played') },
+					{ value: 'new', label: t('Newest') },
+					{ value: 'name', label: t('Name') }
+				]}
+				onpick={(v) => (by = v as By)}
+			/>
+		</div>
+		<div class="line">
+			<label for="rooms-show">{t('Show')}</label>
+			<Select
+				id="rooms-show"
+				value={show}
+				options={[
+					{ value: 'all', label: t('All') },
+					{ value: 'mine', label: t('Mine') },
+					{ value: 'shared', label: t('Shared with me') },
+					...(me.admin ? [{ value: 'everyone', label: t('Everyone’s') }] : [])
+				]}
+				onpick={(v) => (show = v as typeof show)}
+			/>
+		</div>
+	</div>
 {/if}
+{#if shown.length}
+	<ul>
+		{#each shown as room (room.id)}<RoomRow {room} {me} {now} onchange={() => load()} />{/each}
+	</ul>
+{:else if rooms}
+	<p class="muted">{rooms.length ? t('No room matches.') : t('None yet.')}</p>
+{/if}
+{#if error}<p class="error" role="alert">{error}</p>{/if}
 
 <style>
 	h2 {
@@ -30,32 +108,15 @@
 		border-bottom: 2px solid var(--rule);
 		font-size: 24px;
 	}
+	.tools {
+		margin: 8px 0;
+	}
+	label {
+		width: 56px;
+	}
 	p {
 		margin-top: 8px;
 		font-size: 17px;
-	}
-	a {
-		display: flex;
-		align-items: baseline;
-		gap: 10px;
-		padding: 9px 6px;
-		border-bottom: 1px solid var(--hair);
-		text-decoration: none;
-	}
-	a:hover {
-		background: var(--ink);
-		color: var(--paper);
-	}
-	a:hover span {
-		color: inherit;
-	}
-	b {
-		flex: 1;
-		font-size: 18px;
-		overflow-wrap: anywhere;
-	}
-	span {
-		flex: none;
 	}
 	@media (max-width: 760px) {
 		h2 {
