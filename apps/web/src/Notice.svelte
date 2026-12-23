@@ -61,7 +61,7 @@
 		min-height: 44px;
 		padding: 8px 8px 8px 16px;
 		background: var(--bar);
-		color: #fff;
+		color: var(--on-bar);
 		transform: translateX(-50%);
 	}
 	[role='status'] {

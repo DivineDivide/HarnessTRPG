@@ -152,13 +152,13 @@
 	}
 	/* The site's own books are bound in black, and people's in white. */
 	.book {
-		--cover: #141414;
-		--print: #fff;
+		--cover: var(--binding);
+		--print: var(--on-binding);
 		display: flex;
 		flex-direction: column;
 		aspect-ratio: 3 / 4;
 		overflow: hidden;
-		border: 1px solid var(--ink);
+		border: var(--edge);
 		background: var(--cover);
 		color: var(--print);
 		box-shadow:

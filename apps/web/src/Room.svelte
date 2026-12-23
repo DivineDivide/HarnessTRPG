@@ -187,7 +187,7 @@
 	}
 	.waiting div {
 		padding: 28px 32px;
-		border: 1px solid var(--ink);
+		border: var(--edge);
 		background: var(--paper);
 	}
 	.waiting h1 {
@@ -218,12 +218,12 @@
 		display: flex;
 		flex-direction: column;
 		overflow: hidden;
-		border-right: 1px solid var(--ink);
+		border-right: var(--edge);
 		background: var(--paper);
 	}
 	.side {
 		border: 0;
-		border-left: 1px solid var(--ink);
+		border-left: var(--edge);
 	}
 	.pane header {
 		display: flex;
@@ -284,7 +284,7 @@
 		max-width: calc(100% - 24px);
 		padding: 10px 18px;
 		background: var(--bar);
-		color: #fff;
+		color: var(--on-bar);
 		text-align: center;
 		transform: translateX(-50%);
 		pointer-events: none;

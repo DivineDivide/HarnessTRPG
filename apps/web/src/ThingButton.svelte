@@ -108,7 +108,7 @@
 	.row.on,
 	.icon.on {
 		background: var(--bar);
-		color: #fff;
+		color: var(--on-bar);
 	}
 	.row.over,
 	.icon.over {
@@ -165,7 +165,7 @@
 	.token.person .mark {
 		width: 36px;
 		height: 36px;
-		border-radius: 50%;
+		border-radius: var(--face-corner);
 		background: var(--ink);
 		color: var(--paper);
 	}

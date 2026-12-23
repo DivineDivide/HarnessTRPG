@@ -28,7 +28,7 @@
 		display: block;
 		max-width: 100%;
 		margin-bottom: 10px;
-		border: 1px solid var(--ink);
+		border: var(--edge);
 	}
 	img.character {
 		width: 96px;

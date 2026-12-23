@@ -27,7 +27,7 @@
 	h2 {
 		margin-top: 36px;
 		padding-bottom: 6px;
-		border-bottom: 2px solid var(--ink);
+		border-bottom: 2px solid var(--rule);
 		font-size: 24px;
 	}
 	p {

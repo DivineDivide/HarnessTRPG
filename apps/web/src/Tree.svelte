@@ -71,7 +71,7 @@
 		font-weight: 700;
 	}
 	.root :global(.name) {
-		font: italic 700 18px/1.2 var(--names);
+		font: var(--names-style) 700 18px/1.2 var(--names);
 	}
 	.fold {
 		display: grid;

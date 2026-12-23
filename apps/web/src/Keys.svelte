@@ -53,14 +53,14 @@
 		width: min(380px, 100%);
 		max-height: 100%;
 		overflow: auto;
-		border: 1px solid var(--ink);
+		border: var(--edge);
 		background: var(--paper);
 	}
 	header {
 		display: flex;
 		align-items: center;
 		padding: 12px 10px 12px 20px;
-		border-bottom: 1px solid var(--ink);
+		border-bottom: 1px solid var(--rule);
 	}
 	h2 {
 		flex: 1;

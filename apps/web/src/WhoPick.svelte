@@ -73,7 +73,7 @@
 		gap: 4px;
 		min-height: calc(var(--hit) - 4px);
 		padding: 0 10px;
-		border: 1px solid var(--ink);
+		border: var(--tag-edge);
 	}
 	button:hover {
 		background: var(--soft);

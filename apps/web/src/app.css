@@ -1,5 +1,10 @@
-/* The look, a printed rulebook. Ink marks where you are, and red marks what acts. */
-:root {
+/*
+ * A look is a set of the variables below, worn by whatever names it in data-look: the page, or
+ * one sample in the picker. Each starts from the whole first set, so none leaks into another.
+ * That set is System, a printed rulebook: ink marks where you are, and red marks what acts.
+ */
+:root,
+[data-look] {
 	color-scheme: light dark;
 	--paper: light-dark(#fff, #171716);
 	--ink: light-dark(#141414, #ebe9e4);
@@ -9,22 +14,212 @@
 	--desk: light-dark(#e5e4df, #0c0c0c);
 	--dot: light-dark(#b7b5ad, #33322f);
 	--bar: light-dark(#141414, #43413d);
+	--on-bar: #fff;
+	/* A pressed button on the bar is filled with --on-bar, and this is its text. */
+	--bar-pressed: #141414;
 	--red: light-dark(#cf2a1b, #ff6f58);
 	--on-red: light-dark(#fff, #141414);
 	--red-soft: light-dark(#fbe5e1, #42201a);
+	/* The line under a heading. */
+	--rule: var(--ink);
+	/* The site's own books. */
+	--binding: #141414;
+	--on-binding: #fff;
+
+	--text: 'Archivo Narrow Variable', 'Arial Narrow', system-ui, sans-serif;
+	--size: 15px;
 	--names: 'Spectral', Georgia, 'Times New Roman', serif;
+	--names-style: italic;
+
+	--edge: 1px solid var(--ink);
+	--btn-edge: 1px solid var(--ink);
+	--tag-edge: 1px solid var(--ink);
+	--corner: 0;
+	--window-corner: 0;
+	--tag-corner: 0;
+	--face-corner: 50%;
+	--corner-shape: round;
+	--window-shadow: 0 8px 18px -12px rgb(0 0 0 / 0.5);
+	--front-shadow: 0 22px 40px -18px rgb(0 0 0 / 0.65);
+	--desk-print: radial-gradient(var(--dot) 1px, transparent 1.4px) 0 0 / 24px 24px;
+
+	font: var(--size) / 1.4 var(--text);
+	color: var(--ink);
+	background: var(--paper);
+}
+
+[data-look='light'] {
+	color-scheme: light;
+}
+
+[data-look='dark'] {
+	color-scheme: dark;
+}
+
+/* Blood red and brass on black. A dark look's light side is its maps, which stay printed. */
+[data-look='grimoire'] {
+	color-scheme: dark;
+	--paper: light-dark(#efe6d2, #161211);
+	--ink: light-dark(#211614, #e6dcc8);
+	--muted: light-dark(#66574a, #9a8c79);
+	--hair: light-dark(#d3c5a8, #3a2e2a);
+	--soft: light-dark(#e6dbc3, #231b19);
+	--desk: light-dark(#ddd0b4, #0b0909);
+	--dot: light-dark(#a8977a, #4a2a22);
+	--bar: #641d1a;
+	--on-bar: #f3e7cf;
+	--bar-pressed: #2b0f0d;
+	--red: light-dark(#9c2a22, #dd6053);
+	--on-red: light-dark(#fff3e0, #160b0a);
+	--red-soft: light-dark(#f0d3c4, #3b1714);
+	--rule: #c4a25e;
+	--binding: #2a0f0e;
+	--on-binding: #ead9b0;
+
+	--text: Georgia, 'Songti TC', 'Noto Serif TC', 'PMingLiU', serif;
+	--size: 14px;
+	--names: var(--text);
+	--names-style: normal;
+
+	--edge: 1px solid #8f7543;
+	--btn-edge: 1px solid #c4a25e;
+	--tag-edge: 1px solid #c4a25e;
+	--corner: 2px;
+	--window-corner: 2px;
+	--tag-corner: 2px;
+	--window-shadow: 0 10px 22px -10px #000;
+	--front-shadow: 0 0 0 1px #0b0909, 0 0 34px -4px rgb(150 38 32 / 0.6);
+}
+
+/* Aged paper, iron-gall ink and sealing wax, framed twice as a manuscript is. */
+[data-look='parchment'] {
+	color-scheme: light;
+	--paper: #f6eedb;
+	--ink: #2e2416;
+	--muted: #6a5940;
+	--hair: #d6c6a2;
+	--soft: #ece0c4;
+	--desk: #e6d8b8;
+	--dot: #dccca6;
+	--bar: #55351f;
+	--on-bar: #f6eedb;
+	--bar-pressed: #2e2416;
+	--red: #8c2a1c;
+	--on-red: #fbf1dd;
+	--red-soft: #f0d5c0;
+	--rule: #a58a55;
+	--binding: #3f2717;
+	--on-binding: #f6eedb;
+
+	--text:
+		'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', 'Songti TC', 'Noto Serif TC',
+		'PMingLiU', Georgia, serif;
+	--names: var(--text);
+
+	--edge: 3px double #a58a55;
+	--btn-edge: 1px solid #7a5f35;
+	--tag-edge: 1px solid #7a5f35;
+	--corner: 4px;
+	--window-corner: 5px;
+	--tag-corner: 999px;
+	--window-shadow: 0 2px 5px rgb(70 50 20 / 0.25);
+	--front-shadow: 0 12px 26px -8px rgb(70 50 20 / 0.55);
+	--desk-print: repeating-linear-gradient(transparent 0 7px, var(--dot) 7px 8px);
+}
+
+/* A night-blue screen with cyan readouts, where magenta acts. */
+[data-look='neon'] {
+	color-scheme: dark;
+	--paper: light-dark(#eef4fa, #0f1520);
+	--ink: light-dark(#0d1726, #d6e2f3);
+	--muted: light-dark(#4a5b75, #7d93b2);
+	--hair: light-dark(#c8d5e4, #24344d);
+	--soft: light-dark(#dfe9f3, #182234);
+	--desk: light-dark(#d0dcea, #06080d);
+	--dot: light-dark(#8fa5bf, #14303f);
+	--bar: #3fd8f5;
+	--on-bar: #06131b;
+	--bar-pressed: #3fd8f5;
+	--red: light-dark(#b8005a, #ff3d8b);
+	--on-red: light-dark(#fff, #14060d);
+	--red-soft: light-dark(#fbd9e8, #3b1130);
+	--rule: #3fd8f5;
+	--binding: #0b1a29;
+	--on-binding: #a5ecfb;
+
+	--text: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
+	--size: 13px;
+	--names: var(--text);
+	--names-style: normal;
+
+	--edge: 1px solid #23788c;
+	--btn-edge: 1px solid #3fd8f5;
+	--tag-edge: 1px solid #ff3d8b;
+	--face-corner: 0;
+	--window-shadow: 0 0 14px rgb(63 216 245 / 0.12);
+	--front-shadow: 0 0 26px rgb(63 216 245 / 0.32);
+	--desk-print:
+		linear-gradient(var(--dot) 1px, transparent 1px) 0 0 / 32px 32px,
+		linear-gradient(90deg, var(--dot) 1px, transparent 1px) 0 0 / 32px 32px;
+}
+
+/* A typed report on a manila folder, with a rubber stamp's red. */
+[data-look='case'] {
+	color-scheme: light;
+	--paper: #f5f2e8;
+	--ink: #1f1d1a;
+	--muted: #59544a;
+	--hair: #cdc3a6;
+	--soft: #e9e3cf;
+	--desk: #e0cf9f;
+	--dot: #d5c38e;
+	--bar: #39342a;
+	--on-bar: #f5f2e8;
+	--bar-pressed: #1f1d1a;
+	--red: #b3261e;
+	--on-red: #fff8ec;
+	--red-soft: #f3d5cb;
+	--rule: #b3261e;
+	--binding: #c9ab67;
+	--on-binding: #1f1d1a;
+
+	--text: 'American Typewriter', 'Courier Prime', 'Courier New', Courier, monospace;
+	--size: 13px;
+	--names: var(--text);
+	--names-style: normal;
+
+	--edge: 1px solid #857a5c;
+	--btn-edge: 2px solid var(--ink);
+	--tag-edge: 1px dashed var(--ink);
+	--tag-corner: 3px;
+	--face-corner: 3px;
+	--window-shadow: 2px 2px 0 rgb(80 65 30 / 0.25);
+	--front-shadow: 5px 5px 0 rgb(80 65 30 / 0.4);
+	--desk-print: linear-gradient(transparent 27px, var(--dot) 27px) 0 0 / 100% 28px;
+}
+
+/* Cut corners, only where the browser can cut: rounded, they would be another look. */
+@supports (corner-shape: bevel) {
+	[data-look='grimoire'] {
+		--corner: 4px;
+		--window-corner: 12px;
+		--tag-corner: 6px;
+		--corner-shape: scoop;
+	}
+	[data-look='neon'] {
+		--corner: 0 7px;
+		--window-corner: 0 14px;
+		--tag-corner: 5px;
+		--corner-shape: bevel;
+	}
+}
+
+:root {
 	/* The least height of anything pressed. */
 	--hit: 30px;
-	font:
-		15px/1.4 'Archivo Narrow Variable',
-		'Arial Narrow',
-		system-ui,
-		sans-serif;
 	/* A script without its own italic, such as Chinese, must not be slanted by force. */
 	font-synthesis-style: none;
 	-webkit-font-smoothing: antialiased;
-	color: var(--ink);
-	background: var(--paper);
 	accent-color: var(--red);
 	scrollbar-width: thin;
 	scrollbar-color: var(--dot) transparent;
@@ -69,7 +264,7 @@ h1,
 h2,
 h3,
 .names {
-	font: italic 700 1em/1.15 var(--names);
+	font: var(--names-style) 700 1em/1.15 var(--names);
 }
 
 /* No control keeps the browser's own look: each starts from nothing. */
@@ -89,6 +284,39 @@ textarea {
 
 button {
 	cursor: pointer;
+}
+
+/* Corners are here and not in each part, which only draws its border. */
+button,
+textarea,
+.btn,
+.toast,
+.rolled {
+	border-radius: var(--corner);
+	corner-shape: var(--corner-shape);
+}
+
+.window:not(.full),
+[popover],
+[role='dialog'] {
+	border-radius: var(--window-corner);
+	corner-shape: var(--corner-shape);
+}
+
+/* Too small for a window's corners, which would cut into its words. */
+[role='tooltip'] {
+	border-radius: var(--corner);
+}
+
+[aria-pressed] {
+	border-radius: var(--tag-corner);
+}
+
+/* A ruled line has no corners, nor do buttons that share one frame. */
+[role='combobox'],
+header [aria-pressed],
+.add button {
+	border-radius: 0;
 }
 
 button:disabled {
@@ -152,7 +380,7 @@ textarea {
 	gap: 6px;
 	min-height: var(--hit);
 	padding: 0 12px;
-	border: 1px solid var(--ink);
+	border: var(--btn-edge);
 	background: var(--paper);
 	color: var(--ink);
 	font-weight: 600;
@@ -211,10 +439,10 @@ textarea {
 	width: 24px;
 	height: 24px;
 	border: 1px solid var(--ink);
-	border-radius: 50%;
+	border-radius: var(--face-corner);
 	background: var(--ink);
 	color: var(--paper);
-	font: italic 700 14px/1 var(--names);
+	font: var(--names-style) 700 14px/1 var(--names);
 }
 
 .face.away {
@@ -247,8 +475,15 @@ a {
 	color: var(--red);
 }
 
+/* Typed letters are wide: a narrow title has room for one letter of what kind of thing it is. */
+@container (max-width: 320px) {
+	:is([data-look='neon'], [data-look='case']) .window .kind {
+		visibility: hidden;
+	}
+}
+
 .desk {
-	background: radial-gradient(var(--dot) 1px, transparent 1.4px) 0 0 / 24px 24px var(--desk);
+	background: var(--desk-print) var(--desk);
 }
 
 /* A name and its value, one row of a sheet. */
@@ -284,6 +519,6 @@ a {
 h3 {
 	margin: 18px 0 6px;
 	padding-bottom: 3px;
-	border-bottom: 1px solid var(--ink);
+	border-bottom: 1px solid var(--rule);
 	font-size: 17px;
 }

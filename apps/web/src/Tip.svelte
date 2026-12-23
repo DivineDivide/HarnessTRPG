@@ -72,7 +72,7 @@
 		padding: 4px 8px;
 		border: 0;
 		background: var(--bar);
-		color: #fff;
+		color: var(--on-bar);
 		font-size: 14px;
 		pointer-events: none;
 	}

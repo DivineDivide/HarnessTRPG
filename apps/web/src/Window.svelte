@@ -165,12 +165,12 @@
 		display: flex;
 		flex-direction: column;
 		overflow: hidden;
-		border: 1px solid var(--ink);
+		border: var(--edge);
 		background: var(--paper);
-		box-shadow: 0 8px 18px -12px rgb(0 0 0 / 0.5);
+		box-shadow: var(--window-shadow);
 	}
 	.front {
-		box-shadow: 0 22px 40px -18px rgb(0 0 0 / 0.65);
+		box-shadow: var(--front-shadow);
 	}
 	.full {
 		border-width: 0;
@@ -182,7 +182,7 @@
 		gap: 8px;
 		height: 38px;
 		padding-left: 12px;
-		border-bottom: 1px solid var(--ink);
+		border-bottom: var(--edge);
 		container-type: inline-size;
 		cursor: default;
 		touch-action: none;
@@ -194,7 +194,7 @@
 	}
 	.front header {
 		background: var(--bar);
-		color: #fff;
+		color: var(--on-bar);
 	}
 	b {
 		overflow: hidden;
@@ -224,8 +224,8 @@
 		color: var(--paper);
 	}
 	.front .look [aria-pressed='true'] {
-		background: #fff;
-		color: #141414;
+		background: var(--on-bar);
+		color: var(--bar-pressed);
 	}
 	/* Too narrow for both, it offers only the other. */
 	@container (max-width: 320px) {

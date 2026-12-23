@@ -43,7 +43,7 @@
 	div {
 		width: min(340px, 100%);
 		padding: 28px 28px 24px;
-		border: 1px solid var(--ink);
+		border: var(--edge);
 		background: var(--paper);
 	}
 	h1 {

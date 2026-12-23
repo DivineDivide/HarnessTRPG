@@ -49,7 +49,7 @@
 		flex: 1 1 35%;
 		flex-direction: column;
 		min-height: 140px;
-		border-top: 1px solid var(--ink);
+		border-top: var(--edge);
 	}
 	form {
 		display: flex;

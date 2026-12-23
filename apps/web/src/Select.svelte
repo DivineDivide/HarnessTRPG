@@ -178,7 +178,7 @@
 		padding: 4px 0;
 		overflow: auto;
 		overscroll-behavior: contain;
-		border: 1px solid var(--ink);
+		border: var(--edge);
 		background: var(--paper);
 		color: var(--ink);
 		box-shadow: 0 14px 30px -12px rgb(0 0 0 / 0.5);

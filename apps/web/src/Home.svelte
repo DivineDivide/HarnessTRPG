@@ -30,7 +30,7 @@
 	}
 	header {
 		padding: 40px 32px;
-		border-right: 1px solid var(--ink);
+		border-right: var(--edge);
 	}
 	h1 {
 		margin-bottom: 14px;
@@ -48,7 +48,7 @@
 		header {
 			padding: 24px 16px;
 			border: 0;
-			border-bottom: 1px solid var(--ink);
+			border-bottom: var(--edge);
 		}
 		h1 {
 			font-size: 46px;

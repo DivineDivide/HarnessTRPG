@@ -62,7 +62,7 @@
 		place-items: center;
 		width: calc(var(--hit) - 6px);
 		height: calc(var(--hit) - 6px);
-		border: 1px solid var(--ink);
+		border: var(--btn-edge);
 	}
 	@media (hover: hover) {
 		.step:hover {

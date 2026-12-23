@@ -4,6 +4,24 @@
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 		<title>HarnessTRPG</title>
+		<script>
+			// The saved look goes on before the first paint. One app.css doesn't know is System.
+			try {
+				document.documentElement.dataset.look = localStorage.getItem('harness-look') ?? 'system';
+			} catch {}
+		</script>
+		<style>
+			/* The empty page's light or dark, for as long as app.css is on its way. */
+			:root {
+				color-scheme: light dark;
+			}
+			:is([data-look='light'], [data-look='parchment'], [data-look='case']) {
+				color-scheme: light;
+			}
+			:is([data-look='dark'], [data-look='grimoire'], [data-look='neon']) {
+				color-scheme: dark;
+			}
+		</style>
 	</head>
 	<body>
 		<div id="app"></div>
