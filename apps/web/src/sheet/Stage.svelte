@@ -348,6 +348,7 @@
 		border: 1px solid var(--hair);
 		border-radius: var(--corner);
 		background: var(--paper);
+		container-type: size;
 	}
 	.content {
 		width: 100%;
@@ -368,6 +369,21 @@
 	}
 	.content :global(span.number) {
 		text-align: left;
+	}
+	/* A small box is for its value: no room for bars, nor for buttons beside a number. */
+	@container (max-width: 130px) {
+		.content {
+			padding: 4px 6px;
+			scrollbar-width: none;
+		}
+		.content :global(.stepper > button) {
+			display: none;
+		}
+		.content :global(.stepper),
+		.content :global(.field .number) {
+			flex: 1 1 0;
+			min-width: 0;
+		}
 	}
 	.press {
 		border: 0;
