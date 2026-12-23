@@ -14,6 +14,11 @@
 	const desk = $derived(game.desk);
 	const full = $derived(win.full || desk.narrow);
 	const front = $derived(desk.top?.id === win.id);
+	/** Its sheet is on the screen, and this person's to arrange. */
+	const arrangeable = $derived(
+		thing.edit && thing.inside && (thing.kind !== 'scene' || !!win.list)
+	);
+	const arranging = $derived(arrangeable && desk.arranging === win.id);
 	// Always enough title in view to take hold of, whatever size the playground becomes.
 	const x = $derived(Math.max(90 - win.w, Math.min(win.x, desk.width - 90)));
 	const y = $derived(Math.max(0, Math.min(win.y, desk.height - MIN.title)));
@@ -139,6 +144,18 @@
 				{/each}
 			</div>
 		{/if}
+		{#if arranging}
+			<button class="done" onclick={() => desk.arrange(win.id)}>{t('Done')}</button>
+		{:else if arrangeable}
+			<button
+				class="tool"
+				aria-label={t('Arrange')}
+				data-tip={t('Arrange this sheet')}
+				onclick={() => desk.arrange(win.id)}
+			>
+				<Icon name="arrange" />
+			</button>
+		{/if}
 		{#if !desk.narrow}
 			<button
 				class="tool"
@@ -243,6 +260,15 @@
 		width: 36px;
 		height: 100%;
 	}
+	.done {
+		flex: none;
+		min-height: 26px;
+		margin-right: 4px;
+		padding: 0 12px;
+		background: var(--red);
+		color: var(--on-red);
+		font-weight: 600;
+	}
 	.tool + .tool {
 		margin-left: -8px;
 	}
@@ -329,7 +355,8 @@
 		.tool {
 			width: 46px;
 		}
-		.look button {
+		.look button,
+		.done {
 			min-height: 32px;
 			padding: 0 12px;
 		}

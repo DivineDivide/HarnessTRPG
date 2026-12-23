@@ -1,3 +1,5 @@
+import type { View } from 'engine/view';
+
 export interface Win {
 	id: string;
 	x: number;
@@ -12,6 +14,7 @@ export interface Win {
 }
 
 export const MIN = { w: 220, h: 140, title: 38 };
+const ROOMY = { w: 680, h: 600 };
 /** One square of a scene's map. */
 export const CELL = 48;
 export const NARROW = 700;
@@ -21,6 +24,12 @@ export class Desk {
 	wins = $state<Win[]>([]);
 	selected = $state('');
 	folded = $state<Record<string, boolean>>({});
+	/** The tab each sheet shows. */
+	tabs = $state<Record<string, string>>({});
+	/** Where each tab is looked at, by its sheet and tab, once it was moved or zoomed. */
+	views = $state<Record<string, View>>({});
+	/** The thing whose sheet is being arranged here. Not kept, so a reload is back in play. */
+	arranging = $state('');
 	left = $state(true);
 	right = $state(true);
 	/** The playground's size. */
@@ -43,14 +52,17 @@ export class Desk {
 			this.wins = kept.wins ?? [];
 			this.selected = kept.selected ?? '';
 			this.folded = kept.folded ?? {};
+			this.tabs = kept.tabs ?? {};
+			this.views = kept.views ?? {};
 		}
 		this.left = !this.narrow && (kept?.left ?? true);
 		this.right = !this.narrow && (kept?.right ?? true);
 	}
 
 	keep(): void {
-		const { wins, selected, folded, left, right } = this;
-		localStorage.setItem(this.key, JSON.stringify({ wins, selected, folded, left, right }));
+		const { wins, selected, folded, tabs, views, left, right } = this;
+		const kept = { wins, selected, folded, tabs, views, left, right };
+		localStorage.setItem(this.key, JSON.stringify(kept));
 	}
 
 	win(id: string): Win | undefined {
@@ -91,6 +103,18 @@ export class Desk {
 
 	close(id: string): void {
 		this.wins = this.wins.filter((w) => w.id !== id);
+		if (this.arranging === id) this.arranging = '';
+	}
+
+	/** Starts arranging a sheet, in a window with room for it, or ends it. */
+	arrange(id: string): void {
+		this.arranging = this.arranging === id ? '' : id;
+		const w = this.win(id);
+		if (!w || !this.arranging || w.full || this.narrow) return;
+		w.w = Math.max(w.w, Math.min(ROOMY.w, this.width - 8));
+		w.h = Math.max(w.h, Math.min(ROOMY.h, this.height - 8));
+		w.x = Math.max(0, Math.min(w.x, this.width - w.w - 4));
+		w.y = Math.max(0, Math.min(w.y, this.height - w.h - 4));
 	}
 
 	/** On a phone the panes lie over the playground, so only one is open at a time. */

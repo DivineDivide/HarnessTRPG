@@ -1,6 +1,8 @@
 <script lang="ts">
+	import { arranged } from '../worker/spots';
 	import FieldRow from './FieldRow.svelte';
 	import Holds from './Holds.svelte';
+	import Arranged from './sheet/Arranged.svelte';
 	import { t } from './text';
 	import type { BodyProps } from './bodies';
 
@@ -12,31 +14,36 @@
 	const text = $derived(
 		thing.kind === 'note' ? thing.fields.find((f) => f.label === 'Text') : undefined
 	);
+	const placed = $derived(arranged(thing) || (thing.edit && game.desk.arranging === thing.id));
 	const empty = $derived(!thing.fields.length && !game.holds(thing.id).length);
 </script>
 
-<div class="sheet">
-	{#if thing.picture && thing.kind !== 'scene'}
-		<img class={thing.kind} src={thing.picture} alt={thing.name} referrerpolicy="no-referrer" />
-	{/if}
-	{#if text}<FieldRow {game} {thing} field={text} bare />{/if}
-	{#if fields.length}
-		<div class="fields">
-			{#each fields as f (f.id)}<FieldRow {game} {thing} field={f} />{/each}
-		</div>
-	{/if}
-	{#if thing.kind === 'move'}
-		<button
-			class="btn main roll"
-			disabled={!thing.use}
-			onclick={() => game.ask({ t: 'press', id: thing.id })}
-		>
-			{t('Roll')}
-		</button>
-	{/if}
-	<Holds {game} {thing} />
-	{#if empty}<p class="muted">{t('Empty. Drop something in.')}</p>{/if}
-</div>
+{#if placed}
+	<Arranged {game} {thing} />
+{:else}
+	<div class="sheet">
+		{#if thing.picture && thing.kind !== 'scene'}
+			<img class={thing.kind} src={thing.picture} alt={thing.name} referrerpolicy="no-referrer" />
+		{/if}
+		{#if text}<FieldRow {game} {thing} field={text} bare />{/if}
+		{#if fields.length}
+			<div class="fields">
+				{#each fields as f (f.id)}<FieldRow {game} {thing} field={f} />{/each}
+			</div>
+		{/if}
+		{#if thing.kind === 'move'}
+			<button
+				class="btn main roll"
+				disabled={!thing.use}
+				onclick={() => game.ask({ t: 'press', id: thing.id })}
+			>
+				{t('Roll')}
+			</button>
+		{/if}
+		<Holds {game} {thing} />
+		{#if empty}<p class="muted">{t('Empty. Drop something in.')}</p>{/if}
+	</div>
+{/if}
 
 <style>
 	.sheet {
