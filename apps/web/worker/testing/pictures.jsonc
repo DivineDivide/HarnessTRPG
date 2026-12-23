@@ -1,0 +1,10 @@
+{
+	// For `pictures.test.ts` only: the picture addresses on the real bindings.
+	"name": "pictures-test",
+	"main": "./pictures.worker.ts",
+	"compatibility_date": "2026-12-01",
+	// Only Vite can read systems/ in, so here there are none: Object.entries(true) is empty.
+	"define": { "import.meta.glob": "Boolean" },
+	"d1_databases": [{ "binding": "ACCOUNTS" }],
+	"r2_buckets": [{ "binding": "PICTURES" }]
+}
