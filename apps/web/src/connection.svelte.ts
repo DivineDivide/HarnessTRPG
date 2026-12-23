@@ -49,6 +49,8 @@ export class Connection {
 		document.addEventListener('visibilitychange', this.back);
 		addEventListener('online', this.back);
 		addEventListener('beforeunload', this.leaving);
+		addEventListener('pagehide', this.gone);
+		addEventListener('pageshow', this.back);
 		this.connect();
 	}
 
@@ -86,6 +88,14 @@ export class Connection {
 
 	private readonly leaving = (e: BeforeUnloadEvent) => {
 		if (this.waiting.length) e.preventDefault();
+	};
+
+	/** A browser may keep a page that was left, socket and all, and its person would seem here. */
+	private readonly gone = () => {
+		const { ws } = this;
+		this.lost();
+		clearTimeout(this.retry);
+		ws?.close();
 	};
 
 	private ping(): void {
@@ -177,6 +187,8 @@ export class Connection {
 		document.removeEventListener('visibilitychange', this.back);
 		removeEventListener('online', this.back);
 		removeEventListener('beforeunload', this.leaving);
+		removeEventListener('pagehide', this.gone);
+		removeEventListener('pageshow', this.back);
 		if (this.ws) this.ws.onclose = null;
 		this.ws?.close();
 	}
