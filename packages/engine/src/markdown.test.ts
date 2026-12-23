@@ -123,13 +123,13 @@ describe('markdown', () => {
 			'![x" onerror="alert(1)](/a.png)',
 			'![x](/a.png"onerror="alert(1))',
 			'[x](https://e.com/"onclick="alert(1) "t\\" onclick=\\"alert(1)")',
-			'{a" onfocus="alert(1)|<img src=x onerror=alert(1)>=</select><script>}',
+			'{a" autofocus onfocus|</option></select><script>|<b onclick>="><script>alert(1)</script>}',
 			'```x" onclick="alert(1)\ny\n```'
 		];
 		for (const text of typed)
 			for (const html of [markdown(text), markdown(text, () => undefined)]) {
 				const tags = html.replace(/"[^"]*"/g, '""').match(/<[^>]*>/g)!;
-				expect(tags.join(' ')).not.toMatch(/\son\w+=|<script/);
+				expect(tags.join(' ')).not.toMatch(/\son\w+|<script|<b/);
 			}
 	});
 });
