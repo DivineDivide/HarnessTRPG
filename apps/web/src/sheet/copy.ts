@@ -16,6 +16,8 @@ const NOWHERE = { x: 0, y: 0, w: 48, h: 48 };
 function whole(sheet: ViewThing): Character {
 	const fields = sheet.fields.map(({ options: _, off: __, why: ___, ...f }) => ({
 		...f,
+		// A formula's answer is worked out anew where it lands.
+		value: f.kind === 'formula' ? '' : f.value,
 		tab: f.tab ?? '',
 		box: f.box ?? NOWHERE
 	}));
