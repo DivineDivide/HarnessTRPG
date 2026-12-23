@@ -1,12 +1,10 @@
 // What one person is sent of a room. Whatever they may not see is left out here, so it never
 // leaves the room.
-import { fieldOf, SETTINGS, valueOf, type Field } from './fields';
+import { showable } from 'engine/address';
+import { fieldOf, holdsFit, SETTINGS, valueOf, type Field } from './fields';
 import type { View, ViewField, ViewThing } from './protocol';
 import type { Table } from './table';
 import type { Thing, Viewer } from './tree';
-
-/** A picture loads in every player's browser, so it may not reach into their own network. */
-const PICTURE = /^(https:\/\/|\/(?!\/))/;
 
 /** How a field works is for whoever may change it: a rule can name what a player may not see. */
 const SECRET = [
@@ -46,7 +44,7 @@ function thingView({ tree }: Table, v: Viewer, t: Thing): ViewThing {
 		parent: holder && (inView ? holder.id : tree.rootId),
 		...(inView && { x: t.x, y: t.y }),
 		owner: tree.ownerOf(t),
-		picture: PICTURE.test(picture) ? picture : undefined,
+		picture: showable(picture) ? picture : undefined,
 		inside,
 		fields: inside ? t.fields.map((f) => fieldView(f, edit)) : [],
 		...(inside && t.tabs && { tabs: t.tabs }),
@@ -58,6 +56,8 @@ function thingView({ tree }: Table, v: Viewer, t: Thing): ViewThing {
 }
 
 function fieldView(f: Field, edit: boolean): ViewField {
+	// What it held as another kind is on nobody's screen, so it is not sent either.
+	if (!holdsFit(f.kind, f.value)) f = { ...f, value: valueOf(f) } as Field;
 	const more = f.kind === 'choice' && f.choices ? { options: f.choices } : undefined;
 	if (!more && (edit || !SECRET.some((key) => key in f))) return f;
 	const shown: Record<string, unknown> = { ...f, ...more };

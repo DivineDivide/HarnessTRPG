@@ -2,7 +2,7 @@ import type { KindRules } from '.';
 import { valueOf, type Field } from '../fields';
 import { notNumber, readNumber } from './typed';
 
-const MOST_BOXES = 100;
+export const MOST_BOXES = 100;
 const boxes = (f: Field) => valueOf(f) as boolean[];
 const ticks = (f: Field) => boxes(f).filter(Boolean).length;
 
