@@ -1,4 +1,5 @@
 import markdownit from 'markdown-it';
+import { showable } from './address';
 
 // Text from an imported file is rendered too, so raw HTML stays escaped (`html: false`)
 // and markdown-it refuses javascript: links. `breaks`: a newline typed in a sheet is a
@@ -9,7 +10,17 @@ const md = markdownit({ html: false, breaks: true, linkify: true });
 md.renderer.rules.link_open = (tokens, i, options, _env, self) => {
 	tokens[i].attrSet('target', '_blank');
 	tokens[i].attrSet('rel', 'noopener noreferrer');
+	// The site draws its own hints, never the browser's.
+	const title = tokens[i].attrIndex('title');
+	if (title >= 0) tokens[i].attrs![title][0] = 'data-tip';
 	return self.renderToken(tokens, i, options);
+};
+
+md.renderer.rules.image = (tokens, i, options, env, self) => {
+	const esc = md.utils.escapeHtml;
+	const src = String(tokens[i].attrGet('src'));
+	const alt = esc(self.renderInlineAsText(tokens[i].children ?? [], options, env));
+	return showable(src) ? `<img src="${esc(src)}" alt="${alt}" referrerpolicy="no-referrer">` : alt;
 };
 
 // With `breaks` nobody wraps a line by hand, so text shows the lines as typed: a line at
@@ -99,6 +110,20 @@ md.renderer.rules.pick = (tokens, i, _options, env) => {
 
 /** `text` as HTML. Given `tables`, which names a table's rows, its picks are dropdowns. */
 export const markdown = (text: string, tables?: Env['tables']) => md.render(text, { tables });
+
+// A name is itself pressed, so it holds no link, and no picture, list or heading either.
+const inName = markdownit('zero').enable(['emphasis', 'strikethrough', 'backticks', 'escape']);
+
+/** A field's name as HTML. */
+export const markdownName = (name: string) => inName.renderInline(name);
+
+/** A field's name as it reads, its marks left out. */
+export const plainName = (name: string) =>
+	inName
+		.parseInline(name, {})
+		.flatMap((block) => block.children ?? [])
+		.map((t) => t.content)
+		.join('');
 
 /**
  * Each pick in `text` that `markdown` draws, with its table's name (`from`) unless its choices
