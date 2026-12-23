@@ -4,6 +4,7 @@ import { afterAll, beforeAll, expect } from 'vitest';
 import { createTestHarness } from 'wrangler';
 import millCreek from '../../../../systems/mill-creek.json';
 import { fieldOf } from '../fields';
+import type { LiveMessage } from '../live';
 import type { ClientMessage, LogEntry, ServerMessage, View } from '../protocol';
 import { read } from '../say';
 
@@ -88,6 +89,8 @@ export class Page {
 		return this.send({ t: 'field', id: t.id, field: fieldOf(t, 'HP')!.id, text });
 	};
 	lines = () => this.log.map((l) => `${l.who}: ${read(l.text)}`);
+	/** Sends what the room passes on and never answers. */
+	live = (m: LiveMessage) => this.ws.send(JSON.stringify(m));
 	ping = () => this.ws.send('ping');
 	/** The connection drops, with no word to the room first. */
 	close = () => this.ws.close();

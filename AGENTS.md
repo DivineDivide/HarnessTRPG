@@ -44,6 +44,7 @@ A feature is files of its own, so that two of them don't meet in one file:
 | What                                    | Where                                                            |
 | --------------------------------------- | ---------------------------------------------------------------- |
 | something people can do                 | a handler in `worker/topics/<topic>.ts`; its name is the message |
+| something seen live and never kept      | `worker/live/<topic>.ts`: who hears it; `game.hear` on the page  |
 | what a kind of field does when typed in | `worker/kinds/<kind>.ts`                                         |
 | how a kind of field looks               | `src/kinds/<kind>/Value.svelte`, and `Settings.svelte`           |
 | a setting any field can have            | `src/settings/<Part>.svelte`, with its `order`                   |

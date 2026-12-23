@@ -39,7 +39,7 @@ export const fields = {
 	/** Text as typed: -7 takes seven off a number. */
 	field(table: Table, v: Viewer, m: { id: string; field: string; text: string }): Result {
 		const [thing, was] = fieldOn(table, v, m.id, m.field);
-		const to = KIND[was.kind].typed(was, cleanText(m.text));
+		const to = KIND[was.kind].typed(was, cleanText(m.text), { table, v, thing });
 		const t = table.tree.edit(thing);
 		const f = editField(t, was.id);
 		Object.assign(f, to);

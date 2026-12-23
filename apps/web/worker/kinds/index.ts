@@ -1,6 +1,8 @@
 // What the room does with each kind of field. A kind's file is its own: nothing else in the
 // Worker asks which kind a field is.
 import type { Field, FieldData, FieldKind } from '../fields';
+import type { Table } from '../table';
+import type { Thing, Viewer } from '../tree';
 import { choice } from './choice';
 import { clock } from './clock';
 import { formula } from './formula';
@@ -12,9 +14,16 @@ import { tags } from './tags';
 import { text } from './text';
 import { track } from './track';
 
+/** Where a field is, and who types into it. */
+export interface Typing {
+	table: Table;
+	v: Viewer;
+	thing: Thing;
+}
+
 export interface KindRules {
 	/** What typing this text makes of the field; refused with a reason when it can't be. */
-	typed(f: Field, text: string): Partial<FieldData>;
+	typed(f: Field, text: string, at: Typing): Partial<FieldData>;
 	/** What {its name} puts into dice text. */
 	fill(f: Field): string;
 	/** What the log shows as "was → now". Without it the log says only that it changed. */

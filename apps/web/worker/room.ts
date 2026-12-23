@@ -2,6 +2,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { diff } from 'engine/sync';
 import type { Fixed } from './fields';
 import { LIMITS, TableError } from './limits';
+import { live, type LiveMessage, type LiveRule } from './live';
 import type { ClientMessage, LogEntry, Sent, ServerMessage, View } from './protocol';
 import { say, type Words } from './say';
 import { Table, type About, type NewEntry, type Result } from './table';
@@ -126,6 +127,7 @@ export class GameRoom extends DurableObject<Env> {
 		let sent: Sent;
 		try {
 			sent = JSON.parse(data);
+			if ('live' in sent) return this.relay(ws, person, sent as unknown as LiveMessage);
 			if (typeof sent.mid !== 'string' || sent.mid.length > 64) return;
 		} catch {
 			return;
@@ -156,6 +158,15 @@ export class GameRoom extends DurableObject<Env> {
 				if (other !== ws && table.sees(who, result.show))
 					this.send(other, { t: 'show', id: result.show });
 		if (result.save) await this.shelve(ws, person, result.save);
+	}
+
+	private relay(ws: WebSocket, person: string, m: LiveMessage): void {
+		const table = this.table!;
+		if (!Object.hasOwn(live, m.live)) return;
+		const hears = (live[m.live] as LiveRule<LiveMessage>)(table, table.viewer(person), m);
+		if (!hears) return;
+		for (const [other, who] of this.sockets())
+			if (other !== ws && hears(table.viewer(who))) this.send(other, { t: 'live', by: person, m });
 	}
 
 	/** Whether a message sent again was done the first time. */

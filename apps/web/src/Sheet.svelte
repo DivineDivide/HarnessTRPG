@@ -8,7 +8,7 @@
 
 	/** Fields this window already draws, or that only shape it. */
 	const DRAWN = ['Picture', 'Columns', 'Rows', 'Text'];
-	const fields = $derived(thing.fields.filter((f) => !DRAWN.includes(f.label)));
+	const fields = $derived(thing.fields.filter((f) => !f.off && !DRAWN.includes(f.label)));
 	const text = $derived(
 		thing.kind === 'note' ? thing.fields.find((f) => f.label === 'Text') : undefined
 	);

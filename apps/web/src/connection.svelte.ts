@@ -1,4 +1,5 @@
 import { apply } from 'engine/sync';
+import type { LiveMessage } from '../worker/live';
 import type { ClientMessage, LogEntry, Sent, ServerMessage, View } from '../worker/protocol';
 import { say, type Words } from '../worker/say';
 
@@ -134,6 +135,11 @@ export class Connection {
 		}
 		this.waiting.push(sent);
 		this.unsent = this.waiting.length;
+	}
+
+	/** Tells the others what is happening this moment, if there is a room to tell. */
+	live(m: LiveMessage): void {
+		if (this.status === 'open') this.ws!.send(JSON.stringify(m));
 	}
 
 	/** Sends what means something only now, such as a roll: never kept for later. */

@@ -1,6 +1,7 @@
 // What the page and a room say to each other over the room's socket, as JSON.
 import type { Op } from 'engine/sync';
 import type { Field, Fixed, Tab } from './fields';
+import type { LiveMessage } from './live';
 import type { Words } from './say';
 import type { Person } from './table';
 import type { handlers } from './topics';
@@ -26,7 +27,14 @@ export interface Listed {
 	at?: number;
 }
 
-export type ViewField = Field;
+export type ViewField = Field & {
+	/** What a choice offers this person, wherever its list comes from. */
+	options?: readonly string[];
+	/** Hidden by its condition. Only those who may change the thing are sent it at all. */
+	off?: true;
+	/** Why its formula has no answer. */
+	why?: string;
+};
 
 /** One thing as one person may see it. */
 export interface ViewThing {
@@ -95,6 +103,8 @@ export type ServerMessage =
 	/** To its sender, once a message is dealt with and what it changed is sent. */
 	| { t: 'ack'; mid: string; error?: Words }
 	| { t: 'online'; online: string[] }
+	/** What someone is doing right now, which nobody keeps. */
+	| { t: 'live'; by: string; m: LiveMessage }
 	| { t: 'made'; id: string }
 	| { t: 'show'; id: string }
 	| { t: 'saved'; name: string }
