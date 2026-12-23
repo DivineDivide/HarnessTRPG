@@ -13,13 +13,13 @@ type Sdp = { type: 'offer' | 'answer'; sdp: string };
 type Allocated = { id?: number; errorCode?: string };
 
 export function realtime({ CF_REALTIME_ID: app, CF_REALTIME_KEY: key }: RealtimeKeys) {
-	async function call<T>(method: string, at: string, body?: object): Promise<T> {
+	async function call<T>(method: string, at: string, body?: object, ms = 10_000): Promise<T> {
 		const res = await fetch(`https://rtc.live.cloudflare.com/v1/apps/${app}/sessions/${at}`, {
 			method,
 			headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
 			body: body && JSON.stringify(body),
 			// The room can't sleep while it waits.
-			signal: AbortSignal.timeout(10_000)
+			signal: AbortSignal.timeout(ms)
 		});
 		const out = await res.json<T & { errorCode?: string; errorDescription?: string }>();
 		if (!res.ok || out.errorCode)
@@ -63,7 +63,7 @@ export function realtime({ CF_REALTIME_ID: app, CF_REALTIME_KEY: key }: Realtime
 		close: async (session: string, ids: number[]) => {
 			if (!ids.length) return;
 			const dataChannels = ids.map((id) => ({ id }));
-			await call('PUT', `${session}/datachannels/close`, { dataChannels }).catch(() => {});
+			await call('PUT', `${session}/datachannels/close`, { dataChannels }, 2000).catch(() => {});
 		}
 	};
 }

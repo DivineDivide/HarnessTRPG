@@ -121,18 +121,22 @@ export class Pointers {
 	/** Ends a page's connection: its channels, and every channel that heard it. */
 	private async hangUp({ ws, who, rtc }: Page): Promise<void> {
 		const { env, keep, pages, tell } = this.host;
-		const rt = realtime(env);
-		keep(ws, undefined);
 		const { session, own, hears } = rtc!;
-		await rt.close(session, [...(own === undefined ? [] : [own]), ...Object.values(hears)]);
+		const closing = new Map([
+			[session, [...(own === undefined ? [] : [own]), ...Object.values(hears)]]
+		]);
+		keep(ws, undefined);
 		for (const p of pages()) {
 			const id = p.rtc?.hears[who];
 			if (id === undefined) continue;
-			await rt.close(p.rtc!.session, [id]);
 			const { [who]: _, ...rest } = p.rtc!.hears;
 			keep(p.ws, { ...p.rtc!, hears: rest });
 			tell(p.ws, { k: 'gone', who });
+			closing.set(p.rtc!.session, [id]);
 		}
+		// Last and all at once: a page that has gone never answers for its own.
+		const rt = realtime(env);
+		await Promise.all([...closing].map(([at, ids]) => rt.close(at, ids)));
 	}
 
 	private async cut(page: Page, why: 'allowance' | 'too fast'): Promise<void> {

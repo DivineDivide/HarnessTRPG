@@ -4,14 +4,16 @@
 
 	let { game, id }: { game: Game; id: string } = $props();
 
-	let layer: HTMLElement;
+	// None yet when a window opens where somebody's pointer already is.
+	let layer = $state<HTMLElement>();
 	let scrolls = $state(0);
 
 	const shown = $derived.by(() => {
 		void scrolls;
 		const here = Object.entries(game.pointers.points).filter(([, p]) => p.on === id);
-		const surface = here.length && surfaceOf(layer.parentElement!)?.getBoundingClientRect();
-		if (!surface) return [];
+		const surface =
+			here.length && layer && surfaceOf(layer.parentElement!)?.getBoundingClientRect();
+		if (!layer || !surface) return [];
 		const own = layer.getBoundingClientRect();
 		return here.map(([who, p]) => ({
 			who,
