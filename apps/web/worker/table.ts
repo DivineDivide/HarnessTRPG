@@ -8,7 +8,7 @@ import { ownWords } from './kinds/formula';
 import { TableError } from './limits';
 import type { ClientMessage, DiceRules, LogEntry, ServerMessage, View } from './protocol';
 import { say, type Words } from './say';
-import { readSystem, type SystemFile } from './system';
+import { readSystem, type SystemFile, type Template } from './system';
 import { handlers } from './topics';
 import { Tree, type Step, type Thing, type Viewer, type Who } from './tree';
 import { viewOf } from './view';
@@ -27,6 +27,8 @@ export interface About {
 	people: Person[];
 	discord: string;
 	dice: DiceRules;
+	/** Characters' shapes to start new ones from. */
+	templates?: Template[];
 	/** The room's own thing. */
 	root: string;
 }
@@ -72,9 +74,10 @@ export class Table {
 
 	/** A new table set as a system's file says; whoever makes it owns it and is its GM. */
 	static create(file: unknown, by: { id: string; name: string }): Table {
-		const { tree, dice } = readSystem(file);
+		const { tree, dice, templates } = readSystem(file);
 		const people: Person[] = [{ id: by.id, name: by.name, gm: true }];
 		const about: About = { owner: by.id, people, discord: '', dice, root: tree.rootId };
+		if (templates.length) about.templates = templates;
 		return new Table(about, tree.all());
 	}
 

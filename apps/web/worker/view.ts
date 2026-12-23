@@ -25,6 +25,7 @@ export function viewOf(table: Table, v: Viewer): View {
 		room: tree.rootId,
 		dice: about.dice,
 		discord: about.discord,
+		...(v.gm && about.templates && { templates: about.templates }),
 		things: tree
 			.all()
 			.filter((t) => tree.sees(v, t))
@@ -46,7 +47,7 @@ function thingView(table: Table, v: Viewer, t: Thing): ViewThing {
 		kind: t.kind,
 		name: t.name,
 		parent: holder && (inView ? holder.id : tree.rootId),
-		...(inView && { x: t.x, y: t.y }),
+		...(inView && { x: t.x, y: t.y, spot: t.spot }),
 		owner: tree.ownerOf(t),
 		picture: showable(picture) ? picture : undefined,
 		inside,

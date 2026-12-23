@@ -5,6 +5,7 @@ import { GM, mapSize, type Kind } from '../worker/tree';
 import { Connection } from './connection.svelte';
 import { CELL, Desk, MIN } from './desk.svelte';
 import { Pointers } from './pointers.svelte';
+import { sheetSize } from './sheet/items';
 import { t, told } from './text';
 import { Together } from './together.svelte';
 
@@ -125,7 +126,7 @@ export class Game {
 
 	open(id: string, at?: { x: number; y: number }): void {
 		const thing = this.things.get(id);
-		if (thing) this.desk.open(id, sizeOf(thing), at);
+		if (thing) this.desk.open(id, sheetSize(thing, this.holds(id)) ?? sizeOf(thing), at);
 	}
 
 	/** What a dragged thing would land on at this point of the screen. */

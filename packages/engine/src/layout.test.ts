@@ -1,6 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import type { Field, Kind } from './doc';
-import { MIN, bounds, clamp, readingOrder, restack, settle, type Box } from './layout';
+import {
+	EDGE,
+	MIN,
+	bounds,
+	byLayer,
+	clamp,
+	flow,
+	onSheet,
+	readingOrder,
+	relayer,
+	restack,
+	settle,
+	sized,
+	type Box
+} from './layout';
 
 const f = (id: string, kind: Kind, box: Box): Field => ({ id, label: id, kind, tab: 't', box });
 
@@ -11,6 +25,45 @@ describe('clamp', () => {
 
 	it('will not shrink a box past the minimum', () => {
 		expect(clamp({ x: 0, y: 0, w: 10, h: 10 })).toEqual({ x: 0, y: 0, ...MIN });
+	});
+});
+
+describe('onSheet', () => {
+	it('keeps a box from anywhere on the sheet, whole, with its layer', () => {
+		expect(onSheet({ x: 1e9, y: -1e9, w: 160, h: 1e9, z: 3 })).toEqual({
+			x: EDGE - 160,
+			y: -EDGE,
+			w: 160,
+			h: EDGE,
+			z: 3
+		});
+	});
+});
+
+describe('sized', () => {
+	const b = { x: 80, y: 80, w: 160, h: 88 };
+	it('drags one corner and leaves the one across from it', () => {
+		expect(sized(b, 'se', 13, -20)).toEqual({ x: 80, y: 80, w: 176, h: 72 });
+		expect(sized(b, 'nw', -24, 8)).toEqual({ x: 56, y: 88, w: 184, h: 80 });
+	});
+
+	it('stops at the smallest size without pushing the box along', () => {
+		expect(sized(b, 'nw', 900, 900)).toEqual({ x: 192, y: 120, w: 48, h: 48 });
+	});
+});
+
+describe('flow', () => {
+	it('fills rows left to right, ends them on one edge, and overlaps nothing', () => {
+		const boxes = flow([
+			{ id: 'hp', kind: 'resource' },
+			{ id: 'mp', kind: 'resource' },
+			{ id: 'str', kind: 'number' },
+			{ id: 'notes', kind: 'text' }
+		]);
+		expect(boxes.hp).toEqual({ x: 0, y: 0, w: 240, h: 88 });
+		expect(boxes.mp).toEqual({ x: 256, y: 0, w: 256, h: 88 });
+		expect(boxes.str).toEqual({ x: 0, y: 104, w: 160, h: 88 });
+		expect(boxes.notes).toMatchObject({ x: 0, y: 208, w: 512 });
 	});
 });
 
@@ -101,5 +154,22 @@ describe('restack', () => {
 		const up = restack([picture, caption, badge], sel, 'forward');
 		expect(ids(up)).toEqual(['badge', 'picture', 'caption']);
 		expect(ids(restack(up, sel, 'backward'))).toEqual(['picture', 'caption', 'badge']);
+	});
+});
+
+describe('relayer', () => {
+	const at = (id: string, x: number, z?: number) => ({
+		id,
+		tab: 't',
+		box: { x, y: 0, w: 160, h: 88, ...(z !== undefined && { z }) }
+	});
+
+	it('names only the layers that change, and they give the order asked for', () => {
+		const items = [at('a', 0), at('b', 40), at('c', 80, 2)];
+		const to = relayer(items, ['a'], 'forward');
+		expect(to).toEqual({ a: 1 });
+		const after = items.map((i) => ({ ...i, box: { ...i.box, z: to[i.id] ?? i.box.z } }));
+		expect(byLayer(after).map((i) => i.id)).toEqual(['b', 'a', 'c']);
+		expect(relayer(after, ['c'], 'front')).toEqual({});
 	});
 });

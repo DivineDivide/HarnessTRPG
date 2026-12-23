@@ -5,9 +5,17 @@
 	import { t } from './text';
 	import ThingButton from './ThingButton.svelte';
 
-	let { game, thing }: { game: Game; thing: ViewThing } = $props();
+	let {
+		game,
+		thing,
+		all = game.holds(thing.id)
+	}: {
+		game: Game;
+		thing: ViewThing;
+		/** Only these of what it holds. */
+		all?: ViewThing[];
+	} = $props();
 
-	const all = $derived(game.holds(thing.id));
 	const moves = $derived(all.filter((x) => x.kind === 'move'));
 	const rest = $derived(all.filter((x) => x.kind !== 'move'));
 	const dice = (move: ViewThing) => String(fieldOf(move, 'Dice')?.value ?? '');

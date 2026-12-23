@@ -3,8 +3,10 @@
 
 import { newId, type Field } from './doc';
 
+type Bound = Pick<Field, 'id' | 'tab' | 'bind'>;
+
 /** The ids of the fields bound with `id`, itself last, or only `id`. */
-export function mates(fields: Field[], id: string): string[] {
+export function mates(fields: Bound[], id: string): string[] {
 	const f = fields.find((x) => x.id === id);
 	if (!f?.bind) return [id];
 	const others = fields.filter((x) => x !== f && x.bind === f.bind && x.tab === f.tab);
@@ -16,7 +18,7 @@ export function mates(fields: Field[], id: string): string[] {
  * binding, or, clicked again inside a selected binding, that one field, to inspect or move
  * alone.
  */
-export function clicked(fields: Field[], chosen: string[], id: string): string[] {
+export function clicked(fields: Bound[], chosen: string[], id: string): string[] {
 	const m = mates(fields, id);
 	if (!chosen.includes(id)) return m;
 	if (chosen.length === 1) return chosen;
@@ -25,14 +27,14 @@ export function clicked(fields: Field[], chosen: string[], id: string): string[]
 }
 
 /** The selection after a shift-click on `id`, which adds or takes away its whole binding. */
-export function toggled(fields: Field[], chosen: string[], id: string): string[] {
+export function toggled(fields: Bound[], chosen: string[], id: string): string[] {
 	const m = mates(fields, id);
 	const rest = chosen.filter((x) => !m.includes(x));
 	return chosen.includes(id) ? rest : [...rest, ...m];
 }
 
 /** What the bind tool does to the fields `ids`: unbind them if they are one binding already. */
-export function bindAction(fields: Field[], ids: string[]): 'bind' | 'unbind' | null {
+export function bindAction(fields: Bound[], ids: string[]): 'bind' | 'unbind' | null {
 	const picked = fields.filter((f) => ids.includes(f.id));
 	const one = picked[0]?.bind;
 	if (one && mates(fields, picked[0].id).length > 1 && picked.every((f) => f.bind === one))
@@ -41,7 +43,7 @@ export function bindAction(fields: Field[], ids: string[]): 'bind' | 'unbind' | 
 }
 
 /** Binds the fields `ids` as one, apart from any they were bound with, or unbinds them. */
-export function toggleBind(fields: Field[], ids: string[]) {
+export function toggleBind(fields: Bound[], ids: string[]) {
 	const act = bindAction(fields, ids);
 	if (!act) return;
 	const bind = newId();
@@ -54,6 +56,6 @@ export function toggleBind(fields: Field[], ids: string[]) {
 }
 
 /** Frees each field left bound to nothing else on its tab. */
-export function loosen(fields: Field[]) {
+export function loosen(fields: Bound[]) {
 	for (const f of fields) if (f.bind && mates(fields, f.id).length < 2) delete f.bind;
 }

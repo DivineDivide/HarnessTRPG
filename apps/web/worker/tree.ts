@@ -4,6 +4,7 @@ import { apply, diff, type Op } from 'engine/sync';
 import { fieldOf, valueOf, type Field, type FieldData, type Fixed, type Tab } from './fields';
 import { LIMITS, TableError } from './limits';
 import { say } from './say';
+import type { Spot } from './spots';
 
 export const KINDS = ['room', 'scene', 'character', 'move', 'backpack', 'item', 'note'] as const;
 export type Kind = (typeof KINDS)[number];
@@ -31,6 +32,8 @@ export interface ThingData {
 	fields: FieldData[];
 	/** The tabs of its sheet, once arranged. */
 	tabs?: Tab[];
+	/** Its place on its holder's sheet. */
+	spot?: Spot;
 }
 /** Read only: what changes a thing goes through `Tree.edit`, or the room would not save it. */
 export type Thing = Fixed<ThingData>;
@@ -61,7 +64,11 @@ const START: Record<Kind, Start[]> = {
 		{ label: 'Rows', kind: 'number', value: 8 },
 		picture
 	],
-	character: [{ label: 'HP', kind: 'resource', value: { cur: 10, max: 10 } }, picture],
+	character: [
+		{ label: 'HP', kind: 'resource', value: { cur: 10, max: 10 } },
+		{ label: 'Notes', kind: 'text', value: '' },
+		picture
+	],
 	move: [{ label: 'Dice', kind: 'text', value: '1d100' }],
 	backpack: [],
 	item: [],
@@ -267,7 +274,6 @@ export class Tree {
 	copy(t: Thing): ThingData {
 		if (!t.parent) throw new TableError(say("The room can't be copied."));
 		const inside = this.inside(t);
-		this.roomFor(inside.length + 1);
 		const ids = new Map([t, ...inside].map((x) => [x.id, newId()]));
 		const twin = (x: Thing): ThingData => ({
 			...(structuredClone(x) as ThingData),
@@ -275,12 +281,16 @@ export class Tree {
 			parent: ids.get(x.parent!) ?? x.parent,
 			fields: x.fields.map((f) => refer(f, ids))
 		});
-		const made = twin(t);
-		delete made.x;
-		this.place(made, this.get(t.parent));
-		this.put(made);
-		for (const x of inside) this.put({ ...twin(x), n: ++this.last });
-		return made;
+		return this.graft([t, ...inside].map(twin), this.get(t.parent));
+	}
+
+	/** Adds things that are in no room yet, the first of which holds the rest. */
+	graft([top, ...inside]: ThingData[], parent: Thing): ThingData {
+		this.roomFor(inside.length + 1);
+		this.place(top, parent);
+		this.put(top);
+		for (const x of inside) this.put({ ...x, n: ++this.last });
+		return top;
 	}
 
 	/** Removes it and everything inside. */
@@ -310,7 +320,9 @@ export class Tree {
 			Object.assign(t, this.freeCell(parent));
 		}
 		t.parent = parent.id;
-		if (!same) t.n = ++this.last;
+		if (same) return;
+		t.n = ++this.last;
+		delete t.spot;
 	}
 
 	private freeCell(scene: Thing): { x: number; y: number } {

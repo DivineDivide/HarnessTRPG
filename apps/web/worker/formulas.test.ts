@@ -320,6 +320,32 @@ describe('what a formula may read', () => {
 		expect(field('bob', 'Bob', 'G')!.value).toBe('4815162');
 	});
 
+	it('reads by the rights of whoever pastes it, and with a template follows the new one', () => {
+		const { add, at, field, id, send, cultist, table } = game();
+		const place = { tab: 'main', box: { x: 0, y: 0, w: 64, h: 48 } };
+		const tab = () => table.tree.get(id('Bob')).tabs?.[0].id ?? 'main';
+		const paste = (as: string, label: string, formula: string) =>
+			send(as, {
+				t: 'addFields',
+				id: id('Bob'),
+				fields: [{ ...place, tab: tab(), id: label, label, kind: 'formula', value: '', formula }]
+			});
+		paste('bob', 'Mine', `{GM}${cultist}`);
+		paste('gina', 'Hers', cultist);
+		expect(field('bob', 'Bob', 'Mine')!.value).toMatch(/#REF!/);
+		expect(field('bob', 'Bob', 'Hers')!.value).toBe('4815162');
+
+		add('bob', 'Bob', 'Defense', '=10+Might');
+		send('gina', { t: 'keepTemplate', id: id('Bob'), name: 'Hero' });
+		const { templates } = table.view('gina');
+		expect(JSON.stringify(templates)).not.toMatch(/\{bob\}/);
+		send('gina', { t: 'addFrom', parent: id('Crypt'), template: templates![0].id });
+		const made = id('New character');
+		send('gina', { t: 'field', ...at(made, 'Might'), text: '7' });
+		expect(field('gina', made, 'Defense')!.value).toBe('17');
+		expect(field('gina', 'Bob', 'Defense')!.value).toBe('13');
+	});
+
 	it('tells nobody by typing where a formula or a hidden field is', () => {
 		const { add, id, at, send, table } = game();
 		send('gina', { t: 'addField', id: id('Bob'), label: 'Curse', text: '3' });
@@ -378,6 +404,8 @@ describe('shown if', () => {
 		expect(() => g.send('alice', { t: 'roll', text: '1d6+{Curse}', from: g.id('Bob') })).toThrow(
 			'No field Curse'
 		);
+		g.send('gina', { t: 'fieldKind', ...curse, kind: 'text' });
+		g.send('gina', { t: 'renameField', ...curse, text: 'Curse of 666' });
 		g.send('gina', { t: 'removeField', ...curse });
 		expect(g.sent.alice).not.toMatch(/Curse|666/);
 		g.add('gina', 'Bob', 'Picture', 'https://example.org/mask.png');

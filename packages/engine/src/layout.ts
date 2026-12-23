@@ -7,7 +7,11 @@ export const GAP = 16;
 /** 3×3 of the sheet's 16px dots. */
 export const MIN = { w: 48, h: 48 };
 
-export type Box = { x: number; y: number; w: number; h: number };
+/** How far the sheet runs each way. */
+export const EDGE = 4000;
+
+/** `z` is its layer: a higher box lies over a lower, and of two on one layer the later. */
+export type Box = { x: number; y: number; w: number; h: number; z?: number };
 
 const sizes: Record<Kind, Pick<Box, 'w' | 'h'>> = {
 	number: { w: 160, h: 88 },
@@ -32,8 +36,50 @@ export const clamp = (b: Box): Box => ({
 	x: snap(b.x),
 	y: snap(b.y),
 	w: Math.max(MIN.w, snap(b.w)),
-	h: Math.max(MIN.h, snap(b.h))
+	h: Math.max(MIN.h, snap(b.h)),
+	...(b.z !== undefined && { z: b.z })
 });
+
+/** `clamp`, and on the sheet whole, for a box from anyone's hand. */
+export function onSheet(b: Box): Box {
+	const c = clamp({ ...b, w: Math.min(b.w, EDGE), h: Math.min(b.h, EDGE) });
+	const inside = (at: number, size: number) => Math.min(EDGE - size, Math.max(-EDGE, at));
+	return { ...c, x: inside(c.x, c.w), y: inside(c.y, c.h) };
+}
+
+export type Corner = 'nw' | 'ne' | 'sw' | 'se';
+
+/** A box with one corner dragged: the corner across from it stays. */
+export function sized(b: Box, corner: Corner, dx: number, dy: number): Box {
+	const [up, left] = [corner[0] === 'n', corner[1] === 'w'];
+	const { w, h } = clamp({ ...b, w: b.w + (left ? -dx : dx), h: b.h + (up ? -dy : dy) });
+	return { ...b, x: left ? b.x + b.w - w : b.x, y: up ? b.y + b.h - h : b.y, w, h };
+}
+
+/** As wide as three numbers side by side. */
+const WIDE = 512;
+
+/** Boxes for fields that have none yet: left to right, then down, with an even right edge. */
+export function flow(fields: { id: string; kind: Kind }[]): Record<string, Box> {
+	const out: Record<string, Box> = {};
+	let row: Box[] = [];
+	let [x, y] = [0, 0];
+	const end = () => {
+		const last = row.at(-1);
+		if (last && x - GAP > WIDE - 2 * GAP - 1) last.w = WIDE - last.x;
+		y += Math.max(0, ...row.map((b) => b.h + GAP));
+		row = [];
+		x = 0;
+	};
+	for (const f of fields) {
+		const size = defaultSize(f.kind);
+		if (x + size.w > WIDE) end();
+		row.push((out[f.id] = { x, y, ...size }));
+		x += size.w + GAP;
+	}
+	end();
+	return out;
+}
 
 /** The smallest box around all of them; empty at 0,0 when there are none. */
 export function bounds(boxes: Box[]): Box {
@@ -50,6 +96,10 @@ export function bounds(boxes: Box[]): Box {
 
 export const hits = (a: Box, b: Box) =>
 	a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+/** Bottom to top. */
+export const byLayer = <T extends { box: Box }>(items: T[]) =>
+	[...items].sort((a, b) => (a.box.z ?? 0) - (b.box.z ?? 0));
 
 export type Layer = 'front' | 'forward' | 'backward' | 'back';
 
@@ -79,6 +129,20 @@ export function restack<T extends { id: string; tab: string; box: Box }>(
 	out.splice(out.indexOf(order[i]) + 1, 0, ...passing);
 	if (!up) out.reverse();
 	return to === 'front' || to === 'back' ? restack(out, ids, to) : out;
+}
+
+/** The layers to change so that the items `ids` go through the stack as `restack` has it. */
+export function relayer<T extends { id: string; tab: string; box: Box }>(
+	items: T[],
+	ids: string[],
+	to: Layer
+): Record<string, number> {
+	const now = byLayer(items);
+	const next = restack(now, ids, to);
+	if (next === now) return {};
+	return Object.fromEntries(
+		next.flatMap((f, z) => ((f.box.z ?? 0) === z ? [] : [[f.id, z] as const]))
+	);
 }
 
 /** Top to bottom, then left to right: the order fields and card columns stack in when narrow. */
