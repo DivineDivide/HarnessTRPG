@@ -22,6 +22,11 @@ export class WatchedRoom extends GameRoom {
 		}) as typeof sql.exec;
 		super(ctx, env);
 	}
+
+	/** Sets the room's alarm, as whatever else in it needs one would. */
+	async ring(at: number): Promise<void> {
+		await this.ctx.storage.setAlarm(at);
+	}
 }
 
 export default {
@@ -30,12 +35,21 @@ export default {
 		const stub = env.ROOMS.get(env.ROOMS.idFromName(room));
 		// Answered here, since asking the room would wake it.
 		if (what === 'watch') return Response.json(watched.get(room) ?? null);
-		if (what === 'make')
-			return Response.json(await stub.create(await request.text(), { id: 'gina', name: 'Gina' }));
-		const as = new URL(request.url).searchParams.get('as')!;
+		const asked = new URL(request.url).searchParams;
+		if (what === 'make') {
+			const ends = Number(asked.get('ends')) || undefined;
+			const by = { id: 'gina', name: 'Gina' };
+			return Response.json(await stub.create(await request.text(), by, ends));
+		}
+		if (what === 'ring') {
+			await (stub as unknown as WatchedRoom).ring(Date.now() + 200);
+			return new Response();
+		}
+		const as = asked.get('as')!;
 		const headers = new Headers(request.headers);
 		headers.set('x-person', as);
 		headers.set('x-name', encodeURIComponent(as[0].toUpperCase() + as.slice(1)));
+		headers.set('x-guest', as.startsWith('guest') ? 'yes' : 'no');
 		return stub.fetch(new Request(request, { headers }));
 	}
 };

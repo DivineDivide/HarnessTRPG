@@ -169,6 +169,10 @@ export class Table {
 		if (!v.gm) throw new TableError(say('Only the GM can do that.'));
 	}
 
+	ownerOnly(v: Viewer): void {
+		if (v.id !== this.about.owner) throw new TableError(say('Only the room’s owner can do that.'));
+	}
+
 	/** One log entry, asking for each reader's own line; none when nobody gets one. */
 	tell(v: Viewer, line: (reader: Viewer) => Words | undefined, roll?: true): NewEntry | undefined {
 		const other = line({ id: ANYONE_ELSE, gm: false }) ?? '';
@@ -217,7 +221,8 @@ export class Table {
 		const ops = revert({ things, about: this.about }, did, to);
 		if (!ops.length) return false;
 		for (const op of ops) {
-			if (op.p[0] === 'about') this.gmOnly(v);
+			// Whoever handed the room over no longer says who its GMs are.
+			if (op.p[0] === 'about') op.p[1] === 'people' ? this.ownerOnly(v) : this.gmOnly(v);
 			const t = tree.find(op.p[1]) && this.seen(v, op.p[1]);
 			if (t && !tree.edits(v, t) && !tree.takes(v, t))
 				throw new TableError(say("{thing} isn't yours to change any more.", { thing: t.name }));

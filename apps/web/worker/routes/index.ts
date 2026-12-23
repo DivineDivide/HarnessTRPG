@@ -1,11 +1,12 @@
 // Each address the Worker answers under /api/, a file per topic. A route answers its own and
 // leaves the rest to the next.
-import type { Account } from '../identity';
 import { read, type Words } from '../say';
+import type { Account } from '../site';
 import { accounts } from './accounts';
 import { pictures } from './pictures';
 import { rooms } from './rooms';
 import { systems } from './systems';
+import { trials } from './trials';
 
 export type Route = (
 	request: Request,
@@ -16,4 +17,4 @@ export type Route = (
 export const refuse = (error: Words, status: number) =>
 	Response.json({ error: read(error), said: error }, { status });
 
-export const routes: Route[] = [systems, rooms, pictures, accounts];
+export const routes: Route[] = [systems, rooms, pictures, accounts, trials];

@@ -1,33 +1,30 @@
 import { describe, expect, it } from 'vitest';
-import { can, ordered, type Listed } from './rooms';
+import { can, ordered, type ListedRoom } from './rooms';
 
-const room = (name: string, created: number, summary?: Listed['summary']): Listed => ({
-	token: name,
+const room = (name: string, made: number, more?: Partial<ListedRoom>): ListedRoom => ({
+	id: name,
 	name,
-	owner: 'gm@example.com',
-	created,
+	by: 'Gina',
+	made,
 	role: 'owner',
-	...(summary && { summary })
+	here: [],
+	...more
 });
 
-const names = (list: Listed[]) => list.map((r) => r.name);
+const names = (list: ListedRoom[]) => list.map((r) => r.name);
 
 describe('ordered', () => {
-	const old = room('Ashen', 100, { characters: 2, here: [], played: 500 });
-	const live = room('Delve', 200, { characters: 6, here: [{ name: 'GM', color: 0 }], played: 300 });
-	const fresh = room('Chase', 400, { characters: 0, here: [] });
-	const silent = room('Bare', 50);
+	const old = room('Ashen', 100, { played: 500 });
+	const live = room('Delve', 200, { here: ['Gina'], played: 300 });
+	const fresh = room('Chase', 400);
+	const bare = room('Bare', 50);
 
 	it('puts rooms someone is in first, then the latest played', () => {
 		expect(names(ordered([old, fresh, live], 'played', 'en'))).toEqual(['Delve', 'Ashen', 'Chase']);
 	});
 
-	it('ranks a room never played, or that did not answer, by when it was made', () => {
-		expect(names(ordered([silent, fresh, old], 'played', 'en'))).toEqual([
-			'Ashen',
-			'Chase',
-			'Bare'
-		]);
+	it('ranks a room never played by when it was made', () => {
+		expect(names(ordered([bare, fresh, old], 'played', 'en'))).toEqual(['Ashen', 'Chase', 'Bare']);
 	});
 
 	it('sorts newest first, or by name', () => {
@@ -43,21 +40,20 @@ describe('ordered', () => {
 });
 
 describe('can', () => {
-	it('lets a co-GM run the game but not own the room', () => {
-		expect(can('gm', 'gm')).toBe(true);
-		expect(can('gm', 'delete')).toBe(false);
-		expect(can('gm', 'share')).toBe(false);
+	it('lets a second GM name the room but not share, hand over or delete it', () => {
+		expect(can('gm', 'rename')).toBe(true);
+		for (const act of ['share', 'transfer', 'delete'] as const) expect(can('gm', act)).toBe(false);
 	});
 
-	it('gives an owner and root the same acts, since root differs by scope', () => {
-		for (const act of ['see', 'gm', 'rename', 'share', 'transfer', 'delete'] as const) {
+	it('lets an owner do all but forget a room that is theirs', () => {
+		for (const act of ['rename', 'share', 'transfer', 'delete'] as const)
 			expect(can('owner', act)).toBe(true);
-			expect(can('root', act)).toBe(true);
-		}
+		expect(can('owner', 'forget')).toBe(false);
 	});
 
-	it('refuses every act to an address with no role there', () => {
-		expect(can(null, 'see')).toBe(false);
-		expect(can(null, 'gm')).toBe(false);
+	it('lets a player only forget, and an admin only delete', () => {
+		const all = ['rename', 'share', 'transfer', 'delete', 'forget'] as const;
+		expect(all.filter((a) => can('player', a))).toEqual(['forget']);
+		expect(all.filter((a) => can('admin', a))).toEqual(['delete']);
 	});
 });

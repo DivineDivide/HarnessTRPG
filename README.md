@@ -5,8 +5,8 @@ backpacks, notes and dice Moves are things you drag, open and put inside each ot
 you have set up saves as a system that others can start from. A dropped connection comes back
 by itself, and Undo takes back your own last changes.
 
-**Status:** early. It plays on your own machine with test accounts; there is no sign-in yet, so
-a deployed copy keeps its rooms closed. It grows from a prototype,
+**Status:** early. On your own machine it plays with test accounts; a deployed copy signs people
+in with Google. It grows from a prototype,
 [DivineDivide/sheet](https://github.com/DivineDivide/sheet).
 
 ## Run it
@@ -20,6 +20,18 @@ npm run dev
 
 The site opens on http://localhost:7480. Nothing needs an account, a key or a `.env`. Make a
 room, then open its link in a second tab with `?as=bob` to be a second player.
+
+## Put it online
+
+A deployed copy needs a Google client id of its own, as `GOOGLE_CLIENT_ID` in
+[wrangler.jsonc](apps/web/wrangler.jsonc), and Google must list your address among the client's
+JavaScript origins. The id is public, and there is no secret beside it. The database makes its own
+tables. A copy runs without the settings below; `npx wrangler secret put <name>` sets one so that
+the next deploy leaves it alone.
+
+- `ADMIN_EMAILS`, comma separated, names who sees and deletes every room.
+- `TURNSTILE_SITE_KEY` and the secret `TURNSTILE_SECRET` let a visitor try a room for a day
+  without signing in.
 
 ## Work on it
 

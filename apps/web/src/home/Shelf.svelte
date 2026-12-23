@@ -1,44 +1,30 @@
 <script lang="ts">
 	import { DICE_RULES, type Listed } from '../../worker/protocol';
-	import { account, remember } from '../accounts';
+	import { api, why } from '../accounts';
 	import Icon from '../Icon.svelte';
-	import { t, told } from '../text';
+	import { t } from '../text';
 	import { when } from './when';
-
-	let { me }: { me: string } = $props();
 
 	let systems = $state<Listed[]>([]);
 	let busy = $state('');
 	let error = $state('');
 	let over = $state(false);
 	let picker: HTMLInputElement;
-	const DOWN = t('The server is not answering.');
 
-	fetch('/api/systems')
-		.then(async (r) => {
-			const body = await r.json();
-			if (r.ok) systems = body;
-			else error = told(body.said);
-		})
-		.catch(() => (error = DOWN));
+	api<Listed[]>('/api/systems').then(
+		(list) => (systems = list),
+		(e) => (error = why(e))
+	);
 
 	async function make(from: { system: string } | { file: string }) {
 		if (busy) return;
 		busy = 'system' in from ? from.system : 'file';
 		error = '';
 		try {
-			const r = await fetch(`/api/rooms?as=${me}`, {
-				method: 'POST',
-				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify(from)
-			});
-			const body = await r.json();
-			if (!r.ok) return (error = told(body.said));
-			account.set(me);
-			remember({ id: body.id, system: '', made: Date.now() });
-			location.href = `/r/${body.id}`;
-		} catch {
-			error = DOWN;
+			const { id } = await api<{ id: string }>('/api/rooms', 'POST', from);
+			location.href = `/r/${id}`;
+		} catch (e) {
+			error = why(e);
 		} finally {
 			busy = '';
 		}

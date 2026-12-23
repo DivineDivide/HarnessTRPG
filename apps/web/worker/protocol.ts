@@ -128,4 +128,6 @@ export type ServerMessage =
 	| { t: 'show'; id: string }
 	| { t: 'saved'; name: string }
 	| { t: 'file'; name: string; json: string }
-	| { t: 'error'; message: Words };
+	| { t: 'error'; message: Words }
+	/** The last thing a page hears: there is no coming back, or not before signing in. */
+	| { t: 'over'; why: Words; signIn?: true };

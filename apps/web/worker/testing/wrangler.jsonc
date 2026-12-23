@@ -10,5 +10,6 @@
 			{ "name": "METER", "class_name": "Meter" }
 		]
 	},
-	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["WatchedRoom", "Shelf", "Meter"] }]
+	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["WatchedRoom", "Shelf", "Meter"] }],
+	"d1_databases": [{ "binding": "ACCOUNTS" }]
 }

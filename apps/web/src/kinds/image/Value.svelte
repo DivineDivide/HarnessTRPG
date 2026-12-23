@@ -40,7 +40,7 @@
 		if (!file || busy) return;
 		busy = true;
 		try {
-			set(await upload(file, game.me.id));
+			set(await upload(file));
 		} catch (e) {
 			if (!(e instanceof TableError)) throw e;
 			game.tell(e.said);

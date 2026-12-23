@@ -61,8 +61,12 @@ export class Desk {
 
 	keep(): void {
 		const { wins, selected, folded, tabs, views, left, right } = this;
-		const kept = { wins, selected, folded, tabs, views, left, right };
-		localStorage.setItem(this.key, JSON.stringify(kept));
+		const kept = JSON.stringify({ wins, selected, folded, tabs, views, left, right });
+		try {
+			localStorage.setItem(this.key, kept);
+		} catch {
+			// A browser that keeps nothing still plays.
+		}
 	}
 
 	win(id: string): Win | undefined {

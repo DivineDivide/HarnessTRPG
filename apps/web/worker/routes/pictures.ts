@@ -1,5 +1,6 @@
 import { svgPicture } from 'engine/svg';
 import { refuse, type Route } from '.';
+import { database } from '../database';
 import { say } from '../say';
 
 const PICTURES = '/api/pictures';
@@ -43,18 +44,14 @@ async function hash(bytes: Uint8Array): Promise<string> {
  * can't both take the last room.
  */
 async function counted(db: D1Database, who: string, name: string, bytes: number): Promise<boolean> {
-	const [, , kept] = await db.batch([
-		db.prepare(
-			`CREATE TABLE IF NOT EXISTS pictures (person TEXT NOT NULL, name TEXT NOT NULL,
-			 bytes INTEGER NOT NULL, PRIMARY KEY (person, name)) WITHOUT ROWID`
-		),
+	const [, kept] = await db.batch([
 		db
 			.prepare(
-				`INSERT OR IGNORE INTO pictures SELECT ?1, ?2, ?3
-				 WHERE ?3 + (SELECT coalesce(sum(bytes), 0) FROM pictures WHERE person = ?1) <= ?4`
+				`INSERT OR IGNORE INTO picture SELECT ?1, ?2, ?3
+				 WHERE ?3 + (SELECT coalesce(sum(bytes), 0) FROM picture WHERE person = ?1) <= ?4`
 			)
 			.bind(who, name, bytes, EACH_KEEPS),
-		db.prepare('SELECT 1 FROM pictures WHERE person = ? AND name = ?').bind(who, name)
+		db.prepare('SELECT 1 FROM picture WHERE person = ? AND name = ?').bind(who, name)
 	]);
 	return kept.results.length > 0;
 }
@@ -77,7 +74,9 @@ export const pictures: Route = async (request, env, { path, who }) => {
 	}
 
 	if (path !== PICTURES || request.method !== 'POST') return undefined;
-	if (!who) return refuse(say('Pick an account.'), 401);
+	if (!who) return refuse(say('Sign in first.'), 401);
+	// Nothing frees what a guest leaves behind.
+	if (who.guest) return refuse(say('Sign in to send pictures, or use an address.'), 403);
 	const tooBig = () => refuse(say('That picture is too big.'), 413);
 	if (Number(request.headers.get('content-length') ?? Infinity) > BIGGEST) return tooBig();
 	const bytes = new Uint8Array(await request.arrayBuffer());
@@ -85,7 +84,7 @@ export const pictures: Route = async (request, env, { path, who }) => {
 	const kind = kindOf(bytes);
 	if (!kind) return refuse(say('That is not a picture.'), 415);
 	const name = `${await hash(bytes)}.${kind}`;
-	if (!(await counted(env.ACCOUNTS, who.id, name, bytes.length)))
+	if (!(await counted(await database(env), who.id, name, bytes.length)))
 		return refuse(say('Your pictures are full.'), 413);
 	// After the count: a picture whose storing failed is stored when it is sent again.
 	if (!(await env.PICTURES.head(name))) await env.PICTURES.put(name, bytes);

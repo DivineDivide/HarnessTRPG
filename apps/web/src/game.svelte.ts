@@ -58,9 +58,12 @@ export class Game {
 	private notices = 0;
 	private readonly ears = new Set<(by: string, m: LiveMessage) => void>();
 
-	constructor(room: string, person: string) {
-		this.conn = new Connection(room, person);
-		this.desk = new Desk(`harness-desk-${room}-${person}`);
+	constructor(
+		readonly id: string,
+		person: string
+	) {
+		this.conn = new Connection(id);
+		this.desk = new Desk(`harness-desk-${id}-${person}`);
 		this.together = new Together(this.conn);
 		this.pointers = new Pointers(this.conn, (words) => this.tell(words));
 		this.conn.onNotice = (words) => this.tell(words);
@@ -75,6 +78,7 @@ export class Game {
 				this.together.hears(m.by, m.m);
 				this.ears.forEach((ear) => ear(m.by, m.m));
 			} else if (m.t === 'rtc') void this.pointers.take(m.m);
+			else if (m.t === 'over') this.close();
 			else if (m.t === 'file') download(`${m.name}.json`, m.json);
 		};
 	}

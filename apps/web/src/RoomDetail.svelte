@@ -1,5 +1,8 @@
 <script lang="ts">
 	import { DICE_RULES, type DiceRules } from '../worker/protocol';
+	import type { Fixed } from '../worker/fields';
+	import type { Person } from '../worker/table';
+	import { api, why } from './accounts';
 	import type { Game } from './game.svelte';
 	import Select from './Select.svelte';
 	import { t } from './text';
@@ -8,12 +11,44 @@
 
 	const uid = $props.id();
 	const view = $derived(game.conn.view!);
+	const owns = $derived(view.me.id === view.owner);
 	let copied = $state(false);
+	/** Whom the owner is about to hand the room to. */
+	let heir = $state('');
 
 	async function copy() {
 		await navigator.clipboard.writeText(location.origin + location.pathname);
 		copied = true;
 		setTimeout(() => (copied = false), 1500);
+	}
+
+	const ROLES = [
+		{ value: 'player', label: t('Player') },
+		{ value: 'gm', label: t('GM') },
+		{ value: 'owner', label: t('Owner') }
+	];
+	function become(p: Fixed<Person>, role: string) {
+		heir = role === 'owner' ? p.id : '';
+		if (!heir) game.send({ t: 'gm', id: p.id, gm: role === 'gm' });
+	}
+	async function handOver() {
+		try {
+			await api(`/api/rooms/${game.id}`, 'PATCH', { owner: heir });
+		} catch (e) {
+			game.tell(why(e));
+		}
+		heir = '';
+	}
+	function named(p: Fixed<Person>, here: boolean): string {
+		const { name } = p;
+		const chosen = owns && p.id !== view.owner;
+		const who =
+			p.id === view.owner
+				? t('{name} (owner)', { name })
+				: p.gm && !chosen
+					? t('{name} (GM)', { name })
+					: name;
+		return here ? who : t('{name}, away', { name: who });
 	}
 </script>
 
@@ -21,8 +56,7 @@
 <ul>
 	{#each view.people as p (p.id)}
 		{@const here = game.conn.online.includes(p.id)}
-		{@const who = p.gm ? t('{name} (GM)', { name: p.name }) : p.name}
-		<li class:muted={!here}>
+		<li>
 			<span
 				class="face"
 				class:away={!here}
@@ -31,8 +65,29 @@
 			>
 				{[...p.name][0]}
 			</span>
-			<span>{here ? who : t('{name}, away', { name: who })}</span>
+			<label class:muted={!here} for="{uid}-{p.id}">{named(p, here)}</label>
+			{#if owns && p.id !== view.owner}
+				<span class="role">
+					<Select
+						id="{uid}-{p.id}"
+						value={p.gm ? 'gm' : 'player'}
+						options={ROLES}
+						onpick={(role) => become(p, role)}
+					/>
+				</span>
+			{/if}
 		</li>
+		{#if heir === p.id}
+			<li class="ask">
+				<p>
+					{t('Hand the room to {name}? You stay a GM, and only they can give it back.', {
+						name: p.name
+					})}
+				</p>
+				<button class="btn main" onclick={handOver}>{t('Hand it over')}</button>
+				<button class="btn" onclick={() => (heir = '')}>{t('Keep it')}</button>
+			</li>
+		{/if}
 	{/each}
 </ul>
 <div class="buttons">
@@ -91,6 +146,19 @@
 		display: flex;
 		align-items: center;
 		gap: 8px;
+	}
+	li label {
+		flex: 1;
+		overflow-wrap: anywhere;
+	}
+	.role {
+		flex: 0 0 96px;
+	}
+	.ask {
+		flex-wrap: wrap;
+	}
+	.ask p {
+		flex: 1 1 100%;
 	}
 	.save {
 		margin: 12px 0 6px;

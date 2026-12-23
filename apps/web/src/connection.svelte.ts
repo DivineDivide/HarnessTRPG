@@ -4,6 +4,7 @@ import type { Seat } from '../worker/here';
 import type { LiveMessage } from '../worker/live';
 import type { ClientMessage, LogEntry, RoomView, Sent, ServerMessage } from '../worker/protocol';
 import { say, type Words } from '../worker/say';
+import { asked } from './accounts';
 
 const LOG_KEPT = 500;
 const PING_MS = 30_000;
@@ -11,7 +12,8 @@ const PING_MS = 30_000;
 const PONG_MS = 10_000;
 const RETRY_MS = { first: 500, most: 10_000 };
 
-export type Status = 'joining' | 'open' | 'offline' | 'gone';
+/** Gone is for good. Out is until this person signs in. */
+export type Status = 'joining' | 'open' | 'offline' | 'gone' | 'out';
 export type Line = LogEntry & { n: number };
 type Message = ClientMessage | { t: 'undo' } | { t: 'redo' };
 
@@ -21,6 +23,8 @@ export class Connection {
 	log = $state.raw<Line[]>([]);
 	online = $state.raw<string[]>([]);
 	status = $state<Status>('joining');
+	/** Why the room is gone. */
+	over = $state.raw<Words>('');
 	/** How many changes the room hasn't answered yet. */
 	unsent = $state(0);
 	/** Goes up on every answer, a refusal too, so a typed value falls back to the real one. */
@@ -39,9 +43,9 @@ export class Connection {
 	private readonly beat = setInterval(() => this.ping(), PING_MS);
 	private readonly url: string;
 
-	constructor(room: string, as: string) {
+	constructor(room: string) {
 		const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
-		this.url = `${scheme}://${location.host}/api/rooms/${room}/ws?as=${encodeURIComponent(as)}`;
+		this.url = `${scheme}://${location.host}${asked(`/api/rooms/${room}/ws`)}`;
 		document.addEventListener('visibilitychange', this.back);
 		addEventListener('online', this.back);
 		addEventListener('beforeunload', this.leaving);
@@ -57,10 +61,8 @@ export class Connection {
 			clearTimeout(this.pong);
 			if (e.data !== 'pong') this.receive(JSON.parse(e.data));
 		};
-		ws.onclose = (e) => {
-			if (this.ws !== ws) return;
-			if (e.code === 4404) this.status = 'gone';
-			this.lost();
+		ws.onclose = () => {
+			if (this.ws === ws) this.lost();
 		};
 	}
 
@@ -68,7 +70,6 @@ export class Connection {
 		clearTimeout(this.pong);
 		if (this.ws) this.ws.onclose = this.ws.onmessage = null;
 		this.ws = null;
-		if (this.status === 'gone') return;
 		this.status = this.view ? 'offline' : 'joining';
 		// Each return wakes the room. A tab nobody is looking at waits until somebody does.
 		if (document.hidden && !this.waiting.length) return;
@@ -77,7 +78,7 @@ export class Connection {
 	}
 
 	private readonly back = () => {
-		if (document.hidden || this.status === 'gone') return;
+		if (document.hidden) return;
 		this.tries = 0;
 		if (this.ws?.readyState === WebSocket.OPEN) this.ping();
 		else if (!this.ws) this.connect();
@@ -121,6 +122,10 @@ export class Connection {
 			this.answers++;
 		} else if (m.t === 'error') {
 			this.onNotice(m.message);
+		} else if (m.t === 'over') {
+			this.over = m.why;
+			this.status = m.signIn ? 'out' : 'gone';
+			this.close();
 		}
 		this.onMessage(m);
 	}

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestHarness } from 'wrangler';
-import { EACH_KEEPS, kindOf } from './pictures';
+import { EACH_KEEPS, kindOf, pictures } from './pictures';
 
 const server = createTestHarness({
 	root: new URL('../testing', import.meta.url).pathname,
@@ -67,6 +67,13 @@ describe('/api/pictures', () => {
 		expect(await post('alice', new Uint8Array(4_000_001))).toMatchObject({ status: 413 });
 		const missing = new URL(`/api/pictures/${'0'.repeat(64)}.png`, url);
 		expect((await fetch(missing)).status).toBe(404);
+	});
+
+	it('takes none from a guest, whose pictures nothing would free', async () => {
+		const request = new Request(new URL('/api/pictures', url), { method: 'POST', body: PNG });
+		const who = { id: 'g', name: 'Guest', guest: true } as const;
+		const refused = await pictures(request, {} as Env, { path: '/api/pictures', who });
+		expect(refused?.status).toBe(403);
 	});
 
 	it('is full at 50 MB each, even for pictures sent at once', async () => {
