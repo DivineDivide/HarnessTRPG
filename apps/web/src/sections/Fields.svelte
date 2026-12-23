@@ -3,21 +3,35 @@
 </script>
 
 <script lang="ts">
+	import type { FieldKind } from '../../worker/fields';
+	import { KIND_NAME, PICKABLE } from '../../worker/kinds';
 	import FieldRow from '../FieldRow.svelte';
 	import Icon from '../Icon.svelte';
+	import { SETTINGS } from '../kinds';
+	import Select from '../Select.svelte';
 	import { t } from '../text';
 	import type { SectionProps } from '.';
 
 	let { game, thing }: SectionProps = $props();
 
+	const uid = $props.id();
+	const kinds = [
+		{ value: '', label: t('Kind: by its value') },
+		...PICKABLE.map((kind) => ({ value: kind, label: t(KIND_NAME[kind]) }))
+	];
 	let label = $state('');
 	let text = $state('');
+	let kind = $state('');
+	/** The field just added, when its kind has more to set up, such as a choice's list. */
+	let fresh = $state('');
 
 	function add(e: SubmitEvent) {
 		e.preventDefault();
 		if (!label.trim()) return;
-		game.send({ t: 'addField', id: thing.id, label, text });
-		label = text = '';
+		const picked = kind ? { kind: kind as FieldKind } : {};
+		game.send({ t: 'addField', id: thing.id, label, text, ...picked });
+		fresh = kind && SETTINGS[kind as FieldKind] ? label.trim() : '';
+		label = text = kind = '';
 	}
 </script>
 
@@ -25,7 +39,13 @@
 	<p class="muted">{t("You can't look inside.")}</p>
 {:else if thing.fields.length || thing.edit}
 	<h3>{t('Fields')}</h3>
-	{#each thing.fields as f (f.id)}<FieldRow {game} {thing} field={f} full />{/each}
+	{#each thing.fields as f (f.id)}<FieldRow
+			{game}
+			{thing}
+			field={f}
+			full
+			fresh={f.label === fresh}
+		/>{/each}
 	{#if thing.edit}
 		<form onsubmit={add}>
 			<input
@@ -36,35 +56,32 @@
 			/>
 			<input
 				aria-label={t("New field's value")}
-				placeholder={t('50 or 9/12')}
+				placeholder={kind ? t('Its value') : t('50 or 9/12')}
 				autocomplete="off"
 				bind:value={text}
 			/>
-			<button class="quiet" aria-label={t('Add field')} disabled={!label.trim()}>
-				<Icon name="plus" />
-			</button>
+			<div class="kind">
+				<Select id="{uid}-kind" value={kind} options={kinds} onpick={(to) => (kind = to)} />
+			</div>
+			<button class="btn" disabled={!label.trim()}><Icon name="plus" />{t('Add field')}</button>
 		</form>
 	{/if}
 {/if}
 
 <style>
 	form {
-		display: flex;
+		display: grid;
+		grid-template-columns: 1.4fr 1fr;
 		align-items: center;
 		gap: 6px;
+		margin-top: 6px;
 	}
-	form input:first-child {
-		flex: 1.4;
+	input:first-child,
+	.kind {
 		margin-left: -6px;
 	}
-	form input {
-		flex: 1;
-	}
-	form :global(svg) {
-		width: 14px;
-		height: 14px;
-	}
-	form button:not(:disabled) {
-		color: var(--red);
+	form :global(.btn svg) {
+		width: 12px;
+		height: 12px;
 	}
 </style>

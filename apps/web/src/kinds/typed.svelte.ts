@@ -28,7 +28,9 @@ export class Typed {
 		private readonly of: () => { game: Game; thing: ViewThing; field: ViewField },
 		private readonly now: () => string,
 		/** The value to show until the room answers. */
-		private readonly soon: (text: string, shown: string) => string = (text) => text
+		private readonly soon: (text: string, shown: string) => string = (text) => text,
+		/** The message that carries the text. */
+		private readonly as: 'field' | 'renameField' | 'boxes' | 'choices' | 'tag' = 'field'
 	) {
 		$effect.pre(() => {
 			void of().game.conn.answers;
@@ -42,7 +44,7 @@ export class Typed {
 
 	send(text: string): void {
 		const { game, thing, field } = this.of();
-		game.send({ t: 'field', id: thing.id, field: field.id, text });
+		game.send({ t: this.as, id: thing.id, field: field.id, text });
 	}
 
 	readonly begin = () => {
@@ -60,6 +62,12 @@ export class Typed {
 		}
 		this.send(this.draft);
 		this.draft = this.soon(this.draft, this.before);
+	};
+
+	/** Leaves it as it was before `begin`. */
+	readonly cancel = () => {
+		this.draft = this.before;
+		this.commit();
 	};
 
 	/** One press of − or +. */

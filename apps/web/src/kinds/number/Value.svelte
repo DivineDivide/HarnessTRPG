@@ -1,10 +1,11 @@
 <script lang="ts">
+	import { plainName } from 'engine/markdown';
 	import { valueOf } from '../../../worker/fields';
 	import { t } from '../../text';
 	import type { ValueProps } from '..';
 	import Shown from '../Shown.svelte';
+	import Stepper from '../Stepper.svelte';
 	import { Typed, willBe } from '../typed.svelte';
-	import TypedInput from '../TypedInput.svelte';
 
 	let { game, thing, field, id }: ValueProps = $props();
 	const now = $derived(String(valueOf(field)));
@@ -16,10 +17,10 @@
 </script>
 
 {#if thing.edit}
-	<TypedInput
+	<Stepper
 		{typed}
 		{id}
-		number
+		name={plainName(field.label)}
 		tip={t('7 sets it. −7 or +7 changes it. 7/10 makes it 7 of 10.')}
 	/>
 {:else}
