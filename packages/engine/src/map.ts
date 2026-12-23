@@ -1,12 +1,15 @@
 // A map field: the rows of its `from` table as a tree, drawn left to right by depth. Each
 // placed row has an entry in the field's `parents`, '' for a root; a row with none waits
-// unplaced. The field's value is the current row's id.
+// unplaced. The field's value is the current row's id. `lay` is the drawing alone, which a
+// scene uses for the scenes inside it.
 
 import type { Doc, Field, Row } from './doc';
 import { nameColumn, sourceOf, type Source } from './source';
 
-/** A placed row: its column (depth) and its line in the drawing, in row heights. */
-export type Spot = { row: Row; name: string; parent: string | null; depth: number; line: number };
+/** One drawn: its column (depth) and its line in the drawing, in row heights. */
+export type Laid = { id: string; parent: string | null; depth: number; line: number };
+
+export type Spot = Omit<Laid, 'id'> & { row: Row; name: string };
 
 export type Tree = { spots: Spot[]; unplaced: { row: Row; name: string }[]; lines: number };
 
@@ -20,11 +23,11 @@ export function nameIn(src: Source, row: Row): string {
 }
 
 /**
- * The parent each placed row hangs from. One whose parent is gone, unplaced, or would
+ * The parent each placed one hangs from. One whose parent is gone, unplaced, or would
  * make a loop is a root, so a deleted row never hides its children.
  */
-function parentsIn(rows: Row[], parents: Record<string, string>): Map<string, string | null> {
-	const placed = new Set(rows.filter((r) => r.id in parents).map((r) => r.id));
+function parentsIn(ids: string[], parents: Record<string, string>): Map<string, string | null> {
+	const placed = new Set(ids.filter((id) => id in parents));
 	const up = new Map<string, string | null>();
 	for (const id of placed) {
 		const p = parents[id];
@@ -44,29 +47,42 @@ function parentsIn(rows: Row[], parents: Record<string, string>): Map<string, st
 	return up;
 }
 
-/** Leaves take a line each, in the table's row order; a parent sits level with its middle child. */
-export function treeOf(src: Source, parents: Record<string, string> = {}): Tree {
-	const up = parentsIn(src.rows, parents);
-	const kids = new Map<string | null, Row[]>();
-	for (const r of src.rows) {
-		if (!up.has(r.id)) continue;
-		const p = up.get(r.id)!;
-		kids.set(p, [...(kids.get(p) ?? []), r]);
-	}
-	const spots: Spot[] = [];
+/** Leaves take a line each, in the order given; a parent sits level with its middle child. */
+export function lay(
+	ids: string[],
+	parents: Record<string, string>
+): { spots: Laid[]; lines: number } {
+	const up = parentsIn(ids, parents);
+	const kids = new Map<string | null, string[]>();
+	for (const [id, p] of up) kids.set(p, [...(kids.get(p) ?? []), id]);
+	const spots: Laid[] = [];
 	let next = 0;
-	const place = (row: Row, depth: number): number => {
-		const at = spots.length;
-		spots.push({ row, name: nameIn(src, row), parent: up.get(row.id)!, depth, line: 0 });
-		const below = (kids.get(row.id) ?? []).map((k) => place(k, depth + 1));
-		spots[at].line = below.length ? (below[0] + below[below.length - 1]) / 2 : next++;
-		return spots[at].line;
+	const place = (id: string, depth: number): number => {
+		const spot: Laid = { id, parent: up.get(id)!, depth, line: 0 };
+		spots.push(spot);
+		const below = (kids.get(id) ?? []).map((k) => place(k, depth + 1));
+		spot.line = below.length ? (below[0] + below[below.length - 1]) / 2 : next++;
+		return spot.line;
 	};
-	for (const r of kids.get(null) ?? []) place(r, 0);
+	for (const id of kids.get(null) ?? []) place(id, 0);
+	return { spots, lines: next };
+}
+
+/** The rows of a table as `lay` draws them. */
+export function treeOf(src: Source, parents: Record<string, string> = {}): Tree {
+	const rows = new Map(src.rows.map((r) => [r.id, r]));
+	const { spots, lines } = lay([...rows.keys()], parents);
 	const unplaced = src.rows
-		.filter((r) => !up.has(r.id))
+		.filter((r) => !(r.id in parents))
 		.map((row) => ({ row, name: nameIn(src, row) }));
-	return { spots, unplaced, lines: next };
+	return {
+		spots: spots.map(({ id, ...at }) => {
+			const row = rows.get(id)!;
+			return { row, name: nameIn(src, row), ...at };
+		}),
+		unplaced,
+		lines
+	};
 }
 
 /** Whether `child` may hang from `parent` (null for a root): never from itself or below itself. */

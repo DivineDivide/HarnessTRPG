@@ -196,6 +196,80 @@ describe('Table', () => {
 		expect(find('alice', 'Crowbar')).toBeUndefined();
 	});
 
+	it('takes a token off the map and back, for whoever may take it', () => {
+		const { table, id, send, find, heard } = game();
+		const [mill, rope] = [id('The old mill'), id('Rope')];
+		send('bob', { t: 'offMap', id: rope, to: mill });
+		expect(find('alice', 'Rope')).toMatchObject({ parent: mill, take: true });
+		expect(find('alice', 'Rope')!.x).toBeUndefined();
+		expect(heard.alice).toEqual(['takes Rope off the map']);
+		send('bob', { t: 'offMap', id: rope, to: mill });
+		expect(heard.alice).toHaveLength(1);
+		send('gina', { t: 'lead', id: mill, who: 'all' });
+		const saved = readSystem(JSON.parse(JSON.stringify(writeSystem(table.tree, 'DiceBot'))));
+		const kept = (name: string) => saved.tree.all().find((t) => t.name === name)!;
+		expect([kept('Rope').x, kept('The old mill').lead]).toEqual([undefined, 'all']);
+		send('alice', { t: 'move', id: rope, to: mill, x: 4, y: 1 });
+		expect(find('bob', 'Rope')).toMatchObject({ x: 4, y: 1 });
+		expect(() => send('bob', { t: 'offMap', id: id('Alice'), to: mill })).toThrow(
+			"Alice isn't yours to move."
+		);
+		expect(() => send('gina', { t: 'offMap', id: rope, to: id('Bob') })).toThrow('no scene');
+		const lines = heard.bob.length;
+		send('gina', { t: 'offMap', id: id('Torn page'), to: mill });
+		expect(heard.bob).toHaveLength(lines);
+	});
+
+	it('sends the size of what stands on a map, even of what is closed', () => {
+		const { id, send, find } = game();
+		send('gina', { t: 'addField', id: id('Cultist'), label: 'Size', text: '3' });
+		expect(find('bob', 'Cultist')).toMatchObject({ inside: false, fields: [], size: 3 });
+		send('gina', { t: 'offMap', id: id('Cultist'), to: id('The old mill') });
+		expect(find('bob', 'Cultist')).not.toHaveProperty('size');
+		expect(find('bob', 'Alice')).not.toHaveProperty('size');
+	});
+
+	it('moves the group for those who may go along, and tells the others nothing', () => {
+		const { table, id, send, find, heard, steps, undo } = game();
+		const [mill, cellar] = [id('The old mill'), id('The cellar')];
+		send('gina', { t: 'go', id: mill });
+		send('gina', { t: 'seen', id: cellar, who: 'all' });
+		send('gina', { t: 'open', id: cellar, who: ['alice'] });
+		for (const p of Object.keys(heard)) heard[p].length = 0;
+		const before = JSON.stringify(table.view('bob'));
+		const went = send('gina', { t: 'go', id: cellar });
+		expect(went).toMatchObject({ show: cellar, within: true });
+		expect(['alice', 'bob'].map((p) => table.sees(p, cellar, went.within))).toEqual([true, false]);
+		expect(heard).toMatchObject({ alice: ['leads the group to The cellar'], bob: [], carol: [] });
+		expect(JSON.stringify(table.view('bob'))).toBe(before);
+		expect(find('bob', 'The old mill')).toMatchObject({ group: true });
+		expect(find('alice', 'The cellar')).toMatchObject({ group: true });
+		expect(find('alice', 'The old mill')).not.toHaveProperty('group');
+		expect(JSON.stringify(table.view('gina'))).not.toContain('visited');
+		undo('gina', steps.gina.at(-1)!);
+		expect(find('alice', 'The old mill')).toMatchObject({ group: true });
+	});
+
+	it('lets only those the GM names move the group, there and further in', () => {
+		const { id, send, find, steps, undo } = game();
+		const [mill, cellar] = [id('The old mill'), id('The cellar')];
+		send('gina', { t: 'seen', id: cellar, who: 'all' });
+		send('gina', { t: 'move', id: cellar, to: mill });
+		expect(() => send('alice', { t: 'go', id: cellar })).toThrow("isn't yours to move");
+		expect(() => send('alice', { t: 'lead', id: mill, who: 'all' })).toThrow('Only the GM');
+		send('gina', { t: 'lead', id: mill, who: ['alice'] });
+		expect(find('alice', 'The cellar')).toMatchObject({ go: true });
+		expect(find('alice', 'The old mill')).not.toHaveProperty('lead');
+		expect(find('bob', 'The cellar')).not.toHaveProperty('go');
+		send('alice', { t: 'go', id: cellar });
+		expect(find('bob', 'The cellar')).toMatchObject({ group: true });
+		expect(undo('alice', steps.alice.at(-1)!)).toBe(true);
+		expect(find('bob', 'The cellar')).not.toHaveProperty('group');
+		send('gina', { t: 'open', id: cellar, who: [] });
+		expect(() => send('alice', { t: 'go', id: cellar })).toThrow("isn't yours to move");
+		expect(() => send('gina', { t: 'go', id: id('Bob') })).toThrow('no scene');
+	});
+
 	it('shows a picture only from a safe link', () => {
 		const { id, field, send, find } = game();
 		send('alice', { t: 'addField', id: id('Alice'), label: 'Picture', text: 'x' });

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { CELL } from './desk.svelte';
 	import type { Game } from './game.svelte';
 	import Icon from './Icon.svelte';
 	import { KIND_LABEL } from './icons';
@@ -6,8 +7,18 @@
 	import { t } from './text';
 	import type { ViewThing } from '../worker/protocol';
 
-	let { game, thing, look }: { game: Game; thing: ViewThing; look: 'row' | 'icon' | 'token' } =
-		$props();
+	let {
+		game,
+		thing,
+		look,
+		tray
+	}: {
+		game: Game;
+		thing: ViewThing;
+		look: 'row' | 'icon' | 'token';
+		/** The scene whose tray this token lies in. */
+		tray?: string;
+	} = $props();
 
 	const on = $derived(game.selected?.id === thing.id);
 	const hidden = $derived(!!game.me.gm && thing.seen !== undefined && thing.seen !== 'all');
@@ -26,10 +37,13 @@
 	function down(e: PointerEvent) {
 		touched = e.pointerType !== 'mouse';
 		if (e.button || !thing.parent) return;
-		const move = (m: PointerEvent) => game.carry(thing, m.clientX, m.clientY);
+		const box = (e.currentTarget as Element).getBoundingClientRect();
+		const at = { x: (e.clientX - box.left) / CELL, y: (e.clientY - box.top) / CELL };
+		const hold = look === 'token' && !tray ? at : undefined;
+		const move = (m: PointerEvent) => game.carry(thing, m.clientX, m.clientY, hold);
 		follow(
 			e,
-			{ move, up: () => game.drop(), end: () => (game.carried = null) },
+			{ move, up: () => game.drop(), end: () => game.letGo() },
 			touched && look !== 'token'
 		);
 	}
@@ -38,6 +52,36 @@
 	function click(e: MouseEvent) {
 		if (e.detail === 0 || (touched && (on || game.desk.narrow))) game.open(thing.id);
 		else game.desk.select(thing.id);
+		// Safari gives a pressed button no focus, and the arrow keys need it.
+		if (look === 'token') (e.currentTarget as HTMLElement).focus({ preventScroll: true });
+	}
+
+	const STEPS: Record<string, [number, number]> = {
+		ArrowLeft: [-1, 0],
+		ArrowRight: [1, 0],
+		ArrowUp: [0, -1],
+		ArrowDown: [0, 1]
+	};
+
+	/** On a token, Space selects, and the arrows move what is selected. */
+	function keys(e: KeyboardEvent) {
+		if (look !== 'token' || e.metaKey || e.ctrlKey || e.altKey) return;
+		const step = on && thing.take && STEPS[e.key];
+		if (e.key === ' ') game.desk.select(thing.id);
+		else if (!step) return;
+		else if (!tray) game.tokens.step(thing, ...step);
+		else if (!e.repeat) {
+			game.tokens.follow = thing.id;
+			game.send({ t: 'move', id: thing.id, to: tray });
+		}
+		e.preventDefault();
+	}
+	const stand = () => look === 'token' && !tray && game.tokens.stand(thing);
+
+	function followed(el: HTMLElement) {
+		if (look !== 'token' || tray || game.tokens.follow !== thing.id) return;
+		game.tokens.follow = '';
+		el.focus();
 	}
 </script>
 
@@ -55,6 +99,10 @@
 	data-drop={thing.id}
 	onpointerdown={down}
 	onclick={click}
+	onkeydown={keys}
+	onkeyup={stand}
+	onblur={stand}
+	{@attach followed}
 	ondblclick={() => game.open(thing.id)}
 >
 	<span class="mark">
@@ -68,7 +116,7 @@
 			<Icon name={thing.kind} />
 		{/if}
 	</span>
-	{#if look !== 'token' || (thing.kind === 'character' && !glyph)}
+	{#if look !== 'token' || tray || (thing.kind === 'character' && !glyph)}
 		<span class="name">{thing.name}</span>
 	{/if}
 	{#if hidden && look === 'row'}<Icon name="hidden" />{/if}
@@ -155,16 +203,24 @@
 		color: var(--ink);
 		touch-action: none;
 	}
+	/* A big one is a small one with this much more; SceneMap says how many squares it covers. */
+	.token {
+		--more: calc((var(--across, 1) - 1) * 48px);
+	}
 	.token .mark {
-		width: 32px;
-		height: 32px;
+		width: calc(32px + var(--more));
+		height: calc(32px + var(--more));
 		overflow: hidden;
 		border: 1px solid var(--ink);
 		background: var(--paper);
 	}
+	.token .mark :global(svg) {
+		width: calc(18px + var(--more) / 2);
+		height: calc(18px + var(--more) / 2);
+	}
 	.token.person .mark {
-		width: 36px;
-		height: 36px;
+		width: calc(36px + var(--more));
+		height: calc(36px + var(--more));
 		border-radius: var(--face-corner);
 		background: var(--ink);
 		color: var(--paper);
@@ -176,7 +232,7 @@
 		background: var(--red);
 	}
 	.token b {
-		font-size: 20px;
+		font-size: calc(20px + var(--more) / 2);
 	}
 	.token img {
 		width: 100%;
@@ -186,7 +242,7 @@
 		position: absolute;
 		top: calc(100% - 5px);
 		left: 50%;
-		max-width: 90px;
+		max-width: calc(90px + var(--more));
 		padding: 0 4px;
 		overflow: hidden;
 		background: var(--paper);
@@ -204,7 +260,7 @@
 		border: 0;
 		background: none;
 		color: var(--ink);
-		font-size: 36px;
+		font-size: calc(36px + var(--more));
 		-webkit-text-stroke: 3px var(--paper);
 		paint-order: stroke fill;
 	}

@@ -45,7 +45,9 @@ export function hereFor(
 		const known = others.get(person);
 		const open = seat.open.filter((id) => {
 			const t = tree.find(id);
-			return t && tree.sees(v, t) && !known?.open.includes(id);
+			// Who has gone into a scene is news of where the group is.
+			const may = t && (t.kind === 'scene' ? tree.opens(v, t) : tree.sees(v, t));
+			return may && !known?.open.includes(id);
 		});
 		const on = seat.field && tree.find(seat.field.id);
 		const f = on?.fields.find((x) => x.id === seat.field!.field);

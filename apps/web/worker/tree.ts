@@ -1,5 +1,6 @@
 // Everything in a room is one kind of object, a Thing, in one tree. What a kind changes is
 // its window on the page, the fields it starts with, and whether it is closed at first.
+import { across, keepOn } from 'engine/board';
 import { apply, diff, type Op } from 'engine/sync';
 import { fieldOf, valueOf, type Field, type FieldData, type Fixed, type Tab } from './fields';
 import { LIMITS, TableError } from './limits';
@@ -20,7 +21,7 @@ export interface ThingData {
 	n: number;
 	/** Unset on the room only. */
 	parent?: string;
-	/** Its cell, when its holder is a scene. */
+	/** Its cell, when its holder is a scene; without one there, it is off the map. */
 	x?: number;
 	y?: number;
 	/** A person, or GM. Unset takes the holder's owner. */
@@ -29,6 +30,10 @@ export interface ThingData {
 	seen?: string[];
 	/** Who may look inside; unset is everyone, or for a backpack only its owner. */
 	open?: Who;
+	/** On a scene, who besides the GM may move the group to it and to any scene inside it. */
+	lead?: Who;
+	/** On a scene, when the group last came: the highest is where it is. Never sent. */
+	visited?: number;
 	fields: FieldData[];
 	/** The tabs of its sheet, once arranged. */
 	tabs?: Tab[];
@@ -85,6 +90,12 @@ export function mapSize(scene: { fields: readonly Field[] }): { columns: number;
 		return Math.min(60, Math.max(1, Math.round(valueOf(f) as number)));
 	};
 	return { columns: size('Columns', 12), rows: size('Rows', 8) };
+}
+
+/** How many squares across its token stands: its Size. */
+export function spanOf(t: { fields: readonly Field[] }): number {
+	const f = fieldOf(t, 'Size');
+	return across(f?.kind === 'number' ? valueOf(f) : 1);
 }
 
 /** Random, because ids in order would tell a player how many things are hidden from them. */
@@ -279,9 +290,12 @@ export class Tree {
 			...(structuredClone(x) as ThingData),
 			id: ids.get(x.id)!,
 			parent: ids.get(x.parent!) ?? x.parent,
-			fields: x.fields.map((f) => refer(f, ids))
+			fields: x.fields.map((f) => refer(f, ids)),
+			visited: undefined
 		});
-		return this.graft([t, ...inside].map(twin), this.get(t.parent));
+		const made = this.graft([t, ...inside].map(twin), this.get(t.parent));
+		if (t.x === undefined) this.offMap(made);
+		return made;
 	}
 
 	/** Adds things that are in no room yet, the first of which holds the rest. */
@@ -313,11 +327,10 @@ export class Tree {
 			delete t.y;
 		} else if (at) {
 			const { columns, rows } = mapSize(parent);
-			const cell = (n: number, size: number) => Math.min(size - 1, Math.max(0, Math.trunc(n) || 0));
-			t.x = cell(at.x, columns);
-			t.y = cell(at.y, rows);
+			t.x = keepOn(Math.trunc(at.x) || 0, spanOf(t), columns);
+			t.y = keepOn(Math.trunc(at.y) || 0, spanOf(t), rows);
 		} else if (!same || t.x === undefined) {
-			Object.assign(t, this.freeCell(parent));
+			Object.assign(t, this.freeCell(parent, spanOf(t)));
 		}
 		t.parent = parent.id;
 		if (same) return;
@@ -325,11 +338,22 @@ export class Tree {
 		delete t.spot;
 	}
 
-	private freeCell(scene: Thing): { x: number; y: number } {
+	/** Leaves it in its scene, but nowhere on the map. */
+	offMap(t: ThingData): void {
+		delete t.x;
+		delete t.y;
+	}
+
+	private freeCell(scene: Thing, size: number): { x: number; y: number } {
 		const { columns, rows } = mapSize(scene);
-		const taken = new Set(this.children(scene.id).map((t) => `${t.x},${t.y}`));
-		for (let y = 0; y < rows; y++)
-			for (let x = 0; x < columns; x++) if (!taken.has(`${x},${y}`)) return { x, y };
+		const cells = (x: number, y: number, n: number) =>
+			Array.from({ length: n * n }, (_, i) => `${x + (i % n)},${y + Math.floor(i / n)}`);
+		const taken = new Set(
+			this.children(scene.id).flatMap((t) => (t.x === undefined ? [] : cells(t.x, t.y!, spanOf(t))))
+		);
+		for (let y = 0; y <= rows - size; y++)
+			for (let x = 0; x <= columns - size; x++)
+				if (!cells(x, y, size).some((c) => taken.has(c))) return { x, y };
 		return { x: 0, y: 0 };
 	}
 
@@ -377,6 +401,37 @@ export class Tree {
 	takes(v: Viewer, t: Thing): boolean {
 		if (!t.parent) return false;
 		return this.edits(v, t) || (LOOSE.has(t.kind) && this.free(t) && this.opens(v, t));
+	}
+
+	/** May move the group to this scene. */
+	leads(v: Viewer, t: Thing): boolean {
+		if (t.kind !== 'scene' || !this.opens(v, t)) return false;
+		return (
+			v.gm ||
+			[this.now(t), ...this.holders(t)].some((s) => s.lead === 'all' || s.lead?.includes(v.id))
+		);
+	}
+
+	/** The scene the group came to last. */
+	private latest(may: (t: Thing) => boolean): Thing | undefined {
+		let at: Thing | undefined;
+		for (const t of this.things.values())
+			if (t.visited && t.visited > (at?.visited ?? 0) && may(t)) at = t;
+		return at;
+	}
+
+	/**
+	 * Where the group is as far as this person knows: the last scene it came to that they may
+	 * open. Had they no mark while it is elsewhere, that would tell of a place they don't know.
+	 */
+	group(v: Viewer): Thing | undefined {
+		return this.latest((t) => this.opens(v, t));
+	}
+
+	/** Moves the group to this scene. */
+	visit(t: Thing): void {
+		const last = this.latest(() => true);
+		if (last?.id !== t.id) this.edit(t).visited = (last?.visited ?? 0) + 1;
 	}
 
 	/** Something inside that this person sees but may not open: owning it would open it. */

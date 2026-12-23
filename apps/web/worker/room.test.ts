@@ -61,6 +61,28 @@ describe('a room', () => {
 		expect((await watch(name)).rows - before.rows).toBe(2);
 	});
 
+	it('opens a place for those who may go there, and is silent to the others', async () => {
+		const name = await room();
+		const [gina, alice, bob] = [
+			await Page.open(name, 'gina'),
+			await Page.open(name, 'alice'),
+			await Page.open(name, 'bob')
+		];
+		const { id } = gina.thing('The cellar');
+		// Bob sees the name of it, which is the most that a closed place shows.
+		await gina.send({ t: 'open', id, who: ['alice'] });
+		await gina.send({ t: 'seen', id, who: 'all' });
+		await bob.until(() => bob.online.length === 3 && !!bob.thing('The cellar'));
+		const heard = bob.got.length;
+		await gina.send({ t: 'go', id });
+		gina.sit({ open: [id] });
+		await alice.until(() => alice.got.some((m) => m.t === 'show' && m.id === id));
+		await alice.until(() => alice.view.here.some((h) => h.open.includes(id)));
+		expect(gina.got.some((m) => m.t === 'show')).toBe(true);
+		expect(alice.thing('The cellar').group).toBe(true);
+		expect(bob.got.slice(heard)).toEqual([]);
+	});
+
 	it('tells who has what open and types where, and never of what is hidden', async () => {
 		const name = await room();
 		const [gina, bob] = [await Page.open(name, 'gina'), await Page.open(name, 'bob')];

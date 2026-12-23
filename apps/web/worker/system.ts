@@ -31,11 +31,15 @@ export interface SystemThing {
 	kind: Kind;
 	name: string;
 	at?: [number, number];
+	/** In a scene but off its map. */
+	off?: true;
 	/** Kept for the GM: a player may not take it. */
 	owner?: typeof GM;
 	/** Only the GM sees it is there. */
 	seen?: 'gm';
 	open?: 'all' | 'owner';
+	/** Of a scene: anyone may move the group to it and to the scenes inside it. */
+	lead?: 'all';
 	tabs?: Tab[];
 	/** Its place on its holder's sheet. */
 	spot?: Spot;
@@ -71,6 +75,7 @@ function writeOne(t: Thing): SystemThing & { fields?: SystemField[] } {
 		...(t.owner === GM && { owner: GM }),
 		...(t.seen && { seen: 'gm' }),
 		...(t.open && { open: t.open === 'all' ? 'all' : 'owner' }),
+		...(t.lead === 'all' && { lead: 'all' }),
 		...(t.tabs && { tabs: t.tabs as Tab[] }),
 		...(t.spot && { spot: t.spot as Spot }),
 		...(t.fields.length && {
@@ -86,7 +91,8 @@ function writeOne(t: Thing): SystemThing & { fields?: SystemField[] } {
 
 function writeAll(tree: Tree, t: Thing): SystemThing {
 	const holds = tree.children(t.id).map((x) => writeAll(tree, x));
-	return { ...writeOne(t), ...(holds.length && { holds }) };
+	const off = t.x === undefined && t.parent && tree.find(t.parent)?.kind === 'scene';
+	return { ...writeOne(t), ...(off && { off: true }), ...(holds.length && { holds }) };
 }
 
 /** Named people stay behind: what only they could see goes back to the GM. */
@@ -216,9 +222,10 @@ function readThings(
 	where: string,
 	top: Kind,
 	known: ReadonlyMap<string, string> = new Map()
-): { things: ThingData[]; ids: Map<string, string> } {
+): { things: ThingData[]; ids: Map<string, string>; off: Set<ThingData> } {
 	const things: ThingData[] = [];
 	const ids = new Map<string, string>();
+	const off = new Set<ThingData>();
 	const read = (v: unknown, where: string, parent?: string): string => {
 		if (things.length >= LIMITS.things) refuse(where, `is past ${LIMITS.things} things`);
 		const o = object(v, where);
@@ -237,9 +244,11 @@ function readThings(
 			if (!Number.isInteger(x) || !Number.isInteger(y)) refuse(where, 'has a cell of no numbers');
 			Object.assign(t, { x, y });
 		}
+		if (o.off === true) off.add(t);
 		if (o.owner === GM) t.owner = GM;
 		if (o.seen === 'gm') t.seen = [];
 		if (o.open !== undefined) t.open = o.open === 'all' ? 'all' : [];
+		if (o.lead === 'all' && kind === 'scene') t.lead = 'all';
 		if (o.tabs !== undefined) t.tabs = tabsIn(o.tabs, `${where} ${name}`, refuse);
 		if (o.spot !== undefined) {
 			const { tab, box, bind } = spotIn(object(o.spot, where), `${where} ${name}`, refuse);
@@ -265,7 +274,7 @@ function readThings(
 	const all = new Map([...known, ...ids]);
 	for (const t of things) t.fields = t.fields.map((f: Field) => refer(f, all));
 	checkShape(things);
-	return { things, ids };
+	return { things, ids, off };
 }
 
 /** Refuses settings that the engine could not read. */
@@ -304,14 +313,14 @@ export function readSystem(file: unknown): {
 	const dice = top.dice as DiceRules;
 	if (!Object.hasOwn(DICE_RULES, String(dice))) refuse('dice', `names no rules: ${String(dice)}`);
 
-	const { things, ids } = readThings(top.room, 'the room', 'room');
+	const { things, ids, off } = readThings(top.room, 'the room', 'room');
 	const templates = list(top.templates, 'templates').map((x): Template => {
 		const read = readThings(x, 'a template', 'character', ids).things;
 		return { id: newId(), thing: shapeOf(new Tree(read[0].id, read), read[0]) };
 	});
 	const tree = new Tree(things[0].id, things);
 	for (const t of things)
-		if (t.parent && tree.get(t.parent).kind === 'scene')
+		if (t.parent && tree.get(t.parent).kind === 'scene' && !off.has(t))
 			tree.move(t, tree.get(t.parent), t.x === undefined ? undefined : { x: t.x, y: t.y! });
 	tree.settle();
 	return { tree, dice, templates: checkTemplates(templates) };
