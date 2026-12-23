@@ -1,60 +1,117 @@
 import { refuse, type Route } from '.';
+import { CAPS } from '../caps';
+import { database } from '../database';
+import { TEST_ACCOUNTS } from '../identity';
 import { LIMITS } from '../limits';
+import { forget, listRooms, reserve, unreserve } from '../lobby';
 import type { ServerMessage } from '../protocol';
-import { say } from '../say';
+import { say, type Words } from '../say';
+import type { Account } from '../site';
 import { SYSTEMS } from '../systems';
+import { bodyOf, json } from './json';
 
-const SOCKET = /^\/api\/rooms\/([a-z0-9]{8})\/ws$/;
+const ROOM = /^\/api\/rooms\/([a-z0-9]{8})(\/ws|\/me)?$/;
+/** Test accounts are shared by every check that runs, so their rooms are not counted. */
+const MOST = TEST_ACCOUNTS ? Number.MAX_SAFE_INTEGER : CAPS.rooms;
 
 function roomId(): string {
 	const bytes = crypto.getRandomValues(new Uint8Array(8));
 	return [...bytes].map((b) => (b % 36).toString(36)).join('');
 }
 
+const roomAt = (env: Env, id: string) => env.ROOMS.get(env.ROOMS.idFromName(id));
+
+/** Makes a room from a system's file and lists it. The refusal, or its id. */
+export async function make(
+	env: Env,
+	file: string,
+	by: Account,
+	ends?: number
+): Promise<{ id: string } | { error: Words }> {
+	const id = roomId();
+	const db = await database(env);
+	if (!(await reserve(db, { id, owner: by.id, ends }, MOST)))
+		return { error: say('You have {n} rooms. Delete one first.', { n: MOST }) };
+	const { error } = await roomAt(env, id)
+		.create(file, by, ends)
+		.catch((e) => {
+			console.error(e);
+			return { error: say('Something went wrong.') };
+		});
+	if (!error) return { id };
+	await unreserve(db, id);
+	return { error };
+}
+
+const AWAY = {
+	401: { t: 'over', why: say('Sign in to join this room.'), signIn: true },
+	404: { t: 'over', why: say('There is no such room.') },
+	// Not over: its page asks again by itself, and there may be room by then.
+	429: { t: 'error', message: say('This room is full, or open in too many of your tabs.') }
+} satisfies Record<number, ServerMessage>;
+
 /** Said over a socket, since a page can't read why one was refused. */
-function noRoom(): Response {
+function turnAway(status: 401 | 404 | 429): Response {
 	const [client, server] = Object.values(new WebSocketPair());
 	server.accept();
-	const m: ServerMessage = { t: 'error', message: say('There is no such room.') };
-	server.send(JSON.stringify(m));
-	server.close(4404, 'no such room');
+	server.send(JSON.stringify(AWAY[status] satisfies ServerMessage));
+	server.close(4000 + status);
 	return new Response(null, { status: 101, webSocket: client });
 }
 
+async function join(request: Request, env: Env, id: string, who: Account | null) {
+	if (request.headers.get('Upgrade') !== 'websocket')
+		return refuse(say('Expected a WebSocket.'), 426);
+	if (!who) return turnAway(401);
+	const headers = new Headers(request.headers);
+	headers.set('x-person', who.id);
+	// A header holds plain letters only, and names come in every script.
+	headers.set('x-name', encodeURIComponent(who.name));
+	headers.set('x-guest', who.guest ? 'yes' : 'no');
+	const joined = await roomAt(env, id).fetch(new Request(request, { headers }));
+	const { status } = joined;
+	return status === 401 || status === 404 || status === 429 ? turnAway(status) : joined;
+}
+
 export const rooms: Route = async (request, env, { path, who }) => {
-	const socket = SOCKET.exec(path);
-	if (path !== '/api/rooms' && !socket) return undefined;
-	if (!who) return refuse(say('Pick an account.'), 401);
+	const [, id, part] = ROOM.exec(path) ?? [];
+	if (path !== '/api/rooms' && !id) return undefined;
+	if (part === '/ws') return join(request, env, id, who);
+	if (!who) return refuse(say('Sign in first.'), 401);
+	const { method } = request;
 
-	if (socket) {
-		if (request.headers.get('Upgrade') !== 'websocket')
-			return refuse(say('Expected a WebSocket.'), 426);
-		const headers = new Headers(request.headers);
-		headers.set('x-person', who.id);
-		// A header holds plain letters only, and names come in every script.
-		headers.set('x-name', encodeURIComponent(who.name));
-		const room = env.ROOMS.get(env.ROOMS.idFromName(socket[1]));
-		const joined = await room.fetch(new Request(request, { headers }));
-		return joined.status === 404 ? noRoom() : joined;
+	if (id) {
+		if (part) {
+			if (method !== 'DELETE') return undefined;
+			await forget(await database(env), id, who.id);
+			return json({});
+		}
+		const room = roomAt(env, id);
+		let done: { error?: Words };
+		if (method === 'DELETE') done = await room.remove(who.id, !!who.admin);
+		else if (method === 'PATCH') {
+			const { name, owner } = await bodyOf(request);
+			if (typeof owner === 'string') done = await room.handOver(who.id, owner, MOST);
+			else done = await room.rename(who.id, name);
+		} else return undefined;
+		return done.error ? refuse(done.error, 403) : json({});
 	}
 
-	if (request.method !== 'POST') return undefined;
-	const text = await request.text();
-	if (text.length > LIMITS.row) return refuse(say('That file is too big.'), 413);
-	let body: { system?: string; file?: string };
-	try {
-		body = JSON.parse(text);
-	} catch {
-		return refuse(say('Unreadable request.'), 400);
+	if (method === 'GET') {
+		const all = !!who.admin && new URL(request.url).searchParams.has('all');
+		return json(await listRooms(await database(env), who.id, all));
 	}
-	const id = body.system ?? '';
-	const file =
-		body.file ??
-		(Object.hasOwn(SYSTEMS, id)
-			? JSON.stringify(SYSTEMS[id])
-			: await env.SHELF.get(env.SHELF.idFromName('shelf')).get(id));
-	if (!file) return refuse(say('There is no such system.'), 404);
-	const room = roomId();
-	const made = await env.ROOMS.get(env.ROOMS.idFromName(room)).create(file, who);
-	return made.error ? refuse(made.error, 400) : Response.json({ id: room });
+	if (method !== 'POST') return undefined;
+	if (who.guest) return refuse(say('Sign in to make a room that stays.'), 403);
+	const { system, file } = await bodyOf(request);
+	const name = typeof system === 'string' ? system : '';
+	const from =
+		file ??
+		(Object.hasOwn(SYSTEMS, name)
+			? JSON.stringify(SYSTEMS[name])
+			: await env.SHELF.get(env.SHELF.idFromName('shelf')).get(name));
+	if (typeof from !== 'string') return refuse(say('There is no such system.'), 404);
+	if (from.length > LIMITS.row) return refuse(say('That file is too big.'), 413);
+	const made = await make(env, from, who);
+	return 'error' in made ? refuse(made.error, 400) : json(made);
 };

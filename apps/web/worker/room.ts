@@ -1,11 +1,16 @@
 import { DurableObject } from 'cloudflare:workers';
-import { diff } from 'engine/sync';
+import { diff, type Op } from 'engine/sync';
+import { CAPS } from './caps';
+import { database } from './database';
 import type { Fixed } from './fields';
 import { LIMITS, TableError } from './limits';
 import { live, type LiveMessage, type LiveRule } from './live';
+import { bury, keepCopy, take } from './lobby';
+import { Pace } from './pace';
 import type { ClientMessage, LogEntry, Sent, ServerMessage, View } from './protocol';
 import { say, type Words } from './say';
 import { Table, type About, type NewEntry, type Result } from './table';
+import { handOver } from './topics/people';
 import type { Step, Thing } from './tree';
 
 const LOG_ON_JOIN = 200;
@@ -34,6 +39,10 @@ export class GameRoom extends DurableObject<Env> {
 	private sizes = new Map<string, number>();
 	/** What each person here was last sent, to send only what differs. */
 	private readonly views = new Map<string, View>();
+	private readonly pace = new Pace();
+	/** What the lobby hasn't been told yet, and whether it is being told now. */
+	private news: { played: number | null } | null = null;
+	private telling = false;
 
 	constructor(ctx: DurableObjectState, env: Env) {
 		super(ctx, env);
@@ -53,8 +62,12 @@ export class GameRoom extends DurableObject<Env> {
 		return new Table(JSON.parse(json) as About, things);
 	}
 
-	/** Called once by the Worker when the room is made; the maker owns it. */
-	async create(file: string, by: { id: string; name: string }): Promise<{ error?: Words }> {
+	/** Called once by the Worker when the room is made; the maker owns it. `ends` is its last moment. */
+	async create(
+		file: string,
+		by: { id: string; name: string },
+		ends?: number
+	): Promise<{ error?: Words }> {
 		if (this.table) return { error: say('This room exists already.') };
 		try {
 			const table = Table.create(JSON.parse(file), by);
@@ -72,13 +85,123 @@ export class GameRoom extends DurableObject<Env> {
 				);
 			});
 			this.table = table;
-			return {};
 		} catch (e) {
 			this.sizes.clear();
 			// Not thrown on: an error crossing between objects loses its class and its wording.
 			if (e instanceof TableError) return { error: e.said };
 			if (e instanceof SyntaxError) return { error: say("This file isn't JSON.") };
 			throw e;
+		}
+		if (ends) await this.ctx.storage.setAlarm(ends);
+		await this.report();
+		return {};
+	}
+
+	/** Only a room made to try the site has an alarm, for the moment it ends. */
+	private async isTrial(): Promise<boolean> {
+		return (await this.ctx.storage.getAlarm()) !== null;
+	}
+
+	async alarm(): Promise<void> {
+		// Emptied first: the day is over even when the lobby can't be told, and this runs again then.
+		await this.empty(say('This room was here for a day, and the day is over.'));
+		await bury(await database(this.env), this.ctx.id.name!);
+	}
+
+	/** Deletes the room for good. */
+	async remove(by: string, admin: boolean): Promise<{ error?: Words }> {
+		const { table } = this;
+		if (!table) return { error: say('There is no such room.') };
+		const owns = by === table.about.owner;
+		if (!owns && !admin) return { error: say('Only the room’s owner can do that.') };
+		await bury(await database(this.env), this.ctx.id.name!, by);
+		const who = table.nameOf(by);
+		await this.empty(
+			owns ? say('{who} deleted this room.', { who }) : say('This room was deleted.')
+		);
+		return {};
+	}
+
+	private async empty(why: Words): Promise<void> {
+		this.table = null;
+		this.views.clear();
+		this.sizes.clear();
+		for (const [ws] of this.sockets()) {
+			this.send(ws, { t: 'over', why });
+			this.shut(ws, 4404);
+		}
+		await this.ctx.storage.deleteAll();
+	}
+
+	/** Names the room for someone in the lobby, under the rules that hold inside it. */
+	async rename(by: string, name: unknown): Promise<{ error?: Words }> {
+		return this.asked((table) => {
+			const m = { t: 'rename', id: table.about.root, name } as ClientMessage;
+			return { result: table.handle(by, m), by };
+		});
+	}
+
+	/** Gives the room to someone in it, who may own `most` at once. Nobody can undo it alone. */
+	async handOver(by: string, to: string, most: number): Promise<{ error?: Words }> {
+		const about = this.table?.about;
+		const p = about?.people.find((x) => x.id === to);
+		if (by !== about?.owner) return { error: say('Only the room’s owner can do that.') };
+		if (!p || to === by) return { error: say('That names someone who is not here.') };
+		if (!(await take(await database(this.env), this.ctx.id.name!, to, most)))
+			return { error: say('{who} has {n} rooms already.', { who: p.name, n: most }) };
+		return this.asked((table) => ({ result: { log: handOver(table, table.viewer(by), to) } }));
+	}
+
+	/** Does what someone asked from outside the room, and tells everyone in it. */
+	private asked(act: (table: Table) => { result: Result; by?: string }): { error?: Words } {
+		const { table } = this;
+		if (!table) return { error: say('There is no such room.') };
+		this.look();
+		try {
+			const { result, by } = act(table);
+			this.keep(result, by ?? null, null);
+			this.tellAll(result.log);
+			return {};
+		} catch (e) {
+			table.rollback();
+			if (e instanceof TableError) return { error: e.said };
+			throw e;
+		}
+	}
+
+	/**
+	 * Tells the lobby what it shows of the room: when it is made, when someone comes or leaves, and
+	 * when its name or people change. One at a time, so an older word never lands on a newer one.
+	 */
+	private async report(played: number | null = null): Promise<void> {
+		this.news = { played: played ?? this.news?.played ?? null };
+		if (this.telling) return;
+		this.telling = true;
+		try {
+			const db = await database(this.env);
+			while (this.news && this.table) {
+				const { about, tree } = this.table;
+				const here = this.online();
+				const { played } = this.news;
+				this.news = null;
+				await keepCopy(db, {
+					id: this.ctx.id.name!,
+					name: tree.get(about.root).name,
+					owner: about.owner,
+					played,
+					people: about.people.map(({ id, name, gm }) => ({
+						id,
+						name,
+						gm: !!gm,
+						here: here.includes(id)
+					}))
+				});
+			}
+		} catch (e) {
+			// The next word holds all of it again, and the game goes on without a lobby.
+			console.error(e);
+		} finally {
+			this.telling = false;
 		}
 	}
 
@@ -89,6 +212,9 @@ export class GameRoom extends DurableObject<Env> {
 		const name = decodeURIComponent(request.headers.get('x-name') ?? person);
 		const { table } = this;
 		if (!table) return new Response('no such room', { status: 404 });
+		if (request.headers.get('x-guest') === 'yes' && !(await this.isTrial()))
+			return new Response('sign in', { status: 401 });
+		if (this.isFull(person)) return new Response('full', { status: 429 });
 		const [client, server] = Object.values(new WebSocketPair());
 		const newcomer = !this.online().includes(person);
 		this.ctx.acceptWebSocket(server);
@@ -102,8 +228,21 @@ export class GameRoom extends DurableObject<Env> {
 		const view = table.view(person);
 		this.views.set(person, view);
 		this.send(server, { t: 'full', view, log: this.recent(person), online: this.online() });
-		if (newcomer) this.tellOnline(server);
+		if (newcomer) {
+			this.tellOnline(server);
+			void this.report(Date.now());
+		}
 		return new Response(null, { status: 101, webSocket: client });
+	}
+
+	private isFull(person: string): boolean {
+		const open = this.sockets();
+		const { people } = this.table!.about;
+		return (
+			open.length >= CAPS.sockets ||
+			open.filter(([, p]) => p === person).length >= CAPS.socketsEach ||
+			(people.length >= CAPS.people && !people.some((p) => p.id === person))
+		);
 	}
 
 	private recent(person: string): LogEntry[] {
@@ -121,6 +260,7 @@ export class GameRoom extends DurableObject<Env> {
 	}
 
 	async webSocketMessage(ws: WebSocket, data: string | ArrayBuffer): Promise<void> {
+		if (!this.pace.allows(ws, data)) return this.leave(ws, 4429);
 		const person = ws.deserializeAttachment() as string | null;
 		const { table } = this;
 		if (!person || !table || typeof data !== 'string') return;
@@ -199,6 +339,10 @@ export class GameRoom extends DurableObject<Env> {
 			);
 		});
 		this.table!.settle();
+		const { root } = this.table!.about;
+		const listed = ({ p }: Op) =>
+			p[0] === 'about' ? p[1] === 'people' || p[1] === 'owner' : p[1] === root && p[2] === 'name';
+		if (step.done.some(listed)) void this.report();
 	}
 
 	private store(things: [string, Thing | undefined][], about?: Fixed<About>): void {
@@ -266,8 +410,11 @@ export class GameRoom extends DurableObject<Env> {
 		try {
 			if (bytes(JSON.stringify(file)) > LIMITS.row)
 				throw new TableError(say('This table is too big to save as a system.'));
+			if (await this.isTrial())
+				throw new TableError(say('Sign in to save a system. Until then, export its file.'));
 			const by = { id: person, name: this.table!.nameOf(person) };
-			await this.env.SHELF.get(this.env.SHELF.idFromName('shelf')).put(by, file);
+			const full = await this.env.SHELF.get(this.env.SHELF.idFromName('shelf')).put(by, file);
+			if (full) throw new TableError(full);
 			this.send(ws, { t: 'saved', name });
 		} catch (e) {
 			const known = e instanceof TableError;
@@ -285,17 +432,23 @@ export class GameRoom extends DurableObject<Env> {
 		this.leave(ws);
 	}
 
-	private leave(ws: WebSocket): void {
+	private leave(ws: WebSocket, code?: number): void {
 		const person = ws.deserializeAttachment() as string | null;
-		ws.serializeAttachment(null);
-		try {
-			ws.close();
-		} catch {
-			// Already closed by the other side.
-		}
+		this.shut(ws, code);
 		if (!person || this.online().includes(person)) return;
 		this.views.delete(person);
 		this.tellOnline();
+		void this.report(Date.now());
+	}
+
+	/** Nothing more is heard from it or sent to it. */
+	private shut(ws: WebSocket, code?: number): void {
+		ws.serializeAttachment(null);
+		try {
+			ws.close(code);
+		} catch {
+			// Already closed by the other side.
+		}
 	}
 
 	private sockets(): [WebSocket, string][] {

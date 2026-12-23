@@ -1,7 +1,9 @@
 import { DurableObject } from 'cloudflare:workers';
 
+import { CAPS } from './caps';
 import { coverOf } from './cover';
 import type { Listed } from './protocol';
+import { say, type Words } from './say';
 import type { SystemFile } from './system';
 
 /** The saved systems of the whole site: one object, so a save needs no database to set up. */
@@ -13,8 +15,15 @@ export class Shelf extends DurableObject<Env> {
 		);
 	}
 
-	/** Saving again under the same name replaces that person's earlier save. */
-	async put(by: { id: string; name: string }, file: SystemFile): Promise<void> {
+	/** Saving again under the same name replaces that person's earlier save. The refusal, if any. */
+	async put(by: { id: string; name: string }, file: SystemFile): Promise<Words | undefined> {
+		const others = this.ctx.storage.sql
+			.exec('SELECT 1 FROM systems WHERE by = ? AND name <> ?', by.id, file.room.name)
+			.toArray();
+		if (others.length >= CAPS.systems)
+			return say('You have saved {n} systems. Save this one under a name you have used.', {
+				n: CAPS.systems
+			});
 		this.ctx.storage.sql.exec(
 			`INSERT INTO systems (id, name, by, who, at, dice, cover, json) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
 			 ON CONFLICT (by, name) DO UPDATE SET who = excluded.who, at = excluded.at,
@@ -28,6 +37,7 @@ export class Shelf extends DurableObject<Env> {
 			coverOf(file),
 			JSON.stringify(file)
 		);
+		return undefined;
 	}
 
 	async list(): Promise<Listed[]> {
