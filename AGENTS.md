@@ -33,6 +33,11 @@ game's rules: people apply them.
   - `here.ts` is who has what open, kept with each socket. Pointers go from page to page over
     Cloudflare Realtime (`pointers.ts`), and only where everybody here may look.
   - `routes/` is the addresses under `/api/`; `identity.ts` says who is asking.
+  - `database.ts` makes the D1 tables: a change to one is a new step at the end of `STEPS`.
+    `lobby.ts` is the lobby's copy of the rooms, written when someone comes or goes, never for
+    what is played. `caps.ts` is what one stranger can cost the site.
+  - Where a thing stands on its holder's sheet is the thing's own `spot` (`spots.ts`), so that a
+    hidden one leaves no gap to notice.
 - **`apps/web/src`** is the page: `Tree` on the left, a playground of `Window`s in the middle,
   `Detail` and `Log` on the right. `game.svelte.ts` is what they share, `connection.svelte.ts`
   the socket, `desk.svelte.ts` one person's own windows, kept in their browser and never sent.
@@ -51,6 +56,8 @@ A feature is files of its own, so that two of them don't meet in one file:
 | how a kind of field looks               | `src/kinds/<kind>/Value.svelte`, and `Settings.svelte`           |
 | a setting any field can have            | `src/settings/<Part>.svelte`, with its `order`                   |
 | what a thing's window shows             | `src/bodies/<kind>.svelte`                                       |
+| how a sheet is arranged                 | `src/sheet/`                                                     |
+| a way to show a scene                   | `src/scene/`                                                     |
 | a part of the detail                    | `src/sections/<Part>.svelte`, with its `order`                   |
 | a part of the lobby                     | `src/home/<Part>.svelte`                                         |
 | an address under `/api/`                | `worker/routes/<topic>.ts`                                       |
@@ -66,10 +73,12 @@ A feature is files of its own, so that two of them don't meet in one file:
   seconds is in storage, not in a property. `sleep.test.ts` fails when a room can't sleep.
 - **What a person may not see never leaves the room.** A change goes out through `view.ts` and
   a log line through `Table.tell`, and its test looks at what the other players were sent.
-  Nor may its absence show: no counts, no numbers in order, no empty message.
-- **Rooms open only under `vite dev` until sign-in exists.** The page names its own test
-  account (`/r/<id>?as=bob` opens a tab as Bob), so a built Worker answers every `/api/` call
-  with a refusal.
+  Nor may its absence show: no counts, no numbers in order, no empty message. Whatever tells of a
+  field (log, live, dice) asks `shownTo` in `worker/formulas.ts`.
+- **The page never says who it is.** Its session cookie does. `/r/<id>?as=bob` opens a tab as the
+  test account Bob under `vite dev` only, by `import.meta.hot`, which no build has. Never allow
+  something in the Worker by `import.meta.env.DEV`, which a build can have.
+- **A room has one alarm.** Set it through `wake(at)` in `room.ts`, never `setAlarm`.
 - **Text is a phrase.** The page shows words through `t('…')`, and the room sends
   `say('adds {what} to {where}', {…})`, never finished English: the log is kept, and each page
   shows it in its reader's language.
