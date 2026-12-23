@@ -6,8 +6,9 @@
 export const SEND_RATE = 15;
 /** More than this a second from one person, over two seconds, and a browser stops listening. */
 export const LIMIT_RATE = 20;
-/** A message: a sequence number, then the point, NaN once the pointer leaves the sheet. */
-const SIZE = 12;
+/** A message: a sequence number and a point, then which sheet it is on; no point once it left. */
+const POINT = 12;
+const ON_MOST = 32;
 /** Bytes billed per message with every header down to IP; the real count is lower. */
 const BILLED = 200;
 /** ICE consent checks and SCTP heartbeats, a second. */
@@ -16,8 +17,11 @@ const UPKEEP = 200;
 export const ROOM_MAX = 8;
 /** How far ahead the room books, and how often it books again. */
 export const PERIOD = 5 * 60_000;
-/** The allowance is 1,000 GB a month; any 31 days stay under this, whatever day a bill starts. */
-export const CAP = 900e9;
+/**
+ * The allowance is 1,000 GB a month for all of an account's apps; any 31 days stay under this,
+ * whatever day a bill starts.
+ */
+export const CAP = 800e9;
 export const WINDOW_DAYS = 31;
 
 /** The most one connection can be sent in a period: upkeep, acks for what it sends, and each it hears. */
@@ -30,20 +34,29 @@ export const listenBytes = (LIMIT_RATE * BILLED * PERIOD) / 1000;
 export const windowStart = (now: number) =>
 	new Date(now - (WINDOW_DAYS - 1) * 86_400_000).toISOString().slice(0, 10);
 
-export function encode(seq: number, p: { x: number; y: number } | null): ArrayBuffer {
-	const v = new DataView(new ArrayBuffer(SIZE));
+/** Where a pointer is: `on` names the sheet, and x and y are the point there. */
+export type Point = { on: string; x: number; y: number };
+
+export function encode(seq: number, p: Point | null): ArrayBuffer {
+	const on = new TextEncoder().encode(p?.on ?? '');
+	const out = new Uint8Array(POINT + on.length);
+	const v = new DataView(out.buffer);
 	v.setUint32(0, seq);
 	v.setFloat32(4, p?.x ?? NaN);
 	v.setFloat32(8, p?.y ?? NaN);
-	return v.buffer;
+	out.set(on, POINT);
+	return out.buffer;
 }
 
-export function decode(data: unknown): { seq: number; at: { x: number; y: number } | null } | null {
-	if (!(data instanceof ArrayBuffer) || data.byteLength !== SIZE) return null;
+export function decode(data: unknown): { seq: number; at: Point | null } | null {
+	if (!(data instanceof ArrayBuffer)) return null;
+	if (data.byteLength < POINT || data.byteLength > POINT + ON_MOST) return null;
 	const v = new DataView(data);
 	const x = v.getFloat32(4);
 	const y = v.getFloat32(8);
-	return { seq: v.getUint32(0), at: Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null };
+	const on = new TextDecoder().decode(new Uint8Array(data, POINT));
+	const there = on && Number.isFinite(x) && Number.isFinite(y);
+	return { seq: v.getUint32(0), at: there ? { on, x, y } : null };
 }
 
 /** Counts one sender's messages: false once they pass LIMIT_RATE over a two-second window. */

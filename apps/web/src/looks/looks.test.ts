@@ -91,6 +91,13 @@ describe.each(LOOKS.map((l) => l.id))('%s', (id) => {
 	});
 });
 
+test("white can be read on every person's colour", () => {
+	const people = Object.keys(base).filter((name) => name.startsWith('--person-'));
+	expect(people).toHaveLength(8);
+	for (const name of people)
+		expect(contrast([255, 255, 255], colour(base, name, 'light')), name).toBeGreaterThan(4.5);
+});
+
 test('app.css and the picker name the same looks', () => {
 	const styled = new Set([...css.matchAll(/\[data-look='(\w+)'\]/g)].map((m) => m[1]));
 	expect(['system', ...styled]).toEqual(LOOKS.map((l) => l.id));

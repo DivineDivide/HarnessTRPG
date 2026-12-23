@@ -22,6 +22,15 @@
 	--red-soft: light-dark(#fbe5e1, #42201a);
 	/* The line under a heading. */
 	--rule: var(--ink);
+	/* The people at the table, white on each. */
+	--person-0: #2563c9;
+	--person-1: #b4460f;
+	--person-2: #1c7a47;
+	--person-3: #8a3dbd;
+	--person-4: #0f7285;
+	--person-5: #bb2a72;
+	--person-6: #75660c;
+	--person-7: #5b6675;
 	/* The site's own books. */
 	--binding: #141414;
 	--on-binding: #fff;

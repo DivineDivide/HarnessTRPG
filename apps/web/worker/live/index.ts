@@ -5,11 +5,12 @@
 import type { Table } from '../table';
 import type { Viewer } from '../tree';
 import { drag } from './drag';
+import { typing } from './typing';
 
 /** Who hears of it, or undefined for a message that makes no sense: anyone can send one by hand. */
 export type LiveRule<M> = (table: Table, v: Viewer, m: M) => ((r: Viewer) => boolean) | undefined;
 
-export const live = { ...drag };
+export const live = { ...drag, ...typing };
 
 type Rules = typeof live;
 export type LiveMessage = {

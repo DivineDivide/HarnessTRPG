@@ -1,6 +1,8 @@
 // What the page and a room say to each other over the room's socket, as JSON.
+import type { RtcDown } from 'engine/cursor';
 import type { Op } from 'engine/sync';
 import type { Field, Fixed, Tab } from './fields';
+import type { Here } from './here';
 import type { LiveMessage } from './live';
 import type { Words } from './say';
 import type { Person } from './table';
@@ -74,6 +76,13 @@ export interface View {
 	things: ViewThing[];
 }
 
+/** A person's view of the table, and of the others at it. */
+export interface RoomView extends View {
+	here: Here[];
+	/** The windows of theirs in which the others may see their pointer. */
+	point: string[];
+}
+
 /** One log line, worded for the person it is sent to. */
 export interface LogEntry {
 	at: number;
@@ -97,7 +106,7 @@ export type Sent = (ClientMessage | { t: 'undo' } | { t: 'redo' }) & {
 
 export type ServerMessage =
 	/** On joining, and on coming back. */
-	| { t: 'full'; view: View; log: LogEntry[]; online: string[] }
+	| { t: 'full'; view: RoomView; log: LogEntry[]; online: string[] }
 	/** What changed in this person's view since the last message. */
 	| { t: 'change'; ops: Op[]; log: LogEntry[] }
 	/** To its sender, once a message is dealt with and what it changed is sent. */
@@ -105,6 +114,8 @@ export type ServerMessage =
 	| { t: 'online'; online: string[] }
 	/** What someone is doing right now, which nobody keeps. */
 	| { t: 'live'; by: string; m: LiveMessage }
+	/** About this page's connection for pointers. */
+	| { t: 'rtc'; m: RtcDown }
 	| { t: 'made'; id: string }
 	| { t: 'show'; id: string }
 	| { t: 'saved'; name: string }
