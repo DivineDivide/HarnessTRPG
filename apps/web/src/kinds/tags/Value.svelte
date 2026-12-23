@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { tagsIn } from 'engine/doc';
 	import { plainName } from 'engine/markdown';
+	import { tick } from 'svelte';
 	import { valueOf } from '../../../worker/fields';
 	import Icon from '../../Icon.svelte';
 	import { t } from '../../text';
@@ -53,8 +54,11 @@
 			onblur={typed.commit}
 			onkeydown={(e) => {
 				if (e.key !== 'Enter' || e.isComposing) return;
+				const box = e.currentTarget;
 				typed.commit();
 				typed.begin();
+				// The others saw it being typed, and it is a tag now.
+				void tick().then(() => game.together.type(box));
 			}}
 		/>
 	{/if}
