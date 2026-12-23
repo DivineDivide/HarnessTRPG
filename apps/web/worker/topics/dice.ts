@@ -1,5 +1,6 @@
 import { dotCommand, fill, roll } from '../dice';
 import { fieldOf, valueOf } from '../fields';
+import { shownTo } from '../formulas';
 import { KIND } from '../kinds';
 import { cleanText, TableError } from '../limits';
 import { DICE_RULES, type DiceRules } from '../protocol';
@@ -13,13 +14,14 @@ import type { Thing, Viewer } from '../tree';
  */
 function fieldNear(table: Table, v: Viewer, from: Thing | undefined, name: string) {
 	const { tree } = table;
-	const near = from ? [from, ...tree.holders(from)].filter((t) => tree.opens(v, t)) : [];
-	const own = tree
-		.all()
-		.filter((t) => t.kind === 'character' && t.owner === v.id && fieldOf(t, name));
-	const t = near.find((t) => fieldOf(t, name)) ?? (own.length === 1 ? own[0] : undefined);
-	const f = t && fieldOf(t, name);
-	return f && KIND[f.kind].fill(f);
+	const has = (thing: Thing) => {
+		const f = fieldOf(thing, name);
+		return f && shownTo(table, thing, f)(v) ? [{ thing, f }] : [];
+	};
+	const near = from ? [from, ...tree.holders(from)].flatMap(has) : [];
+	const own = tree.all().filter((t) => t.kind === 'character' && t.owner === v.id);
+	const found = near[0] ?? (own.flatMap(has).length === 1 ? own.flatMap(has)[0] : undefined);
+	return found && KIND[found.f.kind].fill(found.f, { table, v, thing: found.thing });
 }
 
 /** Rolls dice text; `title` names what was pressed, for those who may know. */
@@ -50,7 +52,8 @@ export const dice = {
 		if (!tree.uses(v, t))
 			throw new TableError(say("{thing} isn't yours to use.", { thing: t.name }));
 		const f = fieldOf(t, 'Dice');
-		const text = f?.kind === 'text' ? String(valueOf(f)) : '';
+		const off = f?.showIf && table.answers.on(t, f) !== true;
+		const text = f?.kind === 'text' && !off ? String(valueOf(f)) : '';
 		if (!text.trim()) throw new TableError(say('{thing} has no dice.', { thing: t.name }));
 		const by = tree.holders(t).find((h) => h.kind === 'character');
 		return rolled(table, v, text, t, (r) => {

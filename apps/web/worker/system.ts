@@ -15,7 +15,7 @@ import { isPicture } from './kinds/typed';
 import { cleanLabel, cleanName, cleanText, LIMITS, TableError } from './limits';
 import { DICE_RULES, type DiceRules } from './protocol';
 import { say } from './say';
-import { asDoc } from './sheet';
+import { asDoc, signed } from './sheet';
 import { GM, KINDS, newId, refer, Tree, type Kind, type Thing, type ThingData } from './tree';
 
 /** A field written out. Its id is needed only where a formula or a rule names it. */
@@ -46,6 +46,9 @@ export interface SystemFile {
 	room: SystemThing;
 }
 
+/** A formula in a file reads all the GM may if it starts with {GM}, or else what its owner may. */
+const unnamed = (stored: string) => (signed(stored).by === GM ? stored : signed(stored).text);
+
 /** Named people stay behind: what only they could see goes back to the GM. */
 export function writeSystem(tree: Tree, dice: DiceRules): SystemFile {
 	const write = (t: Thing): SystemThing => {
@@ -60,7 +63,12 @@ export function writeSystem(tree: Tree, dice: DiceRules): SystemFile {
 			...(t.open && { open: t.open === 'all' ? 'all' : 'owner' }),
 			...(t.tabs && { tabs: t.tabs as Tab[] }),
 			...(t.fields.length && {
-				fields: t.fields.map((f) => ({ ...(f as FieldData), value: valueOf(f) as never }))
+				fields: t.fields.map((f) => ({
+					...(f as FieldData),
+					...(f.formula && { formula: unnamed(f.formula) }),
+					...(f.showIf && { showIf: unnamed(f.showIf) }),
+					value: valueOf(f) as never
+				}))
 			}),
 			...(holds.length && { holds })
 		};

@@ -1,6 +1,8 @@
 // What one person is sent of a room. Whatever they may not see is left out here, so it never
 // leaves the room.
+import { isErr, show } from 'engine/formula';
 import { fieldOf, SETTINGS, valueOf, type Field } from './fields';
+import { HIDDEN, WHY } from './formulas';
 import type { View, ViewField, ViewThing } from './protocol';
 import type { Table } from './table';
 import type { Thing, Viewer } from './tree';
@@ -32,13 +34,15 @@ export function viewOf(table: Table, v: Viewer): View {
 	};
 }
 
-function thingView({ tree }: Table, v: Viewer, t: Thing): ViewThing {
+function thingView(table: Table, v: Viewer, t: Thing): ViewThing {
+	const { tree } = table;
 	const holder = t.parent ? tree.get(t.parent) : undefined;
 	const inView = holder && tree.opens(v, holder);
 	const inside = tree.opens(v, t);
 	const edit = tree.edits(v, t);
 	const image = fieldOf(t, 'Picture');
-	const picture = image?.kind === 'image' ? String(valueOf(image)) : '';
+	const drawn = image?.kind === 'image' && (!image.showIf || table.answers.on(t, image) === true);
+	const picture = drawn ? String(valueOf(image)) : '';
 	return {
 		id: t.id,
 		kind: t.kind,
@@ -48,7 +52,7 @@ function thingView({ tree }: Table, v: Viewer, t: Thing): ViewThing {
 		owner: tree.ownerOf(t),
 		picture: PICTURE.test(picture) ? picture : undefined,
 		inside,
-		fields: inside ? t.fields.map((f) => fieldView(f, edit)) : [],
+		fields: inside ? t.fields.flatMap((f) => fieldView(table, v, t, f, edit)) : [],
 		...(inside && t.tabs && { tabs: t.tabs }),
 		edit,
 		take: tree.takes(v, t),
@@ -57,10 +61,42 @@ function thingView({ tree }: Table, v: Viewer, t: Thing): ViewThing {
 	};
 }
 
-function fieldView(f: Field, edit: boolean): ViewField {
-	const more = f.kind === 'choice' && f.choices ? { options: f.choices } : undefined;
-	if (!more && (edit || !SECRET.some((key) => key in f))) return f;
-	const shown: Record<string, unknown> = { ...f, ...more };
-	if (!edit) for (const key of SECRET) delete shown[key];
-	return shown as unknown as ViewField;
+/** A field of another thing, as `id!field`, wherever a setting names one. */
+const ELSEWHERE = /@?\{?\b([0-9a-z]{10})!([\w-]+)\}?/g;
+
+/** Without how it works. */
+const bare = <T extends object>(o: T): T =>
+	Object.fromEntries(
+		Object.entries(o).filter(([k]) => !(SECRET as readonly string[]).includes(k))
+	) as T;
+
+/** The field as this person is sent it; none when it is hidden from them. */
+function fieldView(table: Table, v: Viewer, t: Thing, f: Field, edit: boolean): ViewField[] {
+	const { kind, choices, formula, showIf, columns } = f;
+	const settings = columns || SECRET.some((key) => key in f);
+	const options = kind === 'choice' && choices ? { options: choices } : undefined;
+	if (!settings) return [options ? { ...f, ...options } : f];
+
+	const on = !showIf || table.answers.on(t, f);
+	if (on !== true && !edit) return [];
+	const shown: Record<string, unknown> = { ...bare(f), ...options };
+	if (columns) shown.columns = columns.map(bare);
+	if (kind === 'formula' || (kind === 'choice' && formula && edit)) {
+		const answer = table.answers.of(t, f);
+		if (kind === 'formula') shown.value = show(answer);
+		else shown.options = table.answers.options(t, f);
+		if (isErr(answer)) shown.why = WHY[answer.err];
+	}
+	if (edit) {
+		const { from, rules } = f;
+		const known = JSON.stringify({ from, rules, columns }).replace(ELSEWHERE, (all, id, field) =>
+			v.gm || table.answers.reads(v, t, id, field) ? all : HIDDEN
+		);
+		Object.assign(shown, JSON.parse(known));
+		if (formula) shown.formula = table.answers.text(v, t, formula);
+		if (showIf) shown.showIf = table.answers.text(v, t, showIf);
+		if (on !== true) shown.off = true;
+		if (isErr(on)) shown.offWhy = WHY[on.err];
+	}
+	return [shown as unknown as ViewField];
 }

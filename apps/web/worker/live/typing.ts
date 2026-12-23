@@ -1,3 +1,4 @@
+import { shownTo } from '../formulas';
 import type { LiveRule } from '.';
 
 /** As much as is passed on of a long text; the whole of it comes when it is saved. */
@@ -12,6 +13,6 @@ export const typing = {
 		if (!t || !f || !tree.edits(v, t) || typeof text !== 'string') return undefined;
 		// How a formula works is not for every reader: it may name what they can't see.
 		if (text.length > TYPED_MOST || f.kind === 'formula') return undefined;
-		return (r) => tree.opens(r, t);
+		return shownTo(table, t, f);
 	}) satisfies LiveRule<{ id: string; field: string; text: string }>
 };

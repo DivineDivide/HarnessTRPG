@@ -25,7 +25,7 @@ export interface KindRules {
 	/** What typing this text makes of the field; refused with a reason when it can't be. */
 	typed(f: Field, text: string, at: Typing): Partial<FieldData>;
 	/** What {its name} puts into dice text. */
-	fill(f: Field): string;
+	fill(f: Field, at: Typing): string;
 	/** What the log shows as "was → now". Without it the log says only that it changed. */
 	brief?(f: Field): string | number;
 }

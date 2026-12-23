@@ -34,8 +34,10 @@ export type ViewField = Field & {
 	options?: readonly string[];
 	/** Hidden by its condition. Only those who may change the thing are sent it at all. */
 	off?: true;
-	/** Why its formula has no answer. */
+	/** Why its formula has no answer: a phrase. */
 	why?: string;
+	/** Why its condition can't be told, for those who may change it: then it is off. */
+	offWhy?: string;
 };
 
 /** One thing as one person may see it. */
