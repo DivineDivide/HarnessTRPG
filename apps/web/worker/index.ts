@@ -3,6 +3,7 @@ import { whoAsks } from './identity';
 import { refuse, routes } from './routes';
 import { say } from './say';
 
+export { Meter } from './meter';
 export { GameRoom } from './room';
 export { Shelf } from './shelf';
 

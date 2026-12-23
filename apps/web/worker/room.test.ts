@@ -61,6 +61,33 @@ describe('a room', () => {
 		expect((await watch(name)).rows - before.rows).toBe(2);
 	});
 
+	it('tells who has what open and types where, and never of what is hidden', async () => {
+		const name = await room();
+		const [gina, bob] = [await Page.open(name, 'gina'), await Page.open(name, 'bob')];
+		await gina.until(() => gina.online.length === 2);
+		const [bobs, page] = [gina.thing('Bob'), gina.thing('Torn page')];
+		const heard = bob.got.length;
+		const before = await watch(name);
+		gina.sit({ open: [page.id], field: { id: page.id, field: page.fields[0].id } });
+		gina.live({ live: 'typing', id: page.id, field: page.fields[0].id, text: 'The wheel' });
+		// What Bob types on a thing that isn't his goes nowhere.
+		bob.live({ live: 'typing', id: bobs.id, field: bobs.fields[0].id, text: '99' });
+		const hp = { id: bobs.id, field: bobs.fields[0].id };
+		gina.sit({ open: [bobs.id, page.id], field: hp });
+		gina.live({ live: 'typing', ...hp, text: '-4' });
+		await bob.until(() => bob.got.at(-1)?.t === 'live');
+		expect(bob.got.slice(heard).map((m) => m.t)).toEqual(['change', 'live']);
+		expect(bob.view.here).toEqual([{ person: 'gina', open: [bobs.id], field: hp }]);
+		expect(JSON.stringify(bob.got)).not.toContain(page.id);
+		expect(gina.got.some((m) => m.t === 'live')).toBe(false);
+		expect((await watch(name)).rows).toBe(before.rows);
+		await sleep(name);
+		const back = await Page.open(name, 'bob');
+		expect(back.view.here).toEqual(bob.view.here);
+		gina.close();
+		await bob.until(() => !bob.view.here.length);
+	});
+
 	it('writes two rows for a change, however big the room', async () => {
 		const name = await room();
 		const gina = await Page.open(name, 'gina');

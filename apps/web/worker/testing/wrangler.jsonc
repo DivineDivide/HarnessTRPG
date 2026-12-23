@@ -6,9 +6,10 @@
 	"durable_objects": {
 		"bindings": [
 			{ "name": "ROOMS", "class_name": "WatchedRoom" },
-			{ "name": "SHELF", "class_name": "Shelf" }
+			{ "name": "SHELF", "class_name": "Shelf" },
+			{ "name": "METER", "class_name": "Meter" }
 		]
 	},
-	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["WatchedRoom", "Shelf"] }],
+	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["WatchedRoom", "Shelf", "Meter"] }],
 	"d1_databases": [{ "binding": "ACCOUNTS" }]
 }

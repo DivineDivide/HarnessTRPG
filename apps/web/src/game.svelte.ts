@@ -4,7 +4,9 @@ import { say, type Words } from '../worker/say';
 import { GM, mapSize, type Kind } from '../worker/tree';
 import { Connection } from './connection.svelte';
 import { CELL, Desk, MIN } from './desk.svelte';
+import { Pointers } from './pointers.svelte';
 import { t, told } from './text';
+import { Together } from './together.svelte';
 
 interface Landing {
 	/** A thing's id, or the playground. */
@@ -35,6 +37,8 @@ function sizeOf(t: ViewThing): [number, number] {
 export class Game {
 	readonly conn: Connection;
 	readonly desk: Desk;
+	readonly together: Together;
+	readonly pointers: Pointers;
 	things = $derived.by(() => new Map(this.conn.view?.things.map((x) => [x.id, x])));
 	private readonly inside = $derived.by(() => {
 		const out = new Map<string, ViewThing[]>();
@@ -59,6 +63,8 @@ export class Game {
 	) {
 		this.conn = new Connection(id);
 		this.desk = new Desk(`harness-desk-${id}-${person}`);
+		this.together = new Together(this.conn);
+		this.pointers = new Pointers(this.conn, (words) => this.tell(words));
 		this.conn.onNotice = (words) => this.tell(words);
 		this.conn.onMessage = (m) => {
 			if (m.t === 'made') {
@@ -67,9 +73,20 @@ export class Game {
 			} else if (m.t === 'show') this.open(m.id);
 			else if (m.t === 'saved')
 				this.tell(say('Saved {name}. Start a room from it in the lobby.', { name: m.name }));
-			else if (m.t === 'live') this.ears.forEach((ear) => ear(m.by, m.m));
+			else if (m.t === 'live') {
+				this.together.hears(m.by, m.m);
+				this.ears.forEach((ear) => ear(m.by, m.m));
+			} else if (m.t === 'rtc') void this.pointers.take(m.m);
+			else if (m.t === 'over') this.close();
 			else if (m.t === 'file') download(`${m.name}.json`, m.json);
 		};
+	}
+
+	/** Leaves the room. */
+	close(): void {
+		this.together.stop();
+		this.pointers.stop();
+		this.conn.close();
 	}
 
 	get me() {

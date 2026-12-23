@@ -1,6 +1,8 @@
+import type { RtcUp } from 'engine/cursor';
 import { apply } from 'engine/sync';
+import type { Seat } from '../worker/here';
 import type { LiveMessage } from '../worker/live';
-import type { ClientMessage, LogEntry, Sent, ServerMessage, View } from '../worker/protocol';
+import type { ClientMessage, LogEntry, RoomView, Sent, ServerMessage } from '../worker/protocol';
 import { say, type Words } from '../worker/say';
 import { asked } from './accounts';
 
@@ -17,7 +19,7 @@ type Message = ClientMessage | { t: 'undo' } | { t: 'redo' };
 
 /** The room's socket. It comes back by itself, and sends again what the room never answered. */
 export class Connection {
-	view = $state<View | null>(null);
+	view = $state<RoomView | null>(null);
 	log = $state.raw<Line[]>([]);
 	online = $state.raw<string[]>([]);
 	status = $state<Status>('joining');
@@ -144,6 +146,20 @@ export class Connection {
 
 	/** Tells the others what is happening this moment, if there is a room to tell. */
 	live(m: LiveMessage): void {
+		this.now(m);
+	}
+
+	/** Tells the room what this page shows. */
+	sit(seat: Seat): void {
+		this.now({ seat });
+	}
+
+	/** Asks the room about this page's connection for pointers. */
+	rtc(rtc: RtcUp): void {
+		this.now({ rtc });
+	}
+
+	private now(m: object): void {
 		if (this.status === 'open') this.ws!.send(JSON.stringify(m));
 	}
 

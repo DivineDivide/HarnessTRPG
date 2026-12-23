@@ -57,7 +57,14 @@
 	{#each view.people as p (p.id)}
 		{@const here = game.conn.online.includes(p.id)}
 		<li>
-			<span class="face" class:away={!here}>{[...p.name][0]}</span>
+			<span
+				class="face"
+				class:away={!here}
+				style:background={here ? game.together.tint(p.id) : null}
+				style:color={here ? '#fff' : null}
+			>
+				{[...p.name][0]}
+			</span>
 			<label class:muted={!here} for="{uid}-{p.id}">{named(p, here)}</label>
 			{#if owns && p.id !== view.owner}
 				<span class="role">

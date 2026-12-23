@@ -1,5 +1,6 @@
 import { GameRoom } from '../room';
 
+export { Meter } from '../meter';
 export { Shelf } from '../shelf';
 
 const watched = new Map<string, { woke: number; rows: number }>();
@@ -21,6 +22,11 @@ export class WatchedRoom extends GameRoom {
 		}) as typeof sql.exec;
 		super(ctx, env);
 	}
+
+	/** Sets the room's alarm, as whatever else in it needs one would. */
+	async ring(at: number): Promise<void> {
+		await this.ctx.storage.setAlarm(at);
+	}
 }
 
 export default {
@@ -34,6 +40,10 @@ export default {
 			const ends = Number(asked.get('ends')) || undefined;
 			const by = { id: 'gina', name: 'Gina' };
 			return Response.json(await stub.create(await request.text(), by, ends));
+		}
+		if (what === 'ring') {
+			await (stub as unknown as WatchedRoom).ring(Date.now() + 200);
+			return new Response();
 		}
 		const as = asked.get('as')!;
 		const headers = new Headers(request.headers);

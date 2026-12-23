@@ -40,6 +40,16 @@
 				<span class="fold"></span>
 			{/if}
 			<ThingButton {game} {thing} look="row" />
+			{#each game.together.at(thing.id) as { person } (person)}
+				{@const name = t('{name} has it open', { name: game.nameOf(person) })}
+				<span
+					class="dot"
+					role="img"
+					aria-label={name}
+					data-tip={name}
+					style:background={game.together.tint(person)}
+				></span>
+			{/each}
 		</div>
 	{/each}
 </div>
@@ -66,6 +76,13 @@
 			transparent 11px 14px
 		);
 		content: '';
+	}
+	.dot {
+		flex: none;
+		width: 9px;
+		height: 9px;
+		margin-right: 4px;
+		border-radius: var(--face-corner);
 	}
 	.open {
 		font-weight: 700;
