@@ -1,5 +1,6 @@
 // A system is a saved table: one JSON file of nested things, with no people in it.
 import { ImportError, validate } from 'engine/io';
+import { onSheet, type Box } from 'engine/layout';
 import {
 	blankOf,
 	FIELD_KINDS,
@@ -9,6 +10,7 @@ import {
 	valueOf,
 	type Field,
 	type FieldData,
+	type Fixed,
 	type Tab
 } from './fields';
 import { isPicture } from './kinds/typed';
@@ -16,6 +18,7 @@ import { cleanLabel, cleanName, cleanText, LIMITS, TableError } from './limits';
 import { DICE_RULES, type DiceRules } from './protocol';
 import { say } from './say';
 import { asDoc } from './sheet';
+import type { Spot } from './spots';
 import { GM, KINDS, newId, refer, Tree, type Kind, type Thing, type ThingData } from './tree';
 
 /** A field written out. Its id is needed only where a formula or a rule names it. */
@@ -34,6 +37,8 @@ export interface SystemThing {
 	seen?: 'gm';
 	open?: 'all' | 'owner';
 	tabs?: Tab[];
+	/** Its place on its holder's sheet. */
+	spot?: Spot;
 	/** Either each field in full, or by name: a number, a text, or [12, 15] for 12 of 15. */
 	fields?: SystemField[] | Record<string, string | number | [number, number]>;
 	holds?: SystemThing[];
@@ -44,32 +49,114 @@ export interface SystemFile {
 	format: 1 | 2;
 	dice: DiceRules;
 	room: SystemThing;
+	/** Characters to start new ones from, without their values. */
+	templates?: SystemThing[];
+}
+
+/** A character's shape that new ones start from. */
+export interface Template {
+	id: string;
+	thing: SystemThing;
+}
+
+function writeOne(t: Thing): SystemThing & { fields?: SystemField[] } {
+	return {
+		id: t.id,
+		kind: t.kind,
+		name: t.name,
+		...(t.x !== undefined && t.y !== undefined && { at: [t.x, t.y] }),
+		...(t.owner === GM && { owner: GM }),
+		...(t.seen && { seen: 'gm' }),
+		...(t.open && { open: t.open === 'all' ? 'all' : 'owner' }),
+		...(t.tabs && { tabs: t.tabs as Tab[] }),
+		...(t.spot && { spot: t.spot as Spot }),
+		...(t.fields.length && {
+			fields: t.fields.map((f) => ({ ...(f as FieldData), value: valueOf(f) as never }))
+		})
+	};
+}
+
+function writeAll(tree: Tree, t: Thing): SystemThing {
+	const holds = tree.children(t.id).map((x) => writeAll(tree, x));
+	return { ...writeOne(t), ...(holds.length && { holds }) };
 }
 
 /** Named people stay behind: what only they could see goes back to the GM. */
-export function writeSystem(tree: Tree, dice: DiceRules): SystemFile {
-	const write = (t: Thing): SystemThing => {
-		const holds = tree.children(t.id).map(write);
-		return {
-			id: t.id,
-			kind: t.kind,
-			name: t.name,
-			...(t.x !== undefined && t.y !== undefined && { at: [t.x, t.y] }),
-			...(t.owner === GM && { owner: GM }),
-			...(t.seen && { seen: 'gm' }),
-			...(t.open && { open: t.open === 'all' ? 'all' : 'owner' }),
-			...(t.tabs && { tabs: t.tabs as Tab[] }),
-			...(t.fields.length && {
-				fields: t.fields.map((f) => ({ ...(f as FieldData), value: valueOf(f) as never }))
-			}),
-			...(holds.length && { holds })
-		};
+export function writeSystem(
+	tree: Tree,
+	dice: DiceRules,
+	templates: Fixed<Template[]> = []
+): SystemFile {
+	return {
+		format: 2,
+		dice,
+		room: writeAll(tree, tree.get(tree.rootId)),
+		...(templates.length && { templates: templates.map((t) => t.thing as SystemThing) })
 	};
-	return { format: 2, dice, room: write(tree.get(tree.rootId)) };
 }
 
-const ID = /^[\w-]{1,64}$/;
+/**
+ * A character without its values. Its Moves come along whole, since their dice are how it
+ * plays, and of the rest only what stands on its sheet, empty.
+ */
+export function shapeOf(tree: Tree, t: Thing): SystemThing {
+	const empty = (x: Thing) => {
+		const { fields, ...rest } = writeOne(x);
+		const blank = fields?.map(({ value, ...f }) =>
+			// How many boxes a track has is its shape.
+			f.kind === 'track' ? { ...f, value: (value as boolean[]).map(() => false) } : f
+		);
+		return { ...rest, ...(blank && { fields: blank }) };
+	};
+	const { id, kind, name, tabs, fields } = empty(t);
+	const holds = tree
+		.children(t.id)
+		.filter((x) => x.kind === 'move' || x.spot)
+		.map((x) => (x.kind === 'move' ? writeAll(tree, x) : empty(x)));
+	return {
+		id,
+		kind,
+		name,
+		...(tabs && { tabs }),
+		...(fields && { fields }),
+		...(holds.length && { holds })
+	};
+}
+
+export const ID = /^[\w-]{1,64}$/;
 type Refuse = (where: string, why: string) => never;
+
+/** What is said of a place on a sheet, by a held thing or by a field among its settings. */
+function spotIn(o: Record<string, unknown>, where: string, refuse: Refuse): Partial<Spot> {
+	const { tab, box, bind } = o;
+	const words = [tab, bind].every((s) => s === undefined || (typeof s === 'string' && ID.test(s)));
+	const b = box as Box | undefined;
+	const numbers = !b || [b.x, b.y, b.w, b.h, b.z ?? 0].every(Number.isFinite);
+	if (!words || !numbers) refuse(where, 'has a place that is none');
+	return {
+		...(tab !== undefined && { tab: tab as string }),
+		...(b && { box: onSheet(b) }),
+		...(bind !== undefined && { bind: bind as string })
+	};
+}
+
+export const MOST_TABS = 20;
+
+export function cleanTab(name: unknown): string {
+	if (typeof name !== 'string' || !name.trim()) throw new TableError(say('A tab needs a name.'));
+	return name.trim().slice(0, LIMITS.label);
+}
+
+function tabsIn(tabs: unknown, where: string, refuse: Refuse): Tab[] {
+	const ok =
+		Array.isArray(tabs) &&
+		tabs.length <= MOST_TABS &&
+		tabs.every((t) => typeof t?.id === 'string' && ID.test(t.id)) &&
+		new Set(tabs.map((t) => t.id)).size === tabs.length;
+	return ok
+		? tabs.map((t) => ({ id: t.id, name: cleanTab(t.name) }))
+		: refuse(where, 'has bad tabs');
+}
 
 /** A field given by its name alone. */
 function plainField(label: string, given: unknown, where: string, refuse: Refuse): FieldData {
@@ -82,7 +169,7 @@ function plainField(label: string, given: unknown, where: string, refuse: Refuse
 	return { ...f, kind: isPicture(f.label) ? 'image' : 'text', value: cleanText(n) };
 }
 
-function fullField(o: Record<string, unknown>, where: string, refuse: Refuse): FieldData {
+export function fullField(o: Record<string, unknown>, where: string, refuse: Refuse): FieldData {
 	const label = cleanLabel(o.label);
 	const kind = o.kind as FieldData['kind'];
 	if (!FIELD_KINDS.includes(kind)) refuse(`${where} ${label}`, `has no such kind: ${o.kind}`);
@@ -91,40 +178,44 @@ function fullField(o: Record<string, unknown>, where: string, refuse: Refuse): F
 	const value = o.value ?? blankOf(kind);
 	if (!holdsFit(kind, value)) refuse(`${where} ${label}`, `holds no ${kind}`);
 	if (typeof value === 'string') cleanText(value);
-	const kept = [...SETTINGS, 'tab', 'box'].filter((k) => o[k] !== undefined).map((k) => [k, o[k]]);
+	const kept = SETTINGS.filter((k) => o[k] !== undefined).map((k) => [k, o[k]]);
 	return {
 		id: (o.id as string) ?? newId(),
 		label,
 		kind,
 		...Object.fromEntries(kept),
+		...spotIn(o, `${where} ${label}`, refuse),
 		value: value as FieldData['value']
 	};
 }
 
-/** Reads a file that anyone may have written: what doesn't fit is refused with its place. */
-export function readSystem(file: unknown): { tree: Tree; dice: DiceRules } {
-	const refuse: Refuse = (where, why) => {
-		throw new TableError(say("This file can't be opened: {where} {why}.", { where, why }));
-	};
-	const object = (v: unknown, where: string) =>
-		v !== null && typeof v === 'object' && !Array.isArray(v)
-			? (v as Record<string, unknown>)
-			: refuse(where, "isn't a thing");
-	const list = (v: unknown, where: string): unknown[] =>
-		v === undefined ? [] : Array.isArray(v) ? v : refuse(where, "isn't a list");
+const refuse: Refuse = (where, why) => {
+	throw new TableError(say("This file can't be opened: {where} {why}.", { where, why }));
+};
+const object = (v: unknown, where: string) =>
+	v !== null && typeof v === 'object' && !Array.isArray(v)
+		? (v as Record<string, unknown>)
+		: refuse(where, "isn't a thing");
+const list = (v: unknown, where: string): unknown[] =>
+	v === undefined ? [] : Array.isArray(v) ? v : refuse(where, "isn't a list");
 
-	const top = object(file, 'the file');
-	if (top.format !== 1 && top.format !== 2) refuse('the file', "isn't a HarnessTRPG table");
-	const dice = top.dice as DiceRules;
-	if (!Object.hasOwn(DICE_RULES, String(dice))) refuse('dice', `names no rules: ${String(dice)}`);
-
+/**
+ * Reads one thing, which must be a `top`, and all it holds, each with an id of its own. What
+ * in them names a thing by the id it had follows, as `known` and the ids here say.
+ */
+function readThings(
+	given: unknown,
+	where: string,
+	top: Kind,
+	known: ReadonlyMap<string, string> = new Map()
+): { things: ThingData[]; ids: Map<string, string> } {
 	const things: ThingData[] = [];
 	const ids = new Map<string, string>();
 	const read = (v: unknown, where: string, parent?: string): string => {
 		if (things.length >= LIMITS.things) refuse(where, `is past ${LIMITS.things} things`);
 		const o = object(v, where);
 		const kind = o.kind as Kind;
-		if (!KINDS.includes(kind) || (kind === 'room') !== !parent)
+		if (!KINDS.includes(kind) || (parent ? kind === 'room' : kind !== top))
 			refuse(where, `has the wrong kind: ${String(o.kind)}`);
 		const name = cleanName(o.name);
 		const t: ThingData = { id: newId(), kind, name, n: things.length, fields: [] };
@@ -141,7 +232,11 @@ export function readSystem(file: unknown): { tree: Tree; dice: DiceRules } {
 		if (o.owner === GM) t.owner = GM;
 		if (o.seen === 'gm') t.seen = [];
 		if (o.open !== undefined) t.open = o.open === 'all' ? 'all' : [];
-		if (o.tabs !== undefined) t.tabs = o.tabs as Tab[];
+		if (o.tabs !== undefined) t.tabs = tabsIn(o.tabs, `${where} ${name}`, refuse);
+		if (o.spot !== undefined) {
+			const { tab, box, bind } = spotIn(object(o.spot, where), `${where} ${name}`, refuse);
+			if (tab && box) t.spot = { tab, box, ...(bind && { bind }) };
+		}
 		const fields = Array.isArray(o.fields)
 			? o.fields.map((f) => fullField(object(f, `${where} fields`), `${where} › ${name}`, refuse))
 			: Object.entries(o.fields === undefined ? {} : object(o.fields, `${where} fields`)).map(
@@ -158,18 +253,58 @@ export function readSystem(file: unknown): { tree: Tree; dice: DiceRules } {
 		for (const inner of list(o.holds, `${where} holds`)) read(inner, `${where} › ${name}`, t.id);
 		return t.id;
 	};
-	const rootId = read(top.room, 'the room');
-	for (const t of things) t.fields = t.fields.map((f: Field) => refer(f, ids));
+	read(given, where);
+	const all = new Map([...known, ...ids]);
+	for (const t of things) t.fields = t.fields.map((f: Field) => refer(f, all));
+	checkShape(things);
+	return { things, ids };
+}
+
+/** Refuses settings that the engine could not read. */
+export function checkShape(things: Thing[]): void {
 	try {
 		validate(asDoc(things));
 	} catch (e) {
 		if (e instanceof ImportError) refuse('it holds', e.message);
 		throw e;
 	}
-	const tree = new Tree(rootId, things);
+}
+
+/** What a template's things are once a new character starts from it. */
+export const fromTemplate = (t: Fixed<Template>): ThingData[] =>
+	readThings(t.thing, 'the template', 'character').things;
+
+const MOST_TEMPLATES = 50;
+/** Letters of all a room's templates: they are stored in one row. */
+const MOST_SHAPES = 500_000;
+
+/** Refused once a room holds too many. */
+export function checkTemplates(all: Template[]): Template[] {
+	if (all.length > MOST_TEMPLATES || JSON.stringify(all).length > MOST_SHAPES)
+		throw new TableError(say('There are too many templates: remove one first.'));
+	return all;
+}
+
+/** Reads a file that anyone may have written: what doesn't fit is refused with its place. */
+export function readSystem(file: unknown): {
+	tree: Tree;
+	dice: DiceRules;
+	templates: Template[];
+} {
+	const top = object(file, 'the file');
+	if (top.format !== 1 && top.format !== 2) refuse('the file', "isn't a HarnessTRPG table");
+	const dice = top.dice as DiceRules;
+	if (!Object.hasOwn(DICE_RULES, String(dice))) refuse('dice', `names no rules: ${String(dice)}`);
+
+	const { things, ids } = readThings(top.room, 'the room', 'room');
+	const templates = list(top.templates, 'templates').map((x): Template => {
+		const read = readThings(x, 'a template', 'character', ids).things;
+		return { id: newId(), thing: shapeOf(new Tree(read[0].id, read), read[0]) };
+	});
+	const tree = new Tree(things[0].id, things);
 	for (const t of things)
 		if (t.parent && tree.get(t.parent).kind === 'scene')
 			tree.move(t, tree.get(t.parent), t.x === undefined ? undefined : { x: t.x, y: t.y! });
 	tree.settle();
-	return { tree, dice };
+	return { tree, dice, templates: checkTemplates(templates) };
 }

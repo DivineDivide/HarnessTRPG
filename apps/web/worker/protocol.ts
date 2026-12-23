@@ -5,6 +5,8 @@ import type { Field, Fixed, Tab } from './fields';
 import type { Here } from './here';
 import type { LiveMessage } from './live';
 import type { Words } from './say';
+import type { Spot } from './spots';
+import type { Template } from './system';
 import type { Person } from './table';
 import type { handlers } from './topics';
 import type { Kind, Who } from './tree';
@@ -54,6 +56,8 @@ export interface ViewThing {
 	inside: boolean;
 	fields: readonly ViewField[];
 	tabs?: Fixed<Tab[]>;
+	/** Its place on its holder's sheet, for those who may look there. */
+	spot?: Fixed<Spot>;
 	edit: boolean;
 	take: boolean;
 	use: boolean;
@@ -72,6 +76,8 @@ export interface View {
 	room: string;
 	dice: DiceRules;
 	discord: string;
+	/** Characters' shapes to start new ones from. Only the GM is sent them. */
+	templates?: Fixed<Template[]>;
 	/** In order. */
 	things: ViewThing[];
 }
