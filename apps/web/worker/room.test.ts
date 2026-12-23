@@ -38,6 +38,29 @@ describe('a room', () => {
 		expect(bob.got.slice(heard).map((m) => m.t)).toEqual(['change']);
 	});
 
+	it('passes a drag on to those who see it, and keeps nothing', async () => {
+		const name = await room();
+		const gina = await Page.open(name, 'gina');
+		const bob = await Page.open(name, 'bob');
+		await gina.until(() => gina.online.length === 2);
+		const [alice, page] = [gina.thing('Alice').id, gina.thing('Torn page').id];
+		const [heard, before] = [bob.got.length, await watch(name)];
+		gina.live({ live: 'drag', id: page, x: 1, y: 1 });
+		bob.live({ live: 'drag', id: page, x: 2, y: 2 });
+		gina.live({ live: 'drag', id: alice, x: Infinity, y: 2 });
+		gina.live({ live: 'drag', id: alice, x: 2.5, y: 4 });
+		await bob.until(() => bob.got.length > heard);
+		await gina.hit('Bob', '-1');
+		expect(bob.got.slice(heard).map((m) => m.t)).toEqual(['live', 'change']);
+		expect(bob.got[heard]).toEqual({
+			t: 'live',
+			by: 'gina',
+			m: { live: 'drag', id: alice, x: 2.5, y: 4 }
+		});
+		expect(gina.got.some((m) => m.t === 'live')).toBe(false);
+		expect((await watch(name)).rows - before.rows).toBe(2);
+	});
+
 	it('writes two rows for a change, however big the room', async () => {
 		const name = await room();
 		const gina = await Page.open(name, 'gina');

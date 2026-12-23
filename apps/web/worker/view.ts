@@ -58,8 +58,9 @@ function thingView({ tree }: Table, v: Viewer, t: Thing): ViewThing {
 }
 
 function fieldView(f: Field, edit: boolean): ViewField {
-	if (edit || !SECRET.some((key) => key in f)) return f;
-	const shown: Record<string, unknown> = { ...f };
-	for (const key of SECRET) delete shown[key];
+	const more = f.kind === 'choice' && f.choices ? { options: f.choices } : undefined;
+	if (!more && (edit || !SECRET.some((key) => key in f))) return f;
+	const shown: Record<string, unknown> = { ...f, ...more };
+	if (!edit) for (const key of SECRET) delete shown[key];
 	return shown as unknown as ViewField;
 }

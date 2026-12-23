@@ -1,3 +1,4 @@
+import type { LiveMessage } from '../worker/live';
 import type { ClientMessage, ViewThing } from '../worker/protocol';
 import { say, type Words } from '../worker/say';
 import { GM, mapSize, type Kind } from '../worker/tree';
@@ -50,6 +51,7 @@ export class Game {
 	/** The latest thing to tell this person. Numbered, so the same words again are news again. */
 	notice = $state.raw<{ text: string; n: number } | null>(null);
 	private notices = 0;
+	private readonly ears = new Set<(by: string, m: LiveMessage) => void>();
 
 	constructor(room: string, person: string) {
 		this.conn = new Connection(room, person);
@@ -62,6 +64,7 @@ export class Game {
 			} else if (m.t === 'show') this.open(m.id);
 			else if (m.t === 'saved')
 				this.tell(say('Saved {name}. Start a room from it in the lobby.', { name: m.name }));
+			else if (m.t === 'live') this.ears.forEach((ear) => ear(m.by, m.m));
 			else if (m.t === 'file') download(`${m.name}.json`, m.json);
 		};
 	}
@@ -80,6 +83,12 @@ export class Game {
 	ask(m: ClientMessage | { t: 'undo' } | { t: 'redo' }): void {
 		this.notice = null;
 		this.conn.ask(m);
+	}
+
+	/** Hears what others do right now, such as dragging a token, until the returned call. */
+	hear(ear: (by: string, m: LiveMessage) => void): () => void {
+		this.ears.add(ear);
+		return () => this.ears.delete(ear);
 	}
 
 	tell(words: Words): void {
