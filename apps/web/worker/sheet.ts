@@ -3,7 +3,21 @@
 import type { Character, Clock, Doc, Field as EngineField } from 'engine/doc';
 import { defaultSize } from 'engine/layout';
 import { SETTINGS, valueOf, engineKind, type Field } from './fields';
-import type { Thing } from './tree';
+import { GM, type Thing, type Viewer } from './tree';
+
+/**
+ * A formula is stored behind whoever wrote it, as `{bob}10+@might`, since what it may read is
+ * theirs. In one text with it: apart, an undo that brings back one without the other could put
+ * the GM's name to what a player wrote. One from a file may have no name.
+ */
+const SIGNED = /^\{([^{}]*)\}/;
+
+export const sign = (v: Viewer, text: string) => text && `{${v.gm ? GM : v.id}}${text}`;
+
+export function signed(stored: string): { by?: string; text: string } {
+	const m = SIGNED.exec(stored);
+	return m ? { by: m[1], text: stored.slice(m[0].length) } : { text: stored };
+}
 
 const TAB = { id: 'main', name: 'Main' };
 
@@ -12,6 +26,8 @@ function engineField(f: Field, tabs: Character['tabs']): EngineField {
 	// The engine writes a bar taken away as none at all.
 	const set = SETTINGS.filter((k) => k in f && f[k] !== false);
 	const settings = Object.fromEntries(set.map((k) => [k, f[k]]));
+	for (const k of ['formula', 'showIf'] as const)
+		if (typeof f[k] === 'string') settings[k] = signed(f[k]).text;
 	const tab = tabs.some((t) => t.id === f.tab) ? f.tab! : tabs[0].id;
 	const box = f.box ?? { x: 0, y: 0, ...defaultSize(kind) };
 	return { ...settings, id: f.id, label: f.label, kind, tab, box } as EngineField;

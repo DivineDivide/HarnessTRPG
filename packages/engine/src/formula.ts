@@ -36,6 +36,13 @@ export type Sheet = Pick<Character, 'fields' | 'values'> & {
 	id?: string;
 	clocks?: Clock[];
 	others?: Pick<Character, 'id' | 'name' | 'fields' | 'values'>[];
+	/**
+	 * Where not every formula may read everything, in place of `others`: the sheet of the
+	 * character whose field a formula names, or undefined when it may not read that field.
+	 */
+	other?: (character: string, field: string) => Sheet | undefined;
+	/** In place of working out a formula field here: its answer, by the rights of its own writer. */
+	answer?: (field: string) => Val;
 };
 
 const E = (err: Code, why?: string): Err => ({ err, why });
@@ -97,7 +104,7 @@ const REF =
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const refText = (id: string) =>
 	REF.exec(`@${id}`)?.[0] === `@${id}` ? `@${id}` : `@{${id}}`;
-const NUMERIC = /^\s*[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?\s*$/i;
+const NUMERIC = /^\s*[+-]?(\d+(\.\d*)?|\.\d+)(e[+-]?\d+)?\s*$/i;
 
 /** `loose` never throws: what cannot be read becomes `bad`, for colouring a half-typed formula. */
 function lex(src: string, loose = false): Tok[] {
@@ -411,6 +418,15 @@ export function bool(v: Val): boolean | Err {
 	return s;
 }
 
+// Excel's cap on a cell, checked before the text is made.
+const MOST_TEXT = 32767;
+const TOO_LONG = E('#VALUE!', 'longer than 32,767 characters');
+
+function joined(parts: string[], sep = ''): string | Err {
+	const length = parts.reduce((n, s) => n + s.length + sep.length, 0);
+	return length - sep.length > MOST_TEXT ? TOO_LONG : parts.join(sep);
+}
+
 type Plain = Exclude<Scalar, Err>;
 const rank = (v: Exclude<Plain, null>) =>
 	typeof v === 'number' ? 0 : typeof v === 'string' ? 1 : 2;
@@ -436,7 +452,7 @@ function compare(a: Plain, b: Plain): number {
 function binary(op: string, a: Scalar, b: Scalar): Scalar {
 	if (isErr(a)) return a;
 	if (isErr(b)) return b;
-	if (op === '&') return (str(a) as string) + (str(b) as string);
+	if (op === '&') return joined([str(a) as string, str(b) as string]);
 	if (PREC[op] === 1) {
 		const d = compare(a, b);
 		return op === '='
@@ -557,6 +573,35 @@ const multiple =
 		return to(Number((n / sig).toPrecision(15))) * sig;
 	};
 
+// Longer than any one letter of a text, so neither is taken for one.
+const RUN = 'any run';
+const ONE = 'any one';
+
+/**
+ * Whether a text fits Excel's pattern: * any run, ? any one letter, ~ takes the next as it is.
+ * Only the last * is ever tried again: a regular expression would try them all in turn, and a
+ * few of them over one long text would hold the room for hours.
+ */
+function wildcard(pattern: string): (text: string) => boolean {
+	const want = [...pattern.toLowerCase().matchAll(/~([*?~])|[\s\S]/g)].map(
+		([c, plain]) => plain ?? (c === '*' ? RUN : c === '?' ? ONE : c)
+	);
+	return (text) => {
+		const s = text.toLowerCase();
+		let at = 0;
+		let run = -1;
+		let from = 0;
+		for (let i = 0; i < s.length;) {
+			if (want[at] === ONE || want[at] === s[i]) (at++, i++);
+			else if (want[at] === RUN) ((run = at++), (from = i));
+			else if (run >= 0) ((at = run + 1), (i = ++from));
+			else return false;
+		}
+		while (want[at] === RUN) at++;
+		return at === want.length;
+	};
+}
+
 /** COUNTIF's criteria: "持有", ">3", "<>", "a*", or a plain value. */
 function criterion(c: Plain): (x: Scalar) => boolean {
 	const asNum = (x: Scalar) =>
@@ -571,13 +616,8 @@ function criterion(c: Plain): (x: Scalar) => boolean {
 	else if (b !== null) eq = (x) => x === b;
 	else if (rest === '') eq = (x) => x === null || x === '';
 	else {
-		const re = new RegExp(
-			`^${rest.replace(/~([*?~])|([*?])|[.+^${}()|[\]\\]/g, (m, lit, w) =>
-				lit ? `\\${lit}` : w ? (w === '*' ? '[\\s\\S]*' : '[\\s\\S]') : `\\${m}`
-			)}$`,
-			'i'
-		);
-		eq = (x) => typeof x === 'string' && re.test(x);
+		const match = wildcard(rest);
+		eq = (x) => typeof x === 'string' && match(x);
 	}
 	if (op === '=') return eq;
 	if (op === '<>') return (x) => !eq(x);
@@ -790,8 +830,7 @@ const FNS: Record<string, Def> = {
 			if (isErr(s)) return s;
 			if (isErr(n)) return n;
 			if (n < 0) return E('#VALUE!', 'a negative count');
-			// Excel's cap, checked before the text is made.
-			if (s.length * Math.trunc(n) > 32767) return E('#VALUE!', 'longer than 32,767 characters');
+			if (s.length * Math.trunc(n) > MOST_TEXT) return TOO_LONG;
 			return s.repeat(Math.trunc(n));
 		}
 	},
@@ -801,7 +840,7 @@ const FNS: Record<string, Def> = {
 		ranges: true,
 		fn: (args) => {
 			const t = texts(args);
-			return isErr(t) ? t : t.join('');
+			return isErr(t) ? t : joined(t);
 		}
 	},
 	TEXTJOIN: {
@@ -815,7 +854,10 @@ const FNS: Record<string, Def> = {
 			if (isErr(sep)) return sep;
 			if (isErr(drop)) return drop;
 			if (isErr(t)) return t;
-			return t.filter((s) => !drop || s !== '').join(sep);
+			return joined(
+				t.filter((s) => !drop || s !== ''),
+				sep
+			);
 		}
 	},
 	XLOOKUP: {
@@ -860,6 +902,8 @@ type Ctx = {
 	roll?: Roll;
 	rolled?: Rolled[];
 	row?: InRow;
+	/** How many more times its # may repeat something. */
+	repeats?: { left: number };
 };
 
 function ev(n: Node, ctx: Ctx): Val {
@@ -890,10 +934,14 @@ function ev(n: Node, ctx: Ctx): Val {
 			return r.total;
 		}
 		case 'times': {
+			// Outside a rule nothing differs from one time to the next.
+			if (!ctx.roll) return E('#VALUE!', '# repeats a roll only in rules');
 			const k = num(ev(n.n, ctx));
 			if (isErr(k)) return k;
 			if (!Number.isInteger(k) || k < 1 || k > 100)
 				return E('#NUM!', `${k}# repeats 1 to 100 times`);
+			if (ctx.repeats && (ctx.repeats.left -= k) < 0)
+				return E('#NUM!', `a formula repeats at most ${MOST_REPEATS} times`);
 			const out: number[] = [];
 			for (let i = 0; i < k; i++) {
 				const v = num(ev(n.a, ctx));
@@ -925,10 +973,12 @@ function read(n: Omit<Extract<Node, { t: 'ref' }>, 't'>, ctx: Ctx): Val {
 	// Another character's field, by `globalId`, is read on that character's sheet.
 	const bang = n.id.indexOf('!');
 	if (bang >= 0) {
-		const o = ctx.sheet.others?.find((x) => x.id === n.id.slice(0, bang));
+		const [who, id] = [n.id.slice(0, bang), n.id.slice(bang + 1)];
+		const { other, others } = ctx.sheet;
+		const o = other ? other(who, id) : others?.find((x) => x.id === who);
 		if (!o) return E('#REF!', 'reads a character that was deleted');
 		const sheet = { ...ctx.sheet, ...o };
-		return read({ ...n, id: n.id.slice(bang + 1) }, { ...ctx, sheet, row: undefined });
+		return read({ ...n, id }, { ...ctx, sheet, row: undefined });
 	}
 	const f = ctx.sheet.fields.find((x) => x.id === n.id);
 	if (!f) {
@@ -978,7 +1028,7 @@ function read(n: Omit<Extract<Node, { t: 'ref' }>, 't'>, ctx: Ctx): Val {
 		case 'entries':
 			return (v as Entry[]).map((e) => e.name || null);
 		case 'formula':
-			return run(f, ctx);
+			return ctx.sheet.answer ? ctx.sheet.answer(f.id) : run(f, ctx);
 		case 'image':
 			return E('#VALUE!', 'a picture has no value');
 		case 'button':
@@ -1068,6 +1118,8 @@ export function cellResult(sheet: Sheet, table: string, col: string, row: string
 function byName(n: Extract<Node, { t: 'name' }>, ctx: Ctx): Val {
 	const { fields, clocks = [] } = ctx.sheet;
 	if (n.of !== undefined) {
+		// As for a character deleted: another code would tell that there is one it may not read.
+		if (ctx.sheet.other) return E('#REF!', `nothing here is called "${n.of}"`);
 		const o = ctx.sheet.others?.find((x) => same(x.name, n.of!));
 		const f = o?.fields.find((x) => same(x.label, n.s));
 		if (!f) return E('#NAME?', `nothing on ${n.of} is called "${n.s}"`);
@@ -1131,6 +1183,8 @@ function run(f: Field, ctx: Ctx): Val {
 
 // As BCDice caps its rolls, so a 100#100d100 cannot hold the room.
 const MOST_DICE = 1000;
+// Counted all together, since repeats inside repeats multiply.
+const MOST_REPEATS = 1000;
 class TooMany extends Error {}
 
 /** A parsed formula's value. Dice roll only when `roll` is given, as in a rule. */
@@ -1142,7 +1196,19 @@ export function evaluate(n: Node, sheet: Sheet, roll?: Roll, rolled?: Rolled[], 
 			if (left-- <= 0) throw new TooMany();
 			return roll(sides);
 		});
-	return ev(n, { sheet, stack: [], memo: new Map(), roll: counted, rolled, row });
+	const repeats = { left: MOST_REPEATS };
+	return ev(n, { sheet, stack: [], memo: new Map(), roll: counted, rolled, row, repeats });
+}
+
+/** What a stored formula comes to; blank while there is none. */
+export function work(sheet: Sheet, text: string | undefined): Val {
+	if (!text?.trim()) return null;
+	try {
+		return evaluate(compiled(text), sheet);
+	} catch (e) {
+		if (e instanceof FormulaError) return E('#ERROR!', e.message);
+		throw e;
+	}
 }
 
 /** Whether a formula rolls dice, and so cannot be known before it runs. */
@@ -1508,6 +1574,23 @@ export function render(stored: string, fields: Name[]): string {
 	return out + stored.slice(last);
 }
 
+/** Something a formula names or quotes. */
+export type Mention =
+	{ k: 'ref'; id: string } | { k: 'name'; s: string; of?: string } | { k: 'str'; v: string };
+
+/** A formula, however broken, with what it names and quotes put as `to` says; undefined keeps it. */
+export function recast(text: string, to: (m: Mention) => string | undefined): string {
+	let out = '';
+	let last = 0;
+	for (const t of lex(text, true)) {
+		const put = t.k === 'ref' || t.k === 'name' || t.k === 'str' ? to(t) : undefined;
+		if (put === undefined) continue;
+		out += text.slice(last, t.at) + put;
+		last = t.end;
+	}
+	return out + text.slice(last);
+}
+
 // A label as written: in brackets, or one word.
 const PART = `(?:\\[[^\\]]*\\]|[^\\s+\\-*/^&=<>%(),"[\\]{}.:;!@#']+)`;
 
@@ -1533,11 +1616,16 @@ export function suggest(text: string, caret: number, fields: Name[]) {
 	if ((before.match(/"/g)?.length ?? 0) % 2) return none;
 	const cells = cellHints(before, fields);
 	if (cells) return cells;
-	const m = /\[([^\]]*)$/.exec(before) ?? /[^\s+\-*/^&=<>%(),"[\]{}.:;!@#']+$/.exec(before);
+	const m =
+		/\[([^\]]*)$/.exec(before) ??
+		/[^\s+\-*/^&=<>%(),"[\]{}.:;!@#']+$/.exec(before) ??
+		/(?<=!)$/.exec(before);
 	if (!m) return none;
 	const bracket = m[0].startsWith('[');
 	const typed = (bracket ? m[1] : m[0]).trim().toLowerCase();
-	if (!bracket && (!typed || /^\d/.test(typed))) return none;
+	// Right after `Name!`, the labels on that character, all of them before a letter is typed.
+	const on = new RegExp(`(${PART})!$`).exec(before.slice(0, m.index))?.[1].replace(/^\[|\]$/g, '');
+	if (!bracket && on === undefined && (!typed || /^\d/.test(typed))) return none;
 	if (bracket) {
 		// Right after a table's name, a bracket opens one of its columns.
 		const owner = new RegExp(`(?:${PART}!)?${PART}$`).exec(before.slice(0, m.index))?.[0];
@@ -1549,8 +1637,6 @@ export function suggest(text: string, caret: number, fields: Name[]) {
 			return { from: m.index, options: cols.map((c) => `[${c.name}]`).slice(0, 8) };
 		}
 	}
-	// Right after `Name!`, the labels on that character.
-	const on = new RegExp(`(${PART})!$`).exec(before.slice(0, m.index))?.[1].replace(/^\[|\]$/g, '');
 	const pool =
 		on === undefined
 			? fields
@@ -1561,7 +1647,8 @@ export function suggest(text: string, caret: number, fields: Name[]) {
 		...names.filter((n) => plain(n).startsWith(typed)),
 		...names.filter((n) => !plain(n).startsWith(typed) && plain(n).includes(typed))
 	];
-	const fns = bracket ? [] : functions.filter((f) => f.toLowerCase().startsWith(typed));
+	const fns =
+		bracket || on !== undefined ? [] : functions.filter((f) => f.toLowerCase().startsWith(typed));
 	return { from: m.index, options: [...labels, ...fns.map((f) => `${f}(`)].slice(0, 8) };
 }
 

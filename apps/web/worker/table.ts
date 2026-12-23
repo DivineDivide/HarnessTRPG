@@ -3,6 +3,8 @@
 import { apply, diff, revert, type Op } from 'engine/sync';
 import { fairDice, type Roller } from './dice';
 import type { Fixed } from './fields';
+import { Answers } from './formulas';
+import { ownWords } from './kinds/formula';
 import { TableError } from './limits';
 import type { ClientMessage, DiceRules, LogEntry, ServerMessage, View } from './protocol';
 import { say, type Words } from './say';
@@ -59,6 +61,7 @@ export class Table {
 	roller: Roller = fairDice;
 	readonly tree: Tree;
 	private wasAbout: Fixed<About> | null = null;
+	private worked: Answers | null = null;
 
 	constructor(
 		private nowAbout: Fixed<About>,
@@ -88,6 +91,12 @@ export class Table {
 		return this.nowAbout as About;
 	}
 
+	/** What its formulas come to, worked out once for all who look before the next change. */
+	get answers(): Answers {
+		if (this.wasAbout || this.tree.touched().length) return new Answers(this);
+		return (this.worked ??= new Answers(this));
+	}
+
 	/** What changed since the last `settle`, to store and to take back. */
 	changes(): { things: [string, Thing | undefined][]; about?: Fixed<About>; step: Step } {
 		const step = this.tree.step();
@@ -104,6 +113,7 @@ export class Table {
 
 	settle(): void {
 		this.wasAbout = null;
+		this.worked = null;
 		this.tree.settle();
 	}
 
@@ -188,7 +198,8 @@ export class Table {
 		if (typeof m?.t !== 'string' || !Object.hasOwn(handlers, m.t))
 			throw new TableError(say('This page is out of date: reload it.'));
 		const handler = handlers[m.t] as (t: Table, v: Viewer, m: ClientMessage) => Result;
-		return handler(this, this.viewer(person), m);
+		const v = this.viewer(person);
+		return handler(this, v, ownWords(v, m));
 	}
 
 	/**

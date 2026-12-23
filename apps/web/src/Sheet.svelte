@@ -10,7 +10,7 @@
 	const DRAWN = ['Picture', 'Columns', 'Rows', 'Text'];
 	const fields = $derived(thing.fields.filter((f) => !f.off && !DRAWN.includes(f.label)));
 	const text = $derived(
-		thing.kind === 'note' ? thing.fields.find((f) => f.label === 'Text') : undefined
+		thing.kind === 'note' ? thing.fields.find((f) => f.label === 'Text' && !f.off) : undefined
 	);
 	const empty = $derived(!thing.fields.length && !game.holds(thing.id).length);
 </script>

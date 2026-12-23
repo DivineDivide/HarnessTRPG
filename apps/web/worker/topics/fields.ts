@@ -1,4 +1,5 @@
 import { blankOf, fieldOf, type Field, type FieldData, type FieldKind } from '../fields';
+import { shownTo } from '../formulas';
 import { KIND, PICKABLE } from '../kinds';
 import { guess } from '../kinds/typed';
 import { cleanLabel, cleanText, LIMITS, TableError } from '../limits';
@@ -27,12 +28,23 @@ export function freeLabel(t: Thing, label: unknown, but?: string): string {
 	return clean;
 }
 
-/** A log line about what is inside a thing, for those who may look there. */
-export function inside(table: Table, v: Viewer, t: Thing, text: Words): Result {
+/**
+ * A log line about what is inside a thing, for those who may look there. One with a {field}
+ * goes only to those who are shown that field, and who were before if `saw` tells.
+ */
+export function inside(
+	table: Table,
+	v: Viewer,
+	t: Thing,
+	text: Words,
+	saw: (r: Viewer) => boolean = () => true
+): Result {
+	const label = typeof text === 'object' ? text.v?.field : undefined;
+	const sees = shownTo(table, t, typeof label === 'string' ? fieldOf(t, label) : undefined);
 	// Bob changing Bob needs saying once.
 	const line =
 		t.name === table.nameOf(v.id) ? text : say('{thing}: {text}', { thing: t.name, text });
-	return { log: table.tell(v, (r) => (table.tree.opens(r, t) ? line : undefined)) };
+	return { log: table.tell(v, (r) => (sees(r) && saw(r) ? line : undefined)) };
 }
 
 /** Changes a field, and logs what it was and is. */
@@ -43,6 +55,7 @@ export function change(
 	was: Field,
 	to: Partial<FieldData>
 ): Result {
+	const saw = shownTo(table, thing, was);
 	const t = table.tree.edit(thing);
 	const f = Object.assign(editField(t, was.id), to);
 	if (JSON.stringify(f) === JSON.stringify(was)) return {};
@@ -54,7 +67,8 @@ export function change(
 		t,
 		a === undefined || b === undefined || a === b
 			? say('{field} changed', { field: f.label })
-			: say('{field} {was} → {now}', { field: f.label, was: a, now: b })
+			: say('{field} {was} → {now}', { field: f.label, was: a, now: b }),
+		saw
 	);
 }
 
@@ -90,7 +104,8 @@ export const fields = {
 			const first = text.trim() && KIND[f.kind].first?.(text);
 			if (first) f.value = first;
 			else if (text.trim()) Object.assign(f, KIND[f.kind].typed(f, text, { table, v, thing }));
-		}
+		} else if (f.kind === 'text' && /^\s*=/.test(text))
+			Object.assign(f, { kind: 'formula' }, KIND.formula.typed(f, text, { table, v, thing }));
 		const t = table.tree.edit(thing);
 		t.fields.push(f);
 		const now = KIND[f.kind].brief?.(f);
@@ -106,9 +121,10 @@ export const fields = {
 
 	removeField(table: Table, v: Viewer, m: { id: string; field: string }): Result {
 		const [thing, f] = fieldOn(table, v, m.id, m.field);
+		const saw = shownTo(table, thing, f);
 		const t = table.tree.edit(thing);
 		t.fields = t.fields.filter((x) => x.id !== f.id);
 		const line = say('{thing} has no {field} any more', { thing: t.name, field: f.label });
-		return { log: table.tell(v, (r) => (table.tree.opens(r, t) ? line : undefined)) };
+		return { log: table.tell(v, (r) => (saw(r) ? line : undefined)) };
 	}
 };

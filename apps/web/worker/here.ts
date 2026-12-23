@@ -1,5 +1,6 @@
 // Who has what open, and the field each person is in. A page says so for itself, and its
 // socket keeps it, so it outlives a sleep and is never stored.
+import { shownTo } from './formulas';
 import type { Table } from './table';
 import type { Viewer } from './tree';
 
@@ -47,7 +48,8 @@ export function hereFor(
 			return t && tree.sees(v, t) && !known?.open.includes(id);
 		});
 		const on = seat.field && tree.find(seat.field.id);
-		const field = on && tree.opens(v, on) ? seat.field : known?.field;
+		const f = on?.fields.find((x) => x.id === seat.field!.field);
+		const field = on && shownTo(table, on, f)(v) ? seat.field : known?.field;
 		others.set(person, {
 			person,
 			open: [...(known?.open ?? []), ...open],

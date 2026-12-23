@@ -2,6 +2,7 @@
 // value two people may change at once, such as one box of a track each.
 import { tagsIn } from 'engine/doc';
 import { valueOf, type Field, type FieldKind, type Values } from '../fields';
+import { shownTo } from '../formulas';
 import { KIND_NAME } from '../kinds';
 import { MOST_BOXES } from '../kinds/track';
 import { readNumber } from '../kinds/typed';
@@ -40,9 +41,10 @@ export const kinds = {
 		const [thing, was] = fieldOn(table, v, m.id, m.field);
 		const label = freeLabel(thing, m.text, was.id);
 		if (label === was.label) return {};
+		const saw = shownTo(table, thing, was);
 		const t = table.tree.edit(thing);
 		editField(t, was.id).label = label;
-		return inside(table, v, t, say('{was} is now {now}', { was: was.label, now: label }));
+		return inside(table, v, t, say('{was} is now {now}', { was: was.label, now: label }), saw);
 	},
 
 	/** Its value stays as it is, so that changing the kind back brings it back. */

@@ -56,8 +56,11 @@ export class Page {
 	}
 
 	private take(m: ServerMessage) {
-		if (m.t === 'full') Object.assign(this, { view: m.view, log: m.log, online: m.online });
-		else if (m.t === 'change') {
+		// A copy, or what changes later would be written over what was sent first.
+		if (m.t === 'full') {
+			const { view, log, online } = structuredClone(m);
+			Object.assign(this, { view, log, online });
+		} else if (m.t === 'change') {
 			for (const op of m.ops) apply(this.view, op);
 			this.log.push(...m.log);
 		} else if (m.t === 'online') this.online = m.online;
@@ -100,9 +103,9 @@ export class Page {
 }
 
 let rooms = 0;
-export async function room() {
+export async function room(file: object = millCreek) {
 	const name = `room${++rooms}`;
-	const body = JSON.stringify(millCreek);
+	const body = JSON.stringify(file);
 	const made = await fetch(new URL(`/${name}/make`, url), { method: 'POST', body });
 	expect(await made.json()).toEqual({});
 	return name;
