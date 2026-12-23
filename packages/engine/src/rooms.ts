@@ -1,33 +1,36 @@
-// A room is reached by its link alone, so the token in it is the key: 128 random bits.
-export const TOKEN = /^[0-9a-f]{32}$/;
+// The rooms someone has, as the lobby lists them, and what each may do there.
 
-export type RoomInfo = { token: string; name: string; owner: string; created: number };
+/** What someone is in one room. An admin of the site needs no part in a room to see it listed. */
+export type Role = 'owner' | 'gm' | 'player' | 'admin';
 
-/** A role is held in one room. Root holds it in every room, which is its whole power. */
-export type Role = 'root' | 'owner' | 'gm';
+export type Act = 'rename' | 'share' | 'transfer' | 'delete' | 'forget';
 
-export type Act = 'see' | 'gm' | 'rename' | 'share' | 'transfer' | 'delete';
-
-// Root and an owner may do the same things to a room they hold a role in; what sets root
-// apart is holding the role everywhere, a demo room included.
-const OWNS: Act[] = ['see', 'gm', 'rename', 'share', 'transfer', 'delete'];
-const ALLOW: Record<Role, Act[]> = { root: OWNS, owner: OWNS, gm: ['see', 'gm'] };
-
-/**
- * Whether that role may do `act` to the room it holds the role in. `null` is an address
- * Access let through with no role there, so a route that forgets to resolve one refuses.
- */
-export const can = (role: Role | null, act: Act) => !!role && ALLOW[role].includes(act);
-
-/** What a room tells `/gm` of itself: `played` is when its last person left, if ever. */
-export type Summary = {
-	characters: number;
-	here: { name: string; color: number }[];
-	played?: number;
+const ALLOW: Record<Role, Act[]> = {
+	owner: ['rename', 'share', 'transfer', 'delete'],
+	gm: ['rename', 'forget'],
+	player: ['forget'],
+	admin: ['delete']
 };
 
-/** A row of `/gm`; without a summary when its room did not answer. */
-export type Listed = RoomInfo & { role: Role; summary?: Summary };
+export const can = (role: Role, act: Act) => ALLOW[role].includes(act);
+
+/** One row of the lobby. */
+export interface ListedRoom {
+	id: string;
+	name: string;
+	role: Role;
+	/** Its owner's name. */
+	by: string;
+	made: number;
+	/** When someone last came or left, if anyone ever did. */
+	played?: number;
+	/** The names of who is in it now. */
+	here: string[];
+	/** When it goes by itself, for a room made to try the site. */
+	ends?: number;
+	/** Deleted, and kept in the list so that its people know. */
+	gone?: true;
+}
 
 export type By = 'played' | 'new' | 'name';
 
@@ -35,11 +38,10 @@ export type By = 'played' | 'new' | 'name';
  * Rooms in the order `by`. Last played puts rooms someone is in first, and a room never
  * played where it was made, so a new one comes near the top.
  */
-export function ordered(rooms: Listed[], by: By, tag: string): Listed[] {
+export function ordered(rooms: ListedRoom[], by: By, tag: string): ListedRoom[] {
 	const list = [...rooms];
 	if (by === 'name') return list.sort((a, b) => a.name.localeCompare(b.name, tag));
-	if (by === 'new') return list.sort((a, b) => b.created - a.created);
-	const when = (r: Listed) =>
-		r.summary?.here.length ? Number.MAX_SAFE_INTEGER : (r.summary?.played ?? r.created);
+	if (by === 'new') return list.sort((a, b) => b.made - a.made);
+	const when = (r: ListedRoom) => (r.here.length ? Number.MAX_SAFE_INTEGER : (r.played ?? r.made));
 	return list.sort((a, b) => when(b) - when(a));
 }
