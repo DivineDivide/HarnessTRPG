@@ -7,12 +7,22 @@
 	import Holds from '../Holds.svelte';
 	import Icon from '../Icon.svelte';
 	import { KIND_LABEL } from '../icons';
+	import Preview from '../sheet/Preview.svelte';
 	import { t } from '../text';
 	import type { SectionProps } from '.';
 
 	let { game, thing }: SectionProps = $props();
 
 	const kinds = (Object.keys(KIND_LABEL) as Kind[]).filter((k) => k !== 'room');
+	const templates = $derived(game.conn.view?.templates ?? []);
+	/** A character starts from one of the templates, once there are any. */
+	let choosing = $state(false);
+
+	function add(kind: Kind) {
+		if (kind === 'character' && templates.length && !choosing) return (choosing = true);
+		choosing = false;
+		game.send({ t: 'add', parent: thing.id, kind });
+	}
 </script>
 
 {#if thing.inside && (thing.edit || game.holds(thing.id).length)}
@@ -23,12 +33,45 @@
 			{#each kinds as kind (kind)}
 				<button
 					aria-label={t('Add {kind}', { kind: t(KIND_LABEL[kind]).toLowerCase() })}
-					onclick={() => game.send({ t: 'add', parent: thing.id, kind })}
+					aria-expanded={kind === 'character' && templates.length ? choosing : undefined}
+					onclick={() => (kind === 'character' && choosing ? (choosing = false) : add(kind))}
 				>
 					<Icon name="plus" />{t(KIND_LABEL[kind])}
 				</button>
 			{/each}
 		</div>
+		{#if choosing && templates.length}
+			<ul
+				aria-label={t('Start the character from')}
+				{@attach (el) => el.scrollIntoView({ block: 'nearest' })}
+			>
+				<li>
+					<button class="start" onclick={() => add('character')}>{t('An empty sheet')}</button>
+				</li>
+				{#each templates as x (x.id)}
+					<li>
+						<button
+							class="start"
+							onclick={() => {
+								choosing = false;
+								game.send({ t: 'addFrom', parent: thing.id, template: x.id });
+							}}
+						>
+							<Preview thing={x.thing} />
+							<span>{x.thing.name}</span>
+						</button>
+						<button
+							class="drop quiet"
+							aria-label={t('Remove the template {name}', { name: x.thing.name })}
+							data-tip={t('Remove this template')}
+							onclick={() => game.send({ t: 'dropTemplate', template: x.id })}
+						>
+							<Icon name="close" />
+						</button>
+					</li>
+				{/each}
+			</ul>
+		{/if}
 	{/if}
 {/if}
 
@@ -54,6 +97,42 @@
 			background: var(--ink);
 			color: var(--paper);
 		}
+	}
+	ul {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+		gap: 6px;
+		margin-top: 8px;
+	}
+	li {
+		position: relative;
+	}
+	.start {
+		display: grid;
+		gap: 4px;
+		align-content: center;
+		width: 100%;
+		height: 100%;
+		min-height: 118px;
+		padding: 8px;
+		border: 1px solid var(--hair);
+		background: var(--soft);
+		text-align: center;
+		overflow-wrap: anywhere;
+	}
+	@media (hover: hover) {
+		.start:hover {
+			border-color: var(--ink);
+		}
+	}
+	.drop {
+		position: absolute;
+		top: 0;
+		right: 0;
+	}
+	.drop :global(svg) {
+		width: 10px;
+		height: 10px;
 	}
 	.add :global(svg) {
 		width: 10px;
