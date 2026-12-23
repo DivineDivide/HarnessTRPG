@@ -46,6 +46,15 @@ const square = (v: unknown): number | null =>
 /** A size as a board reads it: squares across, and one square for anything under two. */
 const span = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v > 1 ? v : 1);
 
+const SPAN_MOST = 8;
+
+/** A size on a scene's map, where a token fills whole squares. */
+export const across = (v: unknown): number => Math.min(SPAN_MOST, Math.round(span(v)));
+
+/** Where along `count` squares, the first being 0, a token `size` across stays whole. */
+export const keepOn = (n: number, size: number, count: number): number =>
+	Math.max(0, Math.min(count - size, n));
+
 const picture = (v: unknown) => (typeof v === 'string' && v ? v : undefined);
 
 /**

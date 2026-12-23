@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { coords, icons, put, spotsOf, squareOf, SQUARE, type Place } from './board';
+import { across, coords, icons, keepOn, put, spotsOf, squareOf, SQUARE, type Place } from './board';
 import {
 	globalId,
 	newCharacter,
@@ -234,6 +234,21 @@ describe('squareOf', () => {
 		expect(squareOf({})).toBe(SQUARE);
 		expect(squareOf({ square: 0 })).toBe(SQUARE);
 		expect(squareOf({ square: 32 })).toBe(32);
+	});
+});
+
+describe('a token of a scene', () => {
+	it('fills one to eight whole squares, whatever its size says', () => {
+		expect([2, 1, 0, -3, 2.4, 99, NaN, '3', undefined].map(across)).toEqual([
+			2, 1, 1, 1, 2, 8, 1, 1, 1
+		]);
+	});
+
+	it('stays whole on its map, and in reach when it is bigger than that', () => {
+		expect(keepOn(11, 2, 12)).toBe(10);
+		expect(keepOn(-1, 2, 12)).toBe(0);
+		expect(keepOn(3.5, 1, 12)).toBe(3.5);
+		expect(keepOn(2, 8, 5)).toBe(0);
 	});
 });
 
