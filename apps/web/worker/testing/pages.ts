@@ -22,12 +22,14 @@ export function start(): void {
 	afterAll(() => server.close());
 }
 
+/** The Worker's own bindings, to ask of the database or a room what no page can. */
+export const bindings = () => server.getWorker<Env>().getEnv();
 export const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 export const watch = async (room: string) =>
 	(await (await fetch(new URL(`/${room}/watch`, url))).json()) as { woke: number; rows: number };
 /** What a room answers a plain request for its socket with. */
-export const status = async (room: string) =>
-	(await fetch(new URL(`/${room}/ws?as=bob`, url))).status;
+export const status = async (room: string, as = 'bob') =>
+	(await fetch(new URL(`/${room}/ws?as=${as}`, url))).status;
 /** What Cloudflare does to a quiet room, at once. */
 export const sleep = (name: string) =>
 	server.getWorker().evictDurableObject('ROOMS', { name, webSockets: 'hibernate' });
@@ -39,6 +41,10 @@ export class Page {
 	online: string[] = [];
 	got: ServerMessage[] = [];
 	pongs = 0;
+	/** Why the room sent this page away for good. */
+	over?: string;
+	/** The code the room cut it off with. */
+	closed = 0;
 	private n = 0;
 	private constructor(
 		private readonly ws: WebSocket,
@@ -50,6 +56,7 @@ export class Page {
 		at.protocol = 'ws:';
 		const page = new Page(new WebSocket(at.href), as);
 		page.ws.onmessage = (e) => (e.data === 'pong' ? page.pongs++ : page.take(JSON.parse(e.data)));
+		page.ws.onclose = (e) => (page.closed = e.code);
 		await page.until(() => page.got.length > 0);
 		return page;
 	}
@@ -60,6 +67,7 @@ export class Page {
 			for (const op of m.ops) apply(this.view, op);
 			this.log.push(...m.log);
 		} else if (m.t === 'online') this.online = m.online;
+		else if (m.t === 'over') this.over = read(m.why);
 		this.got.push(m);
 	}
 
@@ -97,10 +105,13 @@ export class Page {
 }
 
 let rooms = 0;
-export async function room() {
+export async function room(ends?: number) {
 	const name = `room${++rooms}`;
 	const body = JSON.stringify(millCreek);
-	const made = await fetch(new URL(`/${name}/make`, url), { method: 'POST', body });
+	const made = await fetch(new URL(`/${name}/make?ends=${ends ?? ''}`, url), {
+		method: 'POST',
+		body
+	});
 	expect(await made.json()).toEqual({});
 	return name;
 }

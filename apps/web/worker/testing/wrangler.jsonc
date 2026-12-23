@@ -9,5 +9,6 @@
 			{ "name": "SHELF", "class_name": "Shelf" }
 		]
 	},
-	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["WatchedRoom", "Shelf"] }]
+	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["WatchedRoom", "Shelf"] }],
+	"d1_databases": [{ "binding": "ACCOUNTS" }]
 }

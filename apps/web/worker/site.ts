@@ -1,0 +1,27 @@
+// What the page and the Worker say to each other over /api/, beside what a room says.
+
+/** Someone the Worker knows. Other people are only ever sent the id and the name. */
+export interface Account {
+	id: string;
+	name: string;
+	/** Came to try a room: no account, and no way into any room but those that end by themselves. */
+	guest?: true;
+	/** Sees and deletes every room. */
+	admin?: true;
+}
+
+export interface Site {
+	me: Account | null;
+	/** Which site Google signs people in to. */
+	google: string;
+	/** Turnstile's public key, or null when rooms can't be tried without signing in. */
+	trial: string | null;
+}
+
+/** Settings only the live site has. Without them nobody is an admin and no room can be tried. */
+export interface Optional {
+	/** Addresses, comma separated. */
+	ADMIN_EMAILS?: string;
+	TURNSTILE_SITE_KEY?: string;
+	TURNSTILE_SECRET?: string;
+}
