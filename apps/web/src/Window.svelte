@@ -18,6 +18,10 @@
 	const x = $derived(Math.max(90 - win.w, Math.min(win.x, desk.width - 90)));
 	const y = $derived(Math.max(0, Math.min(win.y, desk.height - MIN.title)));
 
+	const VIEWS = { map: 'Map', list: 'List', places: 'Places' };
+	const nested = $derived(game.holds(thing.id).some((x) => x.kind === 'scene'));
+	const view = $derived(win.places && nested ? 'places' : win.list ? 'list' : 'map');
+
 	const EDGE = 10;
 	const SIDES = ['n', 's', 'w', 'e', 'nw', 'ne', 'sw', 'se'];
 
@@ -132,10 +136,15 @@
 		<span class="kind">{t(KIND_LABEL[thing.kind])}</span>
 		{#if thing.kind === 'scene' && thing.inside}
 			<div class="look" role="group" aria-label={t('Show as')}>
-				{#each [false, true] as list (list)}
-					<button aria-pressed={!!win.list === list} onclick={() => (win.list = list)}>
-						{list ? t('List') : t('Map')}
-					</button>
+				{#each Object.entries(VIEWS) as [as, label] (as)}
+					{#if as !== 'places' || nested}
+						<button
+							aria-pressed={view === as}
+							onclick={() => Object.assign(win, { list: as === 'list', places: as === 'places' })}
+						>
+							{t(label)}
+						</button>
+					{/if}
 				{/each}
 			</div>
 		{/if}
@@ -154,7 +163,7 @@
 		</button>
 	</header>
 	<div class="body" class:over={game.carried?.over === thing.id} data-drop={thing.id}>
-		<Body {game} {thing} list={!!win.list} />
+		<Body {game} {thing} list={view === 'list'} />
 	</div>
 	<PointerLayer {game} id={win.id} />
 	{#each full ? [] : SIDES as side (side)}

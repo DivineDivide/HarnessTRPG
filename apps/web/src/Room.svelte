@@ -185,7 +185,7 @@
 
 	<Notice {game} />
 
-	{#if game.carried}
+	{#if game.carried && !game.carried.land?.at}
 		<div class="ghost" style:left="{game.carried.x}px" style:top="{game.carried.y}px">
 			<ThingButton {game} thing={game.carried.thing} look="icon" />
 		</div>

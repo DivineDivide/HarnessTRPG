@@ -9,6 +9,8 @@ export interface Win {
 	full?: boolean;
 	/** A scene drawn as a list of what it holds instead of its map. */
 	list?: boolean;
+	/** A scene drawn as the scenes inside it. */
+	places?: boolean;
 }
 
 export const MIN = { w: 220, h: 140, title: 38 };
