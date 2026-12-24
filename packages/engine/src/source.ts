@@ -93,7 +93,8 @@ const holds = (c: Column) => c.kind !== 'formula' && c.kind !== 'button';
 /** Whether `col` of a row following `src` is filled from it. */
 export const fromSource = (src: Source, col: Column) =>
 	holds(col) &&
-	(col.from === src.id || src.columns.some((c) => holds(c) && same(c.name, col.name)));
+	(col.from === src.id ||
+		(!col.own && src.columns.some((c) => holds(c) && same(c.name, col.name))));
 
 /**
  * `cells` with an item's cells over them, in the columns whose name the source has too, and
@@ -107,7 +108,7 @@ function cellsFrom(src: Source, item: Row, columns: Column[], cells: Record<stri
 	};
 	for (const sc of src.columns) {
 		const c = columns.find((x) => same(x.name, sc.name));
-		if (c && holds(c) && holds(sc)) put(c.id, item.cells[sc.id]);
+		if (c && !c.own && holds(c) && holds(sc)) put(c.id, item.cells[sc.id]);
 	}
 	for (const c of columns) {
 		const key = c.from === src.id && keyOf(src, c);

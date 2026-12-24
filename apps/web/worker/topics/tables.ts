@@ -23,7 +23,17 @@ import {
 import { MOST_BOXES } from '../kinds/track';
 import { readNumber } from '../kinds/typed';
 import { cleanLabel, cleanText, TableError } from '../limits';
-import { columnsOf, follows, offered, rowName, rowsOf, sourceFor, sourcesOf, taken } from '../rows';
+import {
+	columnsOf,
+	drawsUnread,
+	follows,
+	offered,
+	rowName,
+	rowsOf,
+	sourceFor,
+	sourcesOf,
+	taken
+} from '../rows';
 import { say, type Words } from '../say';
 import type { Result, Table } from '../table';
 import { newId, type Thing, type Viewer } from '../tree';
@@ -422,6 +432,7 @@ export const tables = {
 			throw new TableError(say('{field} has rows already.', { field: was.label }));
 		const f = editTable(table, thing, was);
 		f.columns = READY[m.ready as keyof typeof READY]();
+		if (drawsUnread(table.answers, v, thing, was)) for (const c of f.columns) c.own = true;
 		return tellSet(table, v, thing, was, say('{field} changed', { field: was.label }));
 	},
 
@@ -433,6 +444,7 @@ export const tables = {
 			refuseMore(say('A table has at most {n} columns.', { n: MOST_COLUMNS }));
 		const labels = all.map((c) => ({ id: c.id, label: c.name }));
 		const c = newColumn(columnName(all, uniqueLabel(cleanLabel(m.name), labels)), kind);
+		if (drawsUnread(table.answers, v, thing, was)) c.own = true;
 		const f = editTable(table, thing, was);
 		if (f.cards) c.box = spot(f.columns, kind, f.box ? room(f as { box: Box }).w : 0);
 		f.columns.push(c);
@@ -442,13 +454,19 @@ export const tables = {
 	},
 
 	renameColumn(table: Table, v: Viewer, m: OnColumn & { text: string }): Result {
-		const [, f] = fieldOfKind(table, v, m, 'table');
+		const [thing, f] = fieldOfKind(table, v, m, 'table');
 		const name = columnName(columnsOf(f), m.text, m.column);
+		const own = drawsUnread(table.answers, v, thing, f);
 		return editColumn(
 			table,
 			v,
 			m,
-			(c) => (c.name = name),
+			(c) => {
+				if (c.name === name) return;
+				c.name = name;
+				if (own) c.own = true;
+				else delete c.own;
+			},
 			(c, was) => say('{field}: {was} is now {now}', { field: f.label, was: was.name, now: c.name })
 		);
 	},
@@ -465,6 +483,8 @@ export const tables = {
 				if (c.kind === kind) return;
 				const was = { ...c };
 				c.kind = kind;
+				// A formula followed nothing until now, whoever named it.
+				if (was.kind === 'formula' && drawsUnread(table.answers, v, thing, f)) c.own = true;
 				if (kind === 'resource') c.bar = true;
 				recastCells(t.value, was, c, { table, v, thing });
 			},

@@ -149,6 +149,7 @@ function checkLayout(owner: Record<string, unknown>, name: string) {
 			(c.bar === undefined || c.bar === true) &&
 			(c.box === undefined || isBox(c.box)) &&
 			(c.hideLabel === undefined || c.hideLabel === true) &&
+			(c.own === undefined || c.own === true) &&
 			okRules(c.rules);
 		if (f.columns !== undefined && !(Array.isArray(f.columns) && f.columns.every(okColumn))) {
 			throw new ImportError(`"${f.label}" on ${name} has malformed columns`);

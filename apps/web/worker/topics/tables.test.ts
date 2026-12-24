@@ -392,6 +392,36 @@ describe('a row taken from another table', () => {
 		expect(g.field('Bo', 'Kit', 'bob').from).toBe('#REF!');
 	});
 
+	it('fills no column that someone who may not read the source named', () => {
+		const g = armed();
+		g.take('bob', 'Bo');
+		g.send('bob', { t: 'addColumn', ...g.at('Bo', 'Kit'), name: 'Price', kind: 'number' });
+		g.take('bob', 'Bo', 1);
+		const note = { ...g.at('Ada', 'Kit'), column: g.col('Ada', 'Kit', 'Note') };
+		g.send('alice', { t: 'renameColumn', ...note, text: 'Price' });
+		g.take('alice', 'Ada');
+		g.cell('gina', 'Store', 'Weapons', 0, 'Price', '75300');
+		expect(g.all('bob') + g.all('alice')).not.toMatch(/75[123]00/);
+		// Nor by turning a formula of that name into a number, or by a copy that the GM pastes.
+		const kit = g.at('Ada', 'Kit');
+		g.send('alice', { t: 'removeColumn', ...note });
+		g.send('gina', { t: 'addColumn', ...kit, name: 'Price', kind: 'formula' });
+		const column = g.col('Ada', 'Kit', 'Price');
+		g.send('alice', { t: 'columnKind', ...kit, column, kind: 'number' });
+		const box = { x: 0, y: 0, w: 200, h: 200 };
+		const copy = { ...g.field('Bo', 'Kit'), id: 'copy', label: 'Copy', tab: 'main', box };
+		g.send('gina', { t: 'addFields', id: g.thing('Bo').id, fields: [copy] });
+		// Nor in the file they may be saved to and opened from.
+		g.reopen();
+		g.cell('gina', 'Store', 'Weapons', 0, 'Price', '75400');
+		expect(g.all('bob') + g.all('alice')).not.toMatch(/75[1234]00/);
+		// The GM, who may read it, shares it by naming the column.
+		const price = { ...g.at('Bo', 'Kit'), column: g.col('Bo', 'Kit', 'Price') };
+		g.send('gina', { t: 'renameColumn', ...price, text: 'Cost' });
+		g.send('gina', { t: 'renameColumn', ...price, text: 'Price' });
+		expect(g.cells('bob', 'Bo', 'Kit')[0]).toMatchObject({ Price: 75400 });
+	});
+
 	it('is followed itself, down a chain of tables', () => {
 		const g = armed();
 		g.take('bob', 'Bo');

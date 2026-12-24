@@ -93,7 +93,7 @@ export function wrongIn(columns: unknown, rows: readonly Row[]): string | undefi
 
 const COLUMN = [
 	...['id', 'name', 'kind', 'choices', 'from', 'formula', 'bar', 'box', 'hideLabel', 'showIf'],
-	'rules'
+	...['rules', 'own']
 ] as (keyof Column)[];
 const drawn = (from: unknown) =>
 	typeof from === 'string' && /^(\{[^{}]*\})?[\w-]+![\w-]+$/.test(from);

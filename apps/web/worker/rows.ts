@@ -51,6 +51,15 @@ const reads = (answers: Answers, v: Viewer, t: Thing, id: string) => {
 	return v.gm || answers.reads(v, t, thing, field);
 };
 
+/**
+ * Whether a table's rows are, or may be, another's that this person may not read. A column they
+ * name then keeps its cells to itself, or a guessed name would tell what that table holds.
+ */
+export const drawsUnread = (answers: Answers, v: Viewer, t: Thing, f: Field): boolean =>
+	[f.from, ...columnsOf(f).map((c) => c.from), ...rowsOf(f).map((r) => r.link?.table)].some(
+		(from) => from && !reads(answers, v, t, signed(from).text)
+	);
+
 /** How many matches a search shows; past them it says how many more there are. */
 export const MOST_OFFERS = 50;
 
@@ -159,7 +168,7 @@ export function tableView(
 		columns: columns
 			// One that no row shows them would tell by its name alone.
 			.filter((c) => edit || !c.showIf || seen.has(c.id))
-			.map(({ formula, showIf, from, rules, ...c }): ViewColumn => {
+			.map(({ formula, showIf, from, rules, own, ...c }): ViewColumn => {
 				if (!edit) return c as ViewColumn;
 				const why = broken.get(c.id);
 				return {
@@ -168,6 +177,7 @@ export function tableView(
 					...(showIf && { showIf: answers.text(v, t, showIf) }),
 					...(from && { from: known(signed(from).text) }),
 					...(rules && { rules: known(rules) as Column['rules'] }),
+					...(own && { own }),
 					...(why && { offWhy: why })
 				};
 			})
