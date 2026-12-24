@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { FormulaError, highlight, render, suggest } from 'engine/formula';
+	import { FormulaError, highlight, render, suggest, type Name } from 'engine/formula';
 	import { tick, untrack } from 'svelte';
 	import { namesIn, readTyped, rowNames, type Part } from '../../worker/names';
 	import type { ViewColumn } from '../../worker/protocol';
@@ -60,8 +60,15 @@
 		rule && written(stored).includes('#REF!') ? t('It names something gone, or kept from you.') : ''
 	);
 	const pieces = $derived(highlight(text, names));
-	/** A picture and a button have no value to read. */
-	const offered = $derived(names.filter((n) => n.kind !== 'image' && n.kind !== 'button'));
+	/** A picture and a button have no value to read, and what is on no map has no square. */
+	const offered = $derived.by(() => {
+		const placed = new Set(things.filter((x) => x.x !== undefined).map((x) => x.id));
+		const has = ({ id, label }: Name) =>
+			label === 'Mark' ||
+			label === 'Place' ||
+			placed.has(id.includes('!') ? id.split('!')[0] : thing.id);
+		return names.filter((n) => n.kind !== 'image' && n.kind !== 'button' && (!n.given || has(n)));
+	});
 	const hints = $derived(asking ? suggest(text, caret, offered) : { from: 0, options: [] });
 	const chosen = $derived(Math.min(at, hints.options.length - 1));
 

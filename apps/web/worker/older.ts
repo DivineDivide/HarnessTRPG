@@ -20,6 +20,7 @@ import { recast, refText } from 'engine/formula';
 import { SNAP } from 'engine/layout';
 import { mapSource, treeOf, type Spot as MapSpot } from 'engine/map';
 import { nameColumn, sourceOf } from 'engine/source';
+import { EVENTS, type Given } from './given';
 import { KIND_NAME } from './kinds';
 import { MOST_COLUMNS, MOST_ROWS } from './kinds/table';
 import { LIMITS } from './limits';
@@ -63,11 +64,27 @@ class Moving {
 	private readonly things = new Map<string, string>();
 	/** Each Move by the button it was, since characters made from one template share its id. */
 	private readonly moves = new Map<string, string>();
+	/** By field, the scene that a board or a map is. */
+	private readonly scenes = new Map<string, { id: string; is: 'board' | 'map' }>();
+	/** By field, the square that a number was of a character who stands on a board. */
+	private readonly stood = new Map<string, Given>();
 	/** By field, what stays behind, to say which formulas miss it. */
 	private readonly gone = new Map<string, string>();
 
 	constructor(private readonly doc: Doc) {
 		for (const c of doc.characters) this.things.set(c.id, newId());
+		const stands = new Set<string>();
+		for (const c of doc.characters)
+			for (const f of c.fields) {
+				if (f.kind !== 'board' && f.kind !== 'map') continue;
+				this.scenes.set(`${c.id}!${f.id}`, { id: newId(), is: f.kind });
+				for (const { id, place } of f.kind === 'board' ? spotsOf(doc, f, true).spots : []) {
+					if ('field' in place || stands.has(id)) continue;
+					stands.add(id);
+					this.stood.set(`${id}!${place.across}`, '_across');
+					this.stood.set(`${id}!${place.down}`, '_down');
+				}
+			}
 	}
 
 	/** An id as a file may hold one. Most are kept, so that a field still answers to its own. */
@@ -79,6 +96,11 @@ class Moving {
 
 	/** One's own field by its id, one of another's with the owner before it. */
 	private ref(on: Layout, id: string, away: boolean): string {
+		const [of, own] = id.includes('!') ? id.split('!') : [on.id, id];
+		const scene = this.scenes.get(`${of}!${own}`);
+		if (scene) return scene.is === 'map' ? '_place' : `${scene.id}!_mark`;
+		const square = this.stood.get(`${of}!${own}`);
+		if (square) return away || id !== own ? `${this.things.get(of)}!${square}` : square;
 		if (on.fields.some((f) => f.id === id))
 			return away ? `${on.as}!${this.word(id)}` : this.word(id);
 		if (this.doc.clocks.some((k) => k.id === id)) return `${this.room}!${this.word(id)}`;
@@ -123,7 +145,11 @@ class Moving {
 			return clock ? { tick: `${this.room}!${this.word(when.tick)}` } : when;
 		}
 		const { press } = when;
-		const move = this.moves.get(press.includes('!') ? press : `${on.id}!${press}`);
+		const long = press.includes('!') ? press : `${on.id}!${press}`;
+		const scene = this.scenes.get(long);
+		// A map was moved on anywhere, and each of its places is a scene inside it.
+		if (scene) return { press: `${scene.id}!${scene.is === 'map' ? EVENTS.within : EVENTS.mark}` };
+		const move = this.moves.get(long);
 		// A button in a table's column is pressed there, by its own id.
 		return { press: move ? `${move}!` : this.ref(on, press, false) };
 	}
@@ -390,8 +416,9 @@ class Moving {
 		for (const f of on.fields) {
 			const id = `${on.id}!${f.id}`;
 			if (f.kind === 'button') this.moves.set(id, newId());
-			else if (f.kind === 'entries' || f.kind === 'map' || f.kind === 'board')
-				this.gone.set(id, short(f.label));
+			else if (f.kind === 'map' || f.kind === 'board') {
+				if (!this.scenes.has(id)) this.gone.set(id, short(f.label));
+			} else if (f.kind === 'entries') this.gone.set(id, short(f.label));
 			else if (++n > LIMITS.fields) {
 				this.gone.set(id, short(f.label));
 				past.push(short(f.label));
@@ -435,7 +462,11 @@ class Moving {
 					thing: on.name
 				})
 			);
-		return { ...scene(f.label, undefined, [...under(null), ...waiting]), ...this.kept(c) };
+		return {
+			id: this.scenes.get(`${c.id}!${f.id}`)!.id,
+			...scene(f.label, undefined, [...under(null), ...waiting]),
+			...this.kept(c)
+		};
 	}
 
 	private squares(on: Layout, columns: number, rows: number, picture: string): SystemField[] {
@@ -497,6 +528,7 @@ class Moving {
 			if ('field' in s.place) holds.push({ ...item(s), off: true, ...(secret && { seen: 'gm' }) });
 		this.tokens(on, f);
 		return {
+			id: this.scenes.get(`${c.id}!${f.id}`)!.id,
 			kind: 'scene',
 			name: called(f.label, 'Board'),
 			...this.kept(c),
@@ -513,7 +545,7 @@ class Moving {
 			!!label && this.doc.characters.some((c) => c.fields.some((x) => same(x.label, label)));
 		if (f.across && f.down)
 			say_(
-				'{field} on {thing}: the numbers {name} no longer say where a token stands.',
+				'{field} on {thing}: the numbers {name} stay as they are, and what read them reads the token’s square.',
 				`${f.across}, ${f.down}`
 			);
 		if (used(f.icon) && !same(f.icon!, 'Picture'))

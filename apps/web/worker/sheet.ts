@@ -4,6 +4,7 @@ import type { Character, Clock, Column, Doc, Field as EngineField, Row } from 'e
 import { defaultSize } from 'engine/layout';
 import { apply, type Op } from 'engine/sync';
 import { SETTINGS, valueOf, engineKind, type Field, type Fixed } from './fields';
+import { EVENTS, SQUARE } from './given';
 import { GM, type Thing, type Tree, type Viewer } from './tree';
 
 /**
@@ -67,27 +68,49 @@ export function asDoc(things: Thing[]): Doc {
 
 /**
  * The room as the engine plays it, to change: a Move is a button that is all of its thing, so a
- * rule hears it as `<its id>!`, and a clock is no field that a line could set.
+ * rule hears it as `<its id>!`, a scene has one for each thing it sets off, a clock is no field
+ * that a line could set, and a thing's square is two.
  */
-export function asPlay(things: Thing[]): Doc {
+export function asPlay(tree: Tree): Doc {
+	const things = tree.all();
 	const doc = asDoc(things);
 	things.forEach((t, i) => {
 		const c = doc.characters[i];
 		const clocks = new Set(t.fields.filter((f) => f.kind === 'clock').map((f) => f.id));
 		c.fields = c.fields.filter((f) => !clocks.has(f.id));
 		c.values = structuredClone(c.values);
-		if (t.kind === 'move')
-			c.fields.push({ ...engineField(BUTTON, c.tabs), label: t.name, kind: 'button' });
+		const button = (id: string) =>
+			c.fields.push({ ...engineField({ ...PLAIN, id }, c.tabs), label: t.name, kind: 'button' });
+		if (t.kind === 'move') button('');
+		if (t.kind === 'scene') for (const id of [EVENTS.mark, EVENTS.go]) button(id);
+		if (t.kind === 'room') return;
+		const at = tree.square(t);
+		for (const [id, label] of [
+			['_across', 'Across'],
+			['_down', 'Down']
+		] as const) {
+			if (c.fields.some((f) => f.id === id)) continue;
+			c.fields.push(engineField({ ...PLAIN, id, label, kind: 'number', value: 0 }, c.tabs));
+			if (at) c.values[id] = at[SQUARE[id]] + 1;
+		}
 	});
 	return doc;
 }
-const BUTTON: Field = { id: '', label: '', kind: 'text', value: '' };
+const PLAIN: Field = { id: '', label: '', kind: 'text', value: '' };
 
-/** Does to the tree what an op of the engine's did to the doc made of it. */
-export function onTree(tree: Tree, op: Op): void {
+/**
+ * Does to the tree what an op of the engine's did to the doc made of it. Moved on a map, a thing
+ * may come to stand short of where the op has it: that is given back.
+ */
+export function onTree(tree: Tree, op: Op): number | undefined {
 	const clock = op.p[0] === 'clocks';
 	const [id, field, rest] = clock ? [...op.p[1].split('!'), []] : [op.p[1], op.p[3], op.p.slice(4)];
-	const f = tree.edit(tree.get(id as string)).fields.find((x) => x.id === field)!;
+	const t = tree.get(id as string);
+	if (!t.fields.some((x) => x.id === field))
+		return op.k === 'set'
+			? tree.stand(t, SQUARE[field as keyof typeof SQUARE], (op.v as number) - 1) + 1
+			: undefined;
+	const f = tree.edit(t).fields.find((x) => x.id === field)!;
 	// The engine reads what is left over from another kind as blank.
 	f.value = valueOf(f as Field) as typeof f.value;
 	apply(f, { ...op, p: ['value', ...rest] } as Op);
@@ -95,11 +118,15 @@ export function onTree(tree: Tree, op: Op): void {
 	const row =
 		f.kind === 'table' && rest.length === 1 && (f.value as Row[]).find((r) => r.id === rest[0]);
 	if (row && row.link && f.from && signed(f.from).text === row.link.table) row.link.table = f.from;
+	return undefined;
 }
 
 /** What someone's step did to a value, as an op of the engine's. */
 export function engineOp(op: Op, tree: Tree): Op | undefined {
-	const [root, id, , field, part, ...rest] = op.p;
+	const [root, id, key, field, part, ...rest] = op.p;
+	const along = Object.entries(SQUARE).find(([, x]) => x === key);
+	if (root === 'things' && along && op.k === 'set')
+		return { ...op, p: ['characters', id, 'values', along[0]], v: (op.v as number) + 1 };
 	if (root !== 'things' || part !== 'value') return undefined;
 	const clock = tree.find(id)?.fields.find((f) => f.id === field)?.kind === 'clock';
 	const p = clock

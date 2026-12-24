@@ -4,6 +4,7 @@
 	import { mapSize } from '../worker/tree';
 	import { CELL } from './desk.svelte';
 	import type { Game } from './game.svelte';
+	import Icon from './Icon.svelte';
 	import { squaresOf } from './scene/tokens.svelte';
 	import ThingButton from './ThingButton.svelte';
 
@@ -81,6 +82,7 @@
 			data-across={across}
 		>
 			<ThingButton {game} thing={t} look="token" />
+			{#if t.marked}<span class="aim"><Icon name="mark" /></span>{/if}
 			{#if by}
 				<b class="by">{game.nameOf(by)}</b>
 			{/if}
@@ -140,6 +142,17 @@
 		z-index: calc(9 - var(--across));
 		width: calc(var(--across) * 48px - 6px);
 		height: calc(var(--across) * 48px - 6px);
+	}
+	.aim {
+		position: absolute;
+		inset: -3px;
+		color: var(--red);
+		pointer-events: none;
+	}
+	.aim :global(svg) {
+		width: 100%;
+		height: 100%;
+		filter: drop-shadow(0 0 1px var(--paper));
 	}
 	.hand {
 		z-index: 10;

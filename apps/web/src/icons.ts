@@ -44,6 +44,7 @@ export const PATHS = {
 	fit: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
 	back: 'M20 12H4M11 5l-7 7 7 7',
 	swap: 'M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4',
+	mark: 'M2 7V2h5M17 2h5v5M22 17v5h-5M7 22H2v-5',
 	hidden: 'M3 12c3-5 6-7 9-7s6 2 9 7c-3 5-6 7-9 7s-6-2-9-7M4 20L20 4',
 	file: 'M12 16V4M7 9l5-5 5 5M4 15v5h16v-5',
 	undo: 'M4 9h10a5.500 5.500 0 0 1 0 11H8M8 5L4 9l4 4',

@@ -454,7 +454,7 @@ describe('all an older sheet could hold', () => {
 		expect(said(older.left).sort()).toMatchInlineSnapshot(`
 			[
 			  "Aim on Mira is called Aim 2 here.",
-			  "Fight on Keeper: the numbers X, Y no longer say where a token stands.",
+			  "Fight on Keeper: the numbers X, Y stay as they are, and what read them reads the token’s square.",
 			  "Hit on Mira: a Move always shows, so its condition is on its dice.",
 			  "Long on Mira: all past its first 20000 letters.",
 			  "Many on Mira names Talents, which stays behind.",
@@ -465,6 +465,85 @@ describe('all an older sheet could hold', () => {
 			  "{Curly} on Mira is called (Curly) here.",
 			]
 		`);
+	});
+});
+
+describe('a board and a map that rules heard', () => {
+	const tab = { tab: 'main', box };
+	const number = (id: string, label: string, more = {}) => ({
+		...{ id, label, kind: 'number', ...tab },
+		...more
+	});
+	const text = { id: 'name', name: 'Name', kind: 'text' };
+	const goblin = (id: string, x: number) => ({
+		...{ id, name: `Goblin ${id}`, tabs: [{ id: 'main', name: 'Main' }] },
+		fields: [
+			number('x', 'X'),
+			number('y', 'Y'),
+			number('hp', 'HP', {
+				rules: [
+					{
+						id: 'hit',
+						when: { press: 'gm!board' },
+						if: '@{gm!board} = "Goblin a"',
+						then: ['@hp -= 1']
+					},
+					{ id: 'step', when: { press: 'gm!map' }, then: ['@x += 2'] }
+				]
+			}),
+			{ id: 'far', label: 'Far', kind: 'formula', formula: 'ABS(@x-@{a!x}) & @{gm!map}', ...tab }
+		],
+		values: { x, y: 2, hp: 5 }
+	});
+	const room = open(
+		old({
+			version: 3,
+			clocks: [],
+			templates: [],
+			characters: [
+				{
+					...{ id: 'gm', name: 'Keeper', tabs: [{ id: 'main', name: 'Main' }] },
+					fields: [
+						{ id: 'board', label: 'Fight', kind: 'board', across: 'X', down: 'Y', ...tab },
+						{ id: 'places', label: 'Places', kind: 'table', columns: [text], ...tab },
+						{
+							id: 'map',
+							label: 'Town',
+							kind: 'map',
+							from: 'gm!places',
+							parents: { inn: '' },
+							...tab
+						}
+					],
+					values: { places: [{ id: 'inn', cells: { name: 'Inn' } }] }
+				},
+				goblin('a', 2),
+				goblin('b', 6)
+			]
+		})
+	);
+	const does = (m: object) => {
+		room.table.handle('gina', m as never);
+		room.table.changes();
+		room.table.settle();
+	};
+	const far = () =>
+		fieldOf(
+			room.table.view('gina').things.find((t) => t.name === 'Goblin b')!,
+			'Far'
+		)!.value;
+
+	it('runs them when a token is marked and when the group arrives', () => {
+		expect(far()).toBe('4');
+		const [a, b] = ['Goblin a', 'Goblin b'].map((n) => room.find(n));
+		does({ t: 'mark', id: b.id, on: true });
+		expect([room.value('Goblin a', 'HP'), room.value('Goblin b', 'HP')]).toEqual([5, 5]);
+		does({ t: 'mark', id: a.id, on: true });
+		expect([room.value('Goblin a', 'HP'), room.value('Goblin b', 'HP')]).toEqual([4, 4]);
+		does({ t: 'go', id: room.find('Inn').id });
+		expect(room.held('Fight').map((t) => t.x)).toEqual([3, 5]);
+		does({ t: 'move', id: a.id, to: room.find('Fight').id, x: 1, y: 1 });
+		expect(far()).toBe('4Inn');
 	});
 });
 

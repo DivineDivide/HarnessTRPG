@@ -5,6 +5,7 @@ import { refText, render } from 'engine/formula';
 import { plainName } from 'engine/markdown';
 import { hinted, ruled, ruledColumns } from 'engine/rules';
 import { engineKind } from '../../worker/fields';
+import { EVENTS } from '../../worker/given';
 import { namesIn, rowNames } from '../../worker/names';
 import type { Would } from '../../worker/play';
 import type { ViewColumn, ViewField, ViewRule, ViewThing } from '../../worker/protocol';
@@ -66,8 +67,24 @@ export function causes(game: Game, thing: ViewThing): Option[] {
 			label: holder ? `${x.name} (${holder})` : x.name,
 			icon: 'move'
 		};
+		const event = (id: string, label: string): Option => ({
+			value: `press ${x.id}!${id}`,
+			label,
+			icon: 'scene'
+		});
+		const place = { place: holder ? `${x.name} (${holder})` : x.name };
+		const holds = all.some((y) => y.parent === x.id && y.kind === 'scene');
 		return [
 			...(x.kind === 'move' ? [move] : []),
+			...(x.kind === 'scene' && x.inside
+				? [
+						event(EVENTS.mark, t('A token is marked in {place}', place)),
+						event(EVENTS.go, t('The group arrives in {place}', place)),
+						...(holds
+							? [event(EVENTS.within, t('The group arrives anywhere in {place}', place))]
+							: [])
+					]
+				: []),
 			...x.fields.flatMap((f): Option[] => {
 				const at = placed(x.id === thing.id || x.id === room, x, f.label);
 				if (f.kind === 'clock')

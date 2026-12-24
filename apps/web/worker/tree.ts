@@ -34,6 +34,8 @@ export interface ThingData {
 	lead?: Who;
 	/** On a scene, when the group last came: the highest is where it is. Never sent. */
 	visited?: number;
+	/** When it was marked on its scene's map, the highest there being last; below 0, taken off. Never sent. */
+	marked?: number;
 	fields: FieldData[];
 	/** The tabs of its sheet, once arranged. */
 	tabs?: Tab[];
@@ -127,6 +129,8 @@ export class Tree {
 	/** Each thing touched since the last `settle`, as it was; undefined was not there. */
 	private readonly was = new Map<string, Thing | undefined>();
 	private last = 0;
+	/** How many squares across a thing stands; a table answers for a Size that is a formula. */
+	span: (t: Thing) => number = spanOf;
 
 	constructor(
 		readonly rootId: string,
@@ -296,7 +300,8 @@ export class Tree {
 			id: ids.get(x.id)!,
 			parent: ids.get(x.parent!) ?? x.parent,
 			fields: x.fields.map((f) => refer(f, ids)),
-			visited: undefined
+			visited: undefined,
+			marked: undefined
 		});
 		const made = this.graft([t, ...inside].map(twin), this.get(t.parent));
 		if (t.x === undefined) this.offMap(made);
@@ -331,22 +336,78 @@ export class Tree {
 			delete t.x;
 			delete t.y;
 		} else if (at) {
-			const { columns, rows } = mapSize(parent);
-			t.x = keepOn(Math.trunc(at.x) || 0, spanOf(t), columns);
-			t.y = keepOn(Math.trunc(at.y) || 0, spanOf(t), rows);
+			Object.assign(t, this.kept(t, parent, at));
 		} else if (!same || t.x === undefined) {
-			Object.assign(t, this.freeCell(parent, spanOf(t)));
+			Object.assign(t, this.freeCell(parent, this.span(t)));
 		}
 		t.parent = parent.id;
 		if (same) return;
 		t.n = ++this.last;
 		delete t.spot;
+		delete t.marked;
 	}
 
 	/** Leaves it in its scene, but nowhere on the map. */
 	offMap(t: ThingData): void {
 		delete t.x;
 		delete t.y;
+		delete t.marked;
+	}
+
+	/** The square nearest to that one where all of it is on the scene's map. */
+	private kept(t: Thing, scene: Thing, at: { x: number; y: number }): { x: number; y: number } {
+		const { columns, rows } = mapSize(scene);
+		const size = this.span(t);
+		return {
+			x: keepOn(Math.trunc(at.x) || 0, size, columns),
+			y: keepOn(Math.trunc(at.y) || 0, size, rows)
+		};
+	}
+
+	/** The square where it is drawn on its scene's map, the first being 0; none off a map. */
+	square(of: Thing): { x: number; y: number } | undefined {
+		const t = this.now(of);
+		const scene = t.parent && this.things.get(t.parent);
+		if (!scene || scene.kind !== 'scene' || t.x === undefined || t.y === undefined)
+			return undefined;
+		return this.kept(t, scene, { x: t.x, y: t.y });
+	}
+
+	/** Moves it along its map, as far as the map goes; gives where it stands now. */
+	stand(of: Thing, along: 'x' | 'y', to: number): number {
+		const t = this.edit(of);
+		this.place(t, this.get(t.parent!), { ...this.square(t)!, [along]: Math.round(to) });
+		return t[along]!;
+	}
+
+	/** Sees it on its map: its square, and whether it is marked. */
+	onMap(v: Viewer, t: Thing): boolean {
+		return !!this.square(t) && this.sees(v, t) && this.opens(v, this.get(this.now(t).parent!));
+	}
+
+	/**
+	 * What is marked on each scene's map, by the scene, among the things that `may` allows. The
+	 * last of those counts, so that no mark goes for someone when a thing they don't see gets one.
+	 */
+	marks(may: (t: Thing) => boolean): Map<string, Thing> {
+		const last = new Map<string, Thing>();
+		for (const t of this.things.values()) {
+			if (!t.marked || !may(t)) continue;
+			const top = last.get(t.parent!);
+			if (Math.abs(t.marked) > Math.abs(top?.marked ?? 0)) last.set(t.parent!, t);
+		}
+		return new Map([...last].filter(([, t]) => t.marked! > 0));
+	}
+
+	/** Marks it, in place of those on its map that `over` allows; or takes its mark off. */
+	mark(t: Thing, on: boolean, over: (t: Thing) => boolean = () => false): void {
+		const beside = [...this.things.values()].filter(
+			(x) => x.marked && x.parent === t.parent && x.id !== t.id
+		);
+		const now = Math.abs(t.marked ?? 0);
+		const last = Math.max(0, now, ...beside.map((x) => Math.abs(x.marked!)));
+		this.edit(t).marked = on ? last + 1 : -now;
+		if (on) for (const x of beside) if (over(x)) delete this.edit(x).marked;
 	}
 
 	private freeCell(scene: Thing, size: number): { x: number; y: number } {
@@ -354,7 +415,9 @@ export class Tree {
 		const cells = (x: number, y: number, n: number) =>
 			Array.from({ length: n * n }, (_, i) => `${x + (i % n)},${y + Math.floor(i / n)}`);
 		const taken = new Set(
-			this.children(scene.id).flatMap((t) => (t.x === undefined ? [] : cells(t.x, t.y!, spanOf(t))))
+			this.children(scene.id).flatMap((t) =>
+				t.x === undefined ? [] : cells(t.x, t.y!, this.span(t))
+			)
 		);
 		for (let y = 0; y <= rows - size; y++)
 			for (let x = 0; x <= columns - size; x++)
@@ -426,15 +489,23 @@ export class Tree {
 	}
 
 	/**
-	 * Where the group is as far as this person knows: the last scene it came to that they may
+	 * Where the group is as far as all these people know: the last scene it came to that they may
 	 * open. Had they no mark while it is elsewhere, that would tell of a place they don't know.
 	 */
-	group(v: Viewer): Thing | undefined {
-		return this.latest((t) => this.opens(v, t));
+	group(...who: Viewer[]): Thing | undefined {
+		return this.latest((t) => who.every((v) => this.opens(v, t)));
 	}
 
-	/** Moves the group to this scene. */
-	visit(t: Thing): void {
+	/**
+	 * Moves the group to this scene. When it was `secret` where it has been since it was last here,
+	 * that is forgotten instead: a visit counted anew would tell whoever takes the last one back.
+	 */
+	visit(t: Thing, secret: (t: Thing) => boolean = () => false): void {
+		const since = [...this.things.values()].filter((x) => (x.visited ?? 0) > (t.visited ?? 0));
+		if (t.visited && since.every(secret)) {
+			for (const x of since) delete this.edit(x).visited;
+			return;
+		}
 		const last = this.latest(() => true);
 		if (last?.id !== t.id) this.edit(t).visited = (last?.visited ?? 0) + 1;
 	}

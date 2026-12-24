@@ -3,6 +3,7 @@
 </script>
 
 <script lang="ts">
+	import { shortcut } from '../shortcuts.svelte';
 	import { t } from '../text';
 	import WhoPick from '../WhoPick.svelte';
 	import type { SectionProps } from '.';
@@ -16,6 +17,10 @@
 			game.me.gm &&
 			(!!thing.lead || game.holds(thing.id).some((x) => x.kind === 'scene'))
 	);
+	const marks = $derived(scene?.kind === 'scene' && !off);
+	const does = $derived(thing.marked ? t('Take the mark off') : t('Mark it'));
+	const mark = () => game.send({ t: 'mark', id: thing.id, on: !thing.marked });
+	$effect(() => (marks ? shortcut({ keys: 'm', does, run: mark, once: true }) : undefined));
 </script>
 
 {#if leads}
@@ -27,19 +32,27 @@
 		pick={(who) => game.send({ t: 'lead', id: thing.id, who })}
 	/>
 {/if}
-{#if thing.take && scene?.kind === 'scene'}
+{#if scene?.kind === 'scene' && (marks || thing.take)}
 	<div class="buttons">
-		<button
-			class="btn"
-			onclick={() => game.send({ t: off ? 'move' : 'offMap', id: thing.id, to: scene.id })}
-		>
-			{off ? t('Put it on the map') : t('Take it off the map')}
-		</button>
+		{#if marks}
+			<button class="btn" onclick={mark}>{does}</button>
+		{/if}
+		{#if thing.take}
+			<button
+				class="btn"
+				onclick={() => game.send({ t: off ? 'move' : 'offMap', id: thing.id, to: scene.id })}
+			>
+				{off ? t('Put it on the map') : t('Take it off the map')}
+			</button>
+		{/if}
 	</div>
 {/if}
 
 <style>
 	.buttons {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
 		margin-top: 8px;
 	}
 </style>

@@ -35,6 +35,9 @@ game's rules: people apply them.
   - `rows.ts` is what each person is sent of a table field's rows, and how a row follows the
     table it was taken from.
   - `play.ts` runs the rules a press or a turn sets off, and says who may know of it.
+  - `given.ts` names what can be asked of a thing that has no field for it, such as its square
+    or what is marked. A GM's formula reads a mark or a place only as far as every player who sees
+    its thing knows of it, since it names the scene and not what is hidden there.
   - `room.ts` is the Durable Object around them: a row per thing, a row per change that also
     holds what takes it back, and the sockets. Each person gets only what changed for them.
   - `here.ts` is who has what open, kept with each socket. Pointers go from page to page over

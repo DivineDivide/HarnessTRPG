@@ -28,10 +28,16 @@
 		return [...word].length <= 2 ? word : '';
 	});
 	const about = $derived(
-		[t(KIND_LABEL[thing.kind]), thing.owner && game.nameOf(thing.owner), hidden && t('hidden')]
+		[
+			t(KIND_LABEL[thing.kind]),
+			thing.owner && game.nameOf(thing.owner),
+			hidden && t('hidden'),
+			thing.marked && t('marked')
+		]
 			.filter(Boolean)
 			.join(', ')
 	);
+	const called = $derived(thing.marked ? t('{thing}, marked', { thing: thing.name }) : thing.name);
 	let touched = false;
 
 	function down(e: PointerEvent) {
@@ -94,7 +100,7 @@
 	class:mine={thing.owner === game.me.id}
 	class:glyph={look === 'token' && glyph && !thing.picture}
 	aria-current={on}
-	aria-label={look === 'token' ? thing.name : undefined}
+	aria-label={look === 'token' ? called : undefined}
 	data-tip={look === 'token' ? `${thing.name} (${about})` : about}
 	data-drop={thing.id}
 	onpointerdown={down}
@@ -119,6 +125,7 @@
 	{#if look !== 'token' || tray || (thing.kind === 'character' && !glyph)}
 		<span class="name">{thing.name}</span>
 	{/if}
+	{#if thing.marked && look === 'row'}<Icon name="mark" />{/if}
 	{#if hidden && look === 'row'}<Icon name="hidden" />{/if}
 </button>
 
