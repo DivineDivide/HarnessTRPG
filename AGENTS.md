@@ -2,9 +2,10 @@
 
 ## Checks
 
-CI runs `npm run lint` (prettier; `npm run format` fixes it), `npm run check`, `npm test`
-and `npm run build`; run them before a pull request. `npm run dev` serves the site and its
-Worker on http://localhost:7480.
+`npm run verify` runs them all, a line for each: format, types, build and unit tests at once,
+then the browser. Run it before a pull request; a line that fails names the command that runs
+it alone. CI runs all but the browser. `npm run dev` serves the site and its Worker on
+http://localhost:7480.
 
 The browser checks are the stories in `apps/web/e2e/checks`, on Playwright and the Chrome that
 is installed. `npm run e2e maps` runs one, and `SHOTS=1` keeps its pictures in
