@@ -380,7 +380,7 @@ export class Tree {
 		} else if (at) {
 			Object.assign(t, this.kept(t, parent, at));
 		} else if (!same || t.x === undefined) {
-			Object.assign(t, this.freeCell(parent, this.span(t)));
+			Object.assign(t, this.freeCell(parent, t));
 		}
 		t.parent = parent.id;
 		if (same) return;
@@ -452,13 +452,16 @@ export class Tree {
 		if (on) for (const x of beside) if (over(x)) delete this.edit(x).marked;
 	}
 
-	private freeCell(scene: Thing, size: number): { x: number; y: number } {
+	/** A token that not everyone sees takes no square here, or the gap it leaves would show it. */
+	private freeCell(scene: Thing, moved: Thing): { x: number; y: number } {
 		const { columns, rows } = mapSize(scene);
+		const size = this.span(moved);
+		const secret = moved.seen?.length === 0;
 		const cells = (x: number, y: number, n: number) =>
 			Array.from({ length: n * n }, (_, i) => `${x + (i % n)},${y + Math.floor(i / n)}`);
 		const taken = new Set(
 			this.children(scene.id).flatMap((t) =>
-				t.x === undefined ? [] : cells(t.x, t.y!, this.span(t))
+				t.x === undefined || (t.seen && !secret) ? [] : cells(t.x, t.y!, this.span(t))
 			)
 		);
 		for (let y = 0; y <= rows - size; y++)

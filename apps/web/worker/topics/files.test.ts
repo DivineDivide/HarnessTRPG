@@ -179,8 +179,13 @@ describe('a file added to an open room', () => {
 		const things = [0, 1].map((n) => ({ kind: 'item', name: `Coin ${n}` }));
 		const room = { kind: 'room', name: 'Coins', holds: things };
 		g.add('gina', 'Hall', { format: 1, dice: 'DiceBot', room });
-		const cells = g.table.tree.children(g.id('Hall')).map((t) => `${t.x},${t.y}`);
-		expect(new Set(cells).size).toBe(5);
+		// Of what he sees: one that made room for a hidden thing would show him where it is.
+		const cells = g.table
+			.view('bob')
+			.things.filter((t) => t.parent === g.id('Hall'))
+			.map((t) => `${t.x},${t.y}`);
+		expect(cells).toHaveLength(4);
+		expect(new Set(cells).size).toBe(4);
 		expect(g.log().bob).toBe('adds Coin 0 and Coin 1 from a file to Hall');
 	});
 
