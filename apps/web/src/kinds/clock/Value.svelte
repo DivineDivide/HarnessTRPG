@@ -56,11 +56,4 @@
 		width: 14px;
 		height: 14px;
 	}
-	.btn[aria-disabled='true'],
-	.btn[aria-disabled='true']:hover {
-		border-color: var(--hair);
-		background: none;
-		color: var(--muted);
-		cursor: default;
-	}
 </style>

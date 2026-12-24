@@ -398,7 +398,7 @@ textarea {
 
 /* A finger leaves its hover behind, so only a mouse gets one. */
 @media (hover: hover) {
-	.btn:hover:not(:disabled) {
+	.btn:hover:not(:disabled, [aria-disabled='true']) {
 		background: var(--ink);
 		color: var(--paper);
 	}
@@ -411,17 +411,20 @@ textarea {
 }
 
 @media (hover: hover) {
-	.btn.main:hover:not(:disabled) {
+	.btn.main:hover:not(:disabled, [aria-disabled='true']) {
 		border-color: var(--ink);
 		background: var(--ink);
 		color: var(--paper);
 	}
 }
 
-.btn:disabled {
+/* One that can say why it is off stays in reach of the keyboard, so it is only called disabled. */
+.btn:disabled,
+.btn[aria-disabled='true'] {
 	border-color: var(--hair);
 	background: none;
 	color: var(--muted);
+	cursor: default;
 }
 
 .quiet {
