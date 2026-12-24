@@ -176,6 +176,8 @@ async function join(browser: Browser, info: TestInfo, name: string, screen: Scre
 			await finger('touchMove', [a[0] + ((b[0] - a[0]) * i) / 8, a[1] + ((b[1] - a[1]) * i) / 8]);
 			await wait(16);
 		}
+		// Lifted while it moves, it flicks, and Chrome on Linux ignores a tap for half a second after.
+		await wait(100);
 		await finger('touchEnd');
 		await wait(200);
 	};
