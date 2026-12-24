@@ -326,6 +326,21 @@ test('a table is set up, laid out as cards and flipped', async ({ person }) => {
 	await gm.click('[aria-label="Move Total forward"]');
 	await gm.until(`${heads}==='Name,Stacks,Total,Left'`);
 
+	// A choice from another table fills the row it is picked in.
+	await gm.click('[aria-label="Settings of Total"]');
+	await gm.click('[aria-label="Settings of Left"]');
+	await gm.choose('Holds', 'Choice from a list');
+	await gm.choose('Choices from', 'Smithy: Weapons');
+	await gm.click(await gm.place(`${cell('Statuses', 2, 'Left')}?.querySelector('.pick')`));
+	await gm.until(`document.querySelectorAll('.panel [role=option]').length===50`);
+	await gm.write('knife 60');
+	await gm.until(`document.querySelectorAll('.panel [role=option]').length===1`);
+	await gm.key('Enter');
+	await soon(
+		'a choice fills its row',
+		async () => (await gm.js(said(cell('Statuses', 2, 'Name')))) === 'Knife 60'
+	);
+
 	// One sample card says how all are laid out.
 	await gm.click('.settings .btn|Cards');
 	await gm.until(
@@ -370,6 +385,13 @@ test('a sheet with tables, on a screen and on a phone', async ({ person }) => {
 	await gm.key('PageUp');
 	await soon('a key flips back', async () => (await names(0)) === first);
 	await gm.shot('sheet');
+	const grip = (name: string) =>
+		gm.place(`${table(0)}.querySelector('[aria-label="Row ${name}"]')`);
+	const above = await grip('Item 1');
+	await gm.drag(await grip('Item 3'), [above[0], above[1] - 12]);
+	await soon('a row is dragged by its handle', async () =>
+		(await names(0)).startsWith('Item 3,Item 1,Item 2')
+	);
 
 	// Every card is laid out as the others are.
 	const spots = await gm.js(
