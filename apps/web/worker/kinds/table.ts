@@ -1,11 +1,21 @@
-import { blank, cellOf, fits, tagsIn, type Cell, type Column, type Row } from 'engine/doc';
+import {
+	blank,
+	cellOf,
+	fits,
+	tagsIn,
+	type Cell,
+	type Column,
+	type Row,
+	type Rule
+} from 'engine/doc';
+import { refText } from 'engine/formula';
 import type { KindRules } from '.';
 import type { Field, FieldKind, Fixed, Values } from '../fields';
 import { cleanText, LIMITS } from '../limits';
 import { newId } from '../tree';
 import { untyped } from './untyped';
 
-/** The kinds a column can be given, in the order they are offered. A file may bring a button. */
+/** The kinds a column can be given, in the order they are offered. */
 export const COLUMN_KINDS = [
 	'text',
 	'number',
@@ -14,12 +24,16 @@ export const COLUMN_KINDS = [
 	'choice',
 	'tags',
 	'image',
-	'formula'
-] as const satisfies readonly (FieldKind & Column['kind'])[];
+	'formula',
+	'button'
+] as const satisfies readonly Column['kind'][];
 export type ColumnKind = (typeof COLUMN_KINDS)[number];
 
 export const MOST_ROWS = 1000;
 export const MOST_COLUMNS = 30;
+/** Rules on one field or column, and lines in one of them. */
+export const MOST_RULES = 20;
+export const MOST_LINES = 20;
 
 export const newColumn = (name: string, kind: ColumnKind): Column => ({
 	id: newId(),
@@ -28,14 +42,32 @@ export const newColumn = (name: string, kind: ColumnKind): Column => ({
 	...(kind === 'resource' && { bar: true })
 });
 
-/** Tables ready to use, by the name they are picked by. */
+/**
+ * Tables ready to use, by the name they are picked by. `turn` is the room's clock, if it has one,
+ * and `sign` puts the name of whoever picks it to its rules.
+ */
 export const READY = {
-	Statuses: (): Column[] => [
-		newColumn('Name', 'text'),
-		newColumn('Stacks', 'number'),
-		newColumn('Left', 'number')
-	]
+	Statuses(turn?: string, sign: (text: string) => string = (text) => text): Column[] {
+		const left = newColumn('Left', 'number');
+		const at = refText(left.id);
+		if (turn)
+			left.rules = [
+				{ id: newId(), when: { tick: turn }, if: sign(`${at} > 0`), then: [sign(`${at} -= 1`)] }
+			];
+		return [newColumn('Name', 'text'), newColumn('Stacks', 'number'), left];
+	}
 };
+
+/** What is wrong with rules that someone wrote by hand; their shape is the engine's to check. */
+export function wrongRules(rules: unknown): string | undefined {
+	if (!Array.isArray(rules)) return undefined;
+	const long = (r: Rule) => [r?.if, ...(Array.isArray(r?.then) ? r.then : [])].some(tooLong);
+	if (rules.length > MOST_RULES) return `has more than ${MOST_RULES} rules in one place`;
+	return rules.some((r: Rule) => r?.then?.length > MOST_LINES || long(r))
+		? 'has a rule that is too long'
+		: undefined;
+}
+const tooLong = (part: unknown) => typeof part === 'string' && part.length > LIMITS.text;
 
 /** What a cell holds that fits its column; what is left over from another kind is none. */
 export function held(r: Fixed<Row>, c: Fixed<Column>): Cell | undefined {
@@ -79,6 +111,8 @@ export function wrongIn(columns: unknown, rows: readonly Row[]): string | undefi
 		if (!Array.isArray(columns) || columns.length > MOST_COLUMNS || !own(columns))
 			return 'has malformed columns';
 		if (!columns.every(named)) return 'has malformed columns';
+		const wrong = columns.map((c: Column) => wrongRules(c.rules)).find(Boolean);
+		if (wrong) return wrong;
 	}
 	if (rows.length > MOST_ROWS || !own(rows)) return 'has malformed rows';
 	const cell = (v: unknown) =>

@@ -1524,7 +1524,7 @@ export function compileLine(text: string, names: Name[]): string {
 	}
 	const why =
 		who.of !== undefined
-			? `is on another character, which a rule only reads: put the rule on ${who.of}'s ${who.label} instead, which can run on a button here as Name!Button`
+			? `is on another thing, which a rule here only reads: put a rule on ${who.of}'s ${who.label} instead`
 			: target.col !== undefined
 				? "can't be changed by a rule"
 				: unwritable(who.kind, target.prop, op, !!line.cells);

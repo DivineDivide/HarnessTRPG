@@ -2,7 +2,7 @@
 	import { fieldOf } from '../worker/fields';
 	import type { ViewThing } from '../worker/protocol';
 	import type { Game } from './game.svelte';
-	import { t } from './text';
+	import Press from './rules/Press.svelte';
 	import ThingButton from './ThingButton.svelte';
 
 	let {
@@ -25,14 +25,7 @@
 	<div class="move">
 		<ThingButton {game} thing={move} look="row" />
 		<span class="muted">{dice(move)}</span>
-		<button
-			class="btn main"
-			disabled={!move.use}
-			aria-label={t('Roll {move}', { move: move.name })}
-			onclick={() => game.ask({ t: 'press', id: move.id })}
-		>
-			{t('Roll')}
-		</button>
+		<Press {game} thing={move} name={move.name} spelled />
 	</div>
 {/each}
 {#if rest.length}
@@ -44,14 +37,20 @@
 <style>
 	.move {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
-		gap: 8px;
+		gap: 0 8px;
 		padding: 4px 0;
 		border-bottom: 1px solid var(--hair);
 	}
 	.move > span {
 		overflow-wrap: anywhere;
 		text-align: right;
+	}
+	/* In line with the Move's name. */
+	.move > :global(ul) {
+		margin-top: -6px;
+		padding-left: 28px;
 	}
 	.grid {
 		display: grid;

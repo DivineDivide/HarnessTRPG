@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { FormulaError, highlight, render, suggest } from 'engine/formula';
 	import { tick, untrack } from 'svelte';
-	import { namesIn, readTyped, rowNames } from '../../worker/names';
+	import { namesIn, readTyped, rowNames, type Part } from '../../worker/names';
 	import type { ViewColumn } from '../../worker/protocol';
 	import type { SettingsProps } from '../settings';
 	import { t } from '../text';
@@ -16,16 +16,19 @@
 		label,
 		placeholder,
 		wrong,
-		row = []
+		row = [],
+		rule
 	}: SettingsProps & {
 		/** Which of the field's texts it writes. */
-		part: 'formula' | 'showIf';
+		part: 'formula' | 'showIf' | Exclude<Part, 'formula'>;
 		label: string;
 		placeholder: string;
 		/** What is the matter with it as it stands. */
 		wrong?: string;
 		/** The table's columns, when it is worked out row by row. */
 		row?: readonly ViewColumn[];
+		/** One part of a rule, which may roll dice: as it stands, and what keeps it anew. */
+		rule?: { text: string; write: (text: string) => void; unnamed?: boolean };
 	} = $props();
 
 	const uid = $props.id();
@@ -39,8 +42,8 @@
 
 	const things = $derived(game.conn.view?.things ?? []);
 	const names = $derived([...rowNames(row), ...namesIn(things, thing.id)]);
-	const stored = $derived(field[part] ?? '');
-	const written = (text: string) => text && `=${render(text, names)}`;
+	const stored = $derived(rule ? rule.text : (field[part as 'formula'] ?? ''));
+	const written = (text: string) => text && `${rule ? '' : '='}${render(text, names)}`;
 	let text = $state(untrack(() => written(stored)));
 
 	// What someone else makes of it shows, unless this box holds words not sent yet.
@@ -52,9 +55,13 @@
 		});
 	});
 
+	/** Something a rule names was removed, or is kept from this person. */
+	const lost = $derived(
+		rule && written(stored).includes('#REF!') ? t('It names something gone, or kept from you.') : ''
+	);
 	const pieces = $derived(highlight(text, names));
-	/** A picture has no value to read. */
-	const offered = $derived(names.filter((n) => n.kind !== 'image'));
+	/** A picture and a button have no value to read. */
+	const offered = $derived(names.filter((n) => n.kind !== 'image' && n.kind !== 'button'));
 	const hints = $derived(asking ? suggest(text, caret, offered) : { from: 0, options: [] });
 	const chosen = $derived(Math.min(at, hints.options.length - 1));
 
@@ -62,15 +69,20 @@
 		typing = asking = false;
 		let next: string;
 		try {
-			next = readTyped(text, things, thing.id, row);
+			next = readTyped(text, things, thing.id, row, rule ? (part as Part) : 'formula');
 		} catch (e) {
 			if (!(e instanceof FormulaError)) throw e;
 			problem = t("That can't be read: {why}.", { why: e.message });
 			return;
 		}
 		problem = '';
-		if (next !== stored)
-			game.send({ t: 'formula', id: thing.id, field: field.id, part, text: next });
+		if (next !== stored) {
+			if (rule) rule.write(next);
+			else {
+				const to = { id: thing.id, field: field.id, part: part as 'formula' };
+				game.send({ t: 'formula', ...to, text: next });
+			}
+		}
 		text = written(next);
 	}
 
@@ -112,7 +124,7 @@
 
 <!-- Named for no field, so that nobody else is told what is typed here. -->
 <div class="formula" data-field="">
-	<label for={uid}>{label}</label>
+	<label for={uid} class:unnamed={rule?.unnamed}>{label}</label>
 	<div class="box">
 		<!-- The box's own letters are clear, over a coloured copy that also gives it its height. -->
 		<pre aria-hidden="true">{#each pieces as p, i (i)}<span class="{p.paint} d{p.depth ?? ''}"
@@ -166,7 +178,7 @@
 			</div>
 		{/if}
 	</div>
-	<p id="{uid}-why" class="error" aria-live="polite">{problem || wrong}</p>
+	<p id="{uid}-why" class="error" aria-live="polite">{problem || wrong || lost}</p>
 </div>
 
 <style>
@@ -183,6 +195,14 @@
 	}
 	label {
 		color: var(--muted);
+	}
+	/* Under the first of several, whose name says what all are. */
+	.unnamed {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
 	}
 	.box {
 		position: relative;

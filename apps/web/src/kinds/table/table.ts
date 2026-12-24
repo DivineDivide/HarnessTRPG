@@ -24,17 +24,18 @@ const through = (game: Game, turn: (m: Told) => ClientMessage): Game =>
 		}
 	});
 
-export const columnsOf = (f: ViewField) =>
-	((f.columns ?? []) as readonly ViewColumn[]).filter((c) => c.kind !== 'button');
+export const columnsOf = (f: ViewField) => (f.columns ?? []) as readonly ViewColumn[];
 export const rowsOf = (f: ViewField) =>
 	(Array.isArray(f.value) ? f.value : []) as readonly ViewRow[];
 
 /** The column its rows are known by, as the room picks it. */
-export const nameOf = (columns: readonly ViewColumn[]) =>
-	columns.find((c) => c.name.trim().toLowerCase() === 'name') ?? columns[0];
+export function nameOf(columns: readonly ViewColumn[]): ViewColumn | undefined {
+	const named = columns.filter((c) => c.kind !== 'button');
+	return named.find((c) => c.name.trim().toLowerCase() === 'name') ?? named[0];
+}
 
 export function rowName(columns: readonly ViewColumn[], row: ViewRow): string {
-	const v = row.cells[nameOf(columns)?.id];
+	const v = row.cells[nameOf(columns)?.id ?? ''];
 	return typeof v === 'string' || typeof v === 'number' ? String(v).trim() : '';
 }
 
@@ -62,6 +63,8 @@ export function columnGame({ game, thing, field }: Place, column: string): Game 
 		if (m.t === 'choices') return { t: 'columnChoices', ...at, text: m.text };
 		if (m.t === 'boxes') return { t: 'columnBoxes', ...at, text: m.text };
 		if (m.t === 'formula') return { t: 'columnFormula', ...at, part: m.part, text: m.text };
+		if (m.t === 'addRule' || m.t === 'removeRule' || m.t === 'ruleWhen' || m.t === 'ruleText')
+			return { ...m, ...at };
 		return m;
 	});
 }
@@ -91,7 +94,8 @@ const LEAST: Partial<Record<ViewColumn['kind'], number>> = {
 	number: 58,
 	resource: 130,
 	track: 104,
-	formula: 64
+	formula: 64,
+	button: 64
 };
 export const leastOf = (c: ViewColumn) =>
 	Math.max(LEAST[c.kind] ?? 110, Math.min(110, c.name.length * 8 + 12));

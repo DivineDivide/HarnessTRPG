@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ClockKeys from './ClockKeys.svelte';
 	import type { Game } from './game.svelte';
 	import { t } from './text';
 
@@ -15,6 +16,9 @@
 		return () => clearTimeout(timer);
 	});
 </script>
+
+<!-- Here since this part is there whichever panes are open. -->
+<ClockKeys {game} />
 
 {#if conn.status === 'offline'}
 	<div class="toast" role="status">

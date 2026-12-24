@@ -1,10 +1,11 @@
 // What the page and a room say to each other over the room's socket, as JSON.
 import type { RtcDown } from 'engine/cursor';
-import type { Column, Row } from 'engine/doc';
+import type { Column, Row, Rule } from 'engine/doc';
 import type { Op } from 'engine/sync';
 import type { Field, Fixed, Tab } from './fields';
 import type { Here } from './here';
 import type { LiveMessage } from './live';
+import type { Does, Would } from './play';
 import type { Offer } from './rows';
 import type { Words } from './say';
 import type { Spot } from './spots';
@@ -39,6 +40,12 @@ export type ViewColumn = Column & {
 	offWhy?: string;
 };
 
+/** A rule, for those who may change what it stands on. */
+export type ViewRule = Fixed<Rule> & {
+	/** Whoever wrote it may not know of what it hears, so it stays silent. Only the GM is told. */
+	deaf?: true;
+};
+
 export interface ViewRow extends Row {
 	/** Set when it follows another table's row: the columns whose cells are that row's. */
 	follows?: string[];
@@ -46,6 +53,8 @@ export interface ViewRow extends Row {
 	off?: string[];
 	/** By column, why its formula has no answer: a phrase. */
 	why?: Record<string, string>;
+	/** By column, why its button would do nothing here. */
+	dead?: Record<string, Words>;
 }
 
 /** What a table's source offers for a search. */
@@ -93,6 +102,10 @@ export interface ViewThing {
 	edit: boolean;
 	take: boolean;
 	use: boolean;
+	/** What a press of a Move does, for whoever may press it. */
+	does?: Does;
+	/** By button column, what its press does in any row, for whoever may press it. */
+	presses?: Record<string, Would[]>;
 	/** The rest is set only for those who may change it. Unset, its holder's owner has it. */
 	ownerSet?: boolean;
 	seen?: Fixed<Who>;

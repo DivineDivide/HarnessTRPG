@@ -15,6 +15,7 @@ import { get, type Op } from 'engine/sync';
 import { valueOf, type Field, type Fixed } from './fields';
 import { WHY, type Answers } from './formulas';
 import { blankCells, held } from './kinds/table';
+import { rulesView } from './play';
 import type { ViewColumn, ViewRow } from './protocol';
 import { signed, unsigned } from './sheet';
 import type { Table } from './table';
@@ -144,6 +145,11 @@ export function tableView(
 		const out: ViewRow = { id: r.id, cells: {} };
 		const off: string[] = [];
 		for (const c of columns) {
+			if (c.kind === 'button') {
+				const { dead } = table.buttons.does(v, t, false, c.id, { table: f.id, row: r });
+				if (dead) (out.dead ??= {})[c.id] = dead;
+				continue;
+			}
 			const on = answers.onCell(t, f, c, r);
 			if (isErr(on)) broken.set(c.id, WHY[on.err]);
 			if (on !== true && !edit) continue;
@@ -176,7 +182,7 @@ export function tableView(
 					...(formula && { formula: answers.text(v, t, formula) }),
 					...(showIf && { showIf: answers.text(v, t, showIf) }),
 					...(from && { from: known(signed(from).text) }),
-					...(rules && { rules: known(rules) as Column['rules'] }),
+					...(rules && { rules: rulesView(table, v, t, rules) as Column['rules'] }),
 					...(own && { own }),
 					...(why && { offWhy: why })
 				};

@@ -795,7 +795,7 @@ describe('another character, as Name!Label', () => {
 
 	it('lets a rule read another character but never change it', () => {
 		const { known } = room();
-		expect(() => compileLine('GM!Base -= 1', known)).toThrow('another character');
+		expect(() => compileLine('GM!Base -= 1', known)).toThrow('another thing');
 		expect(compileLine('Weapons = GM!Base', known)).toBe('@f0 = @{gm!base}');
 	});
 

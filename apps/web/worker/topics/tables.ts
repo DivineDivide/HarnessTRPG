@@ -23,6 +23,7 @@ import {
 import { MOST_BOXES } from '../kinds/track';
 import { readNumber } from '../kinds/typed';
 import { cleanLabel, cleanText, TableError } from '../limits';
+import { roomClock } from '../play';
 import {
 	columnsOf,
 	drawsUnread,
@@ -35,6 +36,7 @@ import {
 	taken
 } from '../rows';
 import { say, type Words } from '../say';
+import { sign } from '../sheet';
 import type { Result, Table } from '../table';
 import { newId, type Thing, type Viewer } from '../tree';
 import { editField, fieldOn } from './fields';
@@ -84,7 +86,8 @@ function shows({ answers, t, f, r }: Seen, v: Viewer, c?: Fixed<Column>): boolea
 	return answers.shows(v, t, f) && (!c || answers.showsCell(v, t, f, c, r));
 }
 
-function called(s: Seen, v: Viewer): Words {
+/** What a row is called, for someone who may not be shown its name. */
+export function called(s: Seen, v: Viewer): Words {
 	const c = nameColumn({ columns: columnsOf(s.f) as Column[] });
 	const name = c && shows(s, v, c) ? rowName(s.answers, s.t, s.f, s.r).trim() : '';
 	return name.length > 60 ? `${name.slice(0, 59)}…` : name || say('a row');
@@ -143,7 +146,7 @@ const asTyped = (v: Cell): string =>
 function recastCells(rows: Row[], was: Fixed<Column>, now: Column, at: Typing): void {
 	for (const r of rows) {
 		const v = held(r, was);
-		if (v === undefined || now.kind === 'formula') continue;
+		if (v === undefined || now.kind === 'formula' || now.kind === 'button') continue;
 		try {
 			const f = { ...asField(r, now), value: blank(now.kind) } as Field;
 			const { value } = KIND[now.kind as FieldKind].typed(f, asTyped(v), at);
@@ -431,7 +434,9 @@ export const tables = {
 		if (rowsOf(was).length)
 			throw new TableError(say('{field} has rows already.', { field: was.label }));
 		const f = editTable(table, thing, was);
-		f.columns = READY[m.ready as keyof typeof READY]();
+		f.columns = READY[m.ready as keyof typeof READY](roomClock(table, v, thing), (text) =>
+			sign(v, text)
+		);
 		if (drawsUnread(table.answers, v, thing, was)) for (const c of f.columns) c.own = true;
 		return tellSet(table, v, thing, was, say('{field} changed', { field: was.label }));
 	},

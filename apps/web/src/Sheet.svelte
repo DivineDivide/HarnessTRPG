@@ -3,6 +3,7 @@
 	import FieldRow from './FieldRow.svelte';
 	import Holds from './Holds.svelte';
 	import Arranged from './sheet/Arranged.svelte';
+	import Press from './rules/Press.svelte';
 	import { t } from './text';
 	import type { BodyProps } from './bodies';
 
@@ -32,13 +33,7 @@
 			</div>
 		{/if}
 		{#if thing.kind === 'move'}
-			<button
-				class="btn main roll"
-				disabled={!thing.use}
-				onclick={() => game.ask({ t: 'press', id: thing.id })}
-			>
-				{t('Roll')}
-			</button>
+			<div class="roll"><Press {game} {thing} spelled /></div>
 		{/if}
 		<Holds {game} {thing} />
 		{#if empty}<p class="muted">{t('Empty. Drop something in.')}</p>{/if}
@@ -70,7 +65,7 @@
 	.fields :global(.wide) {
 		grid-column: 1 / -1;
 	}
-	.roll {
+	.roll > :global(.btn) {
 		width: 100%;
 	}
 </style>

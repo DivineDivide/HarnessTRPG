@@ -1,10 +1,12 @@
 <script lang="ts">
-	import { KIND_NAME } from '../../../worker/kinds';
+	import { COLUMN_NAME } from '../../../worker/kinds';
 	import { COLUMN_KINDS, type ColumnKind } from '../../../worker/kinds/table';
 	import type { ViewColumn } from '../../../worker/protocol';
 	import FormulaBox from '../../formula/FormulaBox.svelte';
 	import Icon from '../../Icon.svelte';
+	import { drivenBy } from '../../rules/hint';
 	import Select from '../../Select.svelte';
+	import Rules from '../../settings/Rules.svelte';
 	import { t } from '../../text';
 	import Choices from '../choice/Settings.svelte';
 	import Boxes from '../track/Settings.svelte';
@@ -36,7 +38,11 @@
 	const through = $derived(columnGame({ game, thing, field }, column.id));
 	const as = $derived(columnField(column, rowsOf(field)));
 	const on = $derived({ id: thing.id, field: field.id, column: column.id });
-	const kinds = $derived(COLUMN_KINDS.map((k) => ({ value: k, label: t(KIND_NAME[k]) })));
+	const kinds = $derived(COLUMN_KINDS.map((k) => ({ value: k, label: t(COLUMN_NAME(k)) })));
+	const drives = $derived.by(() => {
+		const all = drivenBy(game, thing, field, column.id).map((x) => x.label);
+		return all.length ? t('It drives {all}.', { all: all.join(', ') }) : '';
+	});
 	const typed = new Typed(
 		() => ({ game: through, thing, field: as }),
 		() => column.name,
@@ -127,16 +133,23 @@
 					placeholder={t('=Damage*2')}
 				/>
 			{/if}
-			<FormulaBox
-				game={through}
-				{thing}
-				field={as}
-				row={columnsOf(field)}
-				part="showIf"
-				label={t('Shown if')}
-				placeholder={t('=Known="yes"')}
-				wrong={column.offWhy && `${t(column.offWhy)} ${t('It stays hidden meanwhile.')}`}
-			/>
+			{#if column.kind === 'button'}
+				<p class="muted">
+					{drives || t('What it does is a rule of the field or column it changes.')}
+				</p>
+			{:else}
+				<FormulaBox
+					game={through}
+					{thing}
+					field={as}
+					row={columnsOf(field)}
+					part="showIf"
+					label={t('Shown if')}
+					placeholder={t('=Known="yes"')}
+					wrong={column.offWhy && `${t(column.offWhy)} ${t('It stays hidden meanwhile.')}`}
+				/>
+				<Rules game={through} {thing} field={as} row={columnsOf(field)} />
+			{/if}
 		</div>
 	{/if}
 </li>

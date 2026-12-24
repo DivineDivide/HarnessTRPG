@@ -364,8 +364,10 @@ describe('Table', () => {
 			{ id: 'r', when: { press: 'x' }, then: ['HP -= [The vampire]!Bite'] }
 		];
 		table.settle();
-		expect(JSON.stringify(find('bob', 'Bob'))).toContain('vampire');
-		expect(JSON.stringify(find('alice', 'Bob'))).not.toContain('vampire');
+		expect(JSON.stringify(find('gina', 'Bob'))).toContain('vampire');
+		// To Bob, who may change it, a rule reads as a formula would: what he may not know is #REF!.
+		expect(JSON.stringify(find('bob', 'Bob'))).toContain('HP -= #REF!');
+		expect(JSON.stringify(find('alice', 'Bob'))).not.toMatch(/vampire|rules|HP -=/);
 		send('gina', { t: 'rename', id: bob, name: 'Rob' });
 	});
 });

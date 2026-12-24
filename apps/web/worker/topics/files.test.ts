@@ -317,7 +317,7 @@ describe('what a person takes out', () => {
 		const g = game();
 		const guess = (name: string) => ({
 			id: name,
-			when: { tick: 'room!turn' },
+			when: { tick: `${g.id('Cellar')}!turn` },
 			if: `"${name}" = ""`,
 			then: ['@n = 0']
 		});

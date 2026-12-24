@@ -6,6 +6,8 @@ export interface Shortcut {
 	/** What it does, as the list under ? says it. */
 	does: string;
 	run: () => void;
+	/** Held down, it still runs once. */
+	once?: true;
 }
 
 /** The shortcuts of whatever is on the screen now. */
@@ -33,6 +35,8 @@ export function written(keys: string): string {
 export function press(e: KeyboardEvent): void {
 	const at = e.target as HTMLElement;
 	if (e.altKey || e.isComposing || at.closest('input, textarea, [contenteditable]')) return;
+	// A letter typed in an open list picks from the list.
+	if (e.defaultPrevented) return;
 	const mod = mac ? e.metaKey : e.ctrlKey;
 	const key = e.key.toLowerCase();
 	// ? is typed with Shift on many keyboards, so its own Shift doesn't count.
@@ -40,5 +44,5 @@ export function press(e: KeyboardEvent): void {
 	const hit = [...shortcuts].filter((s) => s.keys === name).at(-1);
 	if (!hit) return;
 	e.preventDefault();
-	hit.run();
+	if (!(hit.once && e.repeat)) hit.run();
 }

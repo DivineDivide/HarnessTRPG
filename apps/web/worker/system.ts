@@ -1,5 +1,5 @@
 // A system is a saved table: one JSON file of nested things, with no people in it.
-import type { Column, Row } from 'engine/doc';
+import type { Column, Row, Rule } from 'engine/doc';
 import { ImportError, validate } from 'engine/io';
 import { onSheet, type Box } from 'engine/layout';
 import {
@@ -14,7 +14,7 @@ import {
 	type Fixed,
 	type Tab
 } from './fields';
-import { onlyTable, wrongIn } from './kinds/table';
+import { onlyTable, wrongIn, wrongRules } from './kinds/table';
 import { isPicture } from './kinds/typed';
 import { cleanLabel, cleanName, cleanText, LIMITS, TableError } from './limits';
 import { DICE_RULES, type DiceRules } from './protocol';
@@ -82,8 +82,18 @@ export interface Template {
 /** A formula in a file reads all the GM may if it starts with {GM}, or else what its owner may. */
 const unnamed = (stored: string) => (signed(stored).by === GM ? stored : signed(stored).text);
 
-const unsignedIn = <T extends { formula?: string; showIf?: string; from?: string }>(o: T): T => ({
+const unnamedRule = ({ id, when, if: only, then }: Rule): Rule => ({
+	id,
+	when,
+	...(only && { if: unnamed(only) }),
+	then: then.map(unnamed)
+});
+
+const unsignedIn = <T extends { formula?: string; showIf?: string; from?: string; rules?: Rule[] }>(
+	o: T
+): T => ({
 	...o,
+	...(o.rules && { rules: o.rules.map(unnamedRule) }),
 	...(o.formula && { formula: unnamed(o.formula) }),
 	...(o.showIf && { showIf: unnamed(o.showIf) }),
 	...(o.from && { from: unnamed(o.from) })
@@ -217,7 +227,7 @@ export function fullField(o: Record<string, unknown>, where: string, refuse: Ref
 	const value = o.value ?? blankOf(kind);
 	if (!holdsFit(kind, value)) refuse(`${where} ${label}`, `holds no ${kind}`);
 	if (typeof value === 'string') cleanText(value);
-	const wrong = wrongIn(o.columns, kind === 'table' ? (value as Row[]) : []);
+	const wrong = wrongIn(o.columns, kind === 'table' ? (value as Row[]) : []) ?? wrongRules(o.rules);
 	if (wrong) refuse(`${where} ${label}`, wrong);
 	const kept = SETTINGS.filter((k) => o[k] !== undefined && (kind !== 'table' || k !== 'from'));
 	const rows = kind === 'table' ? (value as Row[]) : undefined;

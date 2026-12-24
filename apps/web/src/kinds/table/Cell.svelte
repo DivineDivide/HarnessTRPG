@@ -5,6 +5,7 @@
 	import Formula from '../formula/Value.svelte';
 	import Picture from '../image/Value.svelte';
 	import Shown from '../Shown.svelte';
+	import Press from '../../rules/Press.svelte';
 	import Tags from '../tags/Value.svelte';
 	import Track from '../track/Value.svelte';
 	import CellInput from './CellInput.svelte';
@@ -41,7 +42,9 @@
 	class:follows={thing.edit && !edit}
 	data-field={column.showIf || row.off ? '' : undefined}
 >
-	{#if value === undefined && !edit}
+	{#if column.kind === 'button'}
+		<Press {game} {thing} {id} cell={{ field, row, column }} text={column.name} name={called} />
+	{:else if value === undefined && !edit}
 		<span {id}></span>
 	{:else if column.kind === 'formula'}
 		<Formula {...given} />
@@ -87,6 +90,10 @@
 		flex-wrap: wrap;
 		align-items: start;
 		min-width: 0;
+	}
+	/* Off the lines above and under its row. */
+	.button {
+		padding: 3px 0;
 	}
 	.off {
 		opacity: 0.55;

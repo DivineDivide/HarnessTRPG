@@ -35,6 +35,8 @@ export const WHY: Record<Code, string> = {
 	'#ERROR!': "It can't be read as a formula."
 };
 
+const hides = (f: Field, column: string) => f.columns?.some((c) => c.id === column && c.showIf);
+
 const NOBODY: Viewer = { id: '', gm: false };
 /** What stands in a formula for something its reader may not know of. */
 export const HIDDEN = '#REF!';
@@ -46,7 +48,12 @@ export class Answers {
 	private readonly unseen = new Map<string, string[]>();
 	private deep = 0;
 
-	constructor(private readonly table: Table) {
+	/** With `asked`, only what is asked for is worked out, as between two lines of a rule. */
+	constructor(
+		private readonly table: Table,
+		asked = false
+	) {
+		if (asked) return;
 		// In the tree's order, or a ring of formulas would show by who looks at it first.
 		for (const t of table.tree.all())
 			for (const f of t.fields) {
@@ -112,6 +119,16 @@ export class Answers {
 		return this.table.tree.edits(v, t) || this.onCell(t, f, c, r) === true;
 	}
 
+	/** What part of a rule says, and the thing as it reads it: by its writer's rights, as a formula. */
+	part(t: Thing, stored: string): { text: string; sheet: Sheet } {
+		return { text: signed(stored).text, sheet: this.sheet(t, stored) };
+	}
+
+	/** Whether what these people wrote on a thing may be let know something that `may` tells of. */
+	allows(t: Thing, by: (string | undefined)[], may: (v: Viewer) => boolean): boolean {
+		return by.every((who) => this.readers(t, who).every(may));
+	}
+
 	/** The table that a stored source names, while whoever set it may read it. */
 	source(t: Thing, stored: string): [Thing, Field] | undefined {
 		const { by, text } = signed(stored);
@@ -134,6 +151,25 @@ export class Answers {
 		const { by, text } = signed(stored);
 		if (v.gm) return text;
 		return recast(text, (m) => (this.tells(v, t, by === v.id, m) ? undefined : HIDDEN));
+	}
+
+	/** Whether this person may read all that a rule on a thing names there and elsewhere. */
+	knows(v: Viewer, t: Thing, stored: string): boolean {
+		if (v.gm) return true;
+		const { by, text } = signed(stored);
+		let all = true;
+		recast(text, (m) => {
+			all &&= this.tells(v, t, by === v.id, m) && (m.k !== 'ref' || this.shown(v, t, m.id));
+			return undefined;
+		});
+		return all;
+	}
+
+	/** Whether they are shown what a rule names by its id alone: a field here, or its row's cell. */
+	private shown(v: Viewer, t: Thing, id: string): boolean {
+		if (id.includes('!') || this.table.tree.edits(v, t)) return true;
+		const f = t.fields.find((x) => x.id === id);
+		return f ? this.shows(v, t, f) : !t.fields.some((x) => hides(x, id));
 	}
 
 	/** Whether this person may read that field of another thing, as named on `t`. */

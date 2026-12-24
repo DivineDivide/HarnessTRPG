@@ -1,7 +1,15 @@
 // What a person can name in a formula. The page's editor and the room both ask here, so what
 // is picked from a suggestion is what the room reads.
 import type { Column } from 'engine/doc';
-import { compile, FormulaError, parse, recast, rolls, type Name } from 'engine/formula';
+import {
+	compile,
+	compileLine,
+	FormulaError,
+	parse,
+	recast,
+	rolls,
+	type Name
+} from 'engine/formula';
 import { plainName } from 'engine/markdown';
 import type { Fixed } from './fields';
 import type { ViewThing } from './protocol';
@@ -55,6 +63,9 @@ export const rowNames = (columns: readonly Fixed<Column>[]): Name[] =>
 /** As in Excel. */
 export const FORMULA_MOST = 8192;
 
+/** What a text is: a formula, or a rule's condition or one line of what it does. */
+export type Part = 'formula' | 'if' | 'then';
+
 /**
  * What someone typed on the thing `self`, its names as ids; blank for no formula. Throws
  * `FormulaError` saying what is wrong. In a table's `row`, its columns are names too. The page
@@ -64,19 +75,24 @@ export function readTyped(
 	typed: string,
 	things: readonly ViewThing[],
 	self: string,
-	row: readonly Fixed<Column>[] = []
+	row: readonly Fixed<Column>[] = [],
+	part: Part = 'formula'
 ): string {
 	if (/^\s*=?\s*$/.test(typed)) return '';
 	if (typed.length > FORMULA_MOST)
 		throw new FormulaError(`it is longer than ${FORMULA_MOST} letters`);
 	try {
-		const text = compile(typed, [...rowNames(row), ...namesIn(things, self)]);
-		if (rolls(parse(text))) throw new FormulaError('only a Move rolls dice');
+		const names = [...rowNames(row), ...namesIn(things, self)];
+		const text = (part === 'then' ? compileLine : compile)(typed, names);
+		if (part === 'formula' && rolls(parse(text))) throw new FormulaError('only a Move rolls dice');
 		recast(text, (m) => {
 			const of = m.k === 'name' && m.of;
 			const called = of ? things.filter((t) => t.inside && same(t.name) === same(of)) : [];
 			if (called.length > 1)
 				throw new FormulaError(`${called.length} things are called "${called[0].name}": pick one`);
+			// A rule that fails stops a press for all, so it is refused before it can.
+			if (m.k === 'name' && part !== 'formula')
+				throw new FormulaError(`nothing is called "${of ? `${of}!` : ''}${m.s}"`);
 			return undefined;
 		});
 		return text;

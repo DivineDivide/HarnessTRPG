@@ -57,8 +57,13 @@ export const PICKABLE: readonly FieldKind[] = [
 	'tags',
 	'image',
 	'formula',
-	'table'
+	'table',
+	'clock'
 ];
+
+/** And of a column, which can also be a button in every row. */
+export const COLUMN_NAME = (kind: FieldKind | 'button'): string =>
+	kind === 'button' ? 'Button' : KIND_NAME[kind];
 
 export const KIND_NAME: Record<FieldKind, string> = {
 	number: 'Number',

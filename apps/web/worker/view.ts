@@ -4,10 +4,12 @@ import { showable } from 'engine/address';
 import { isErr, show } from 'engine/formula';
 import { fieldOf, holdsFit, SETTINGS, valueOf, type Field } from './fields';
 import { HIDDEN, WHY } from './formulas';
+import { rulesView } from './play';
 import type { View, ViewField, ViewThing } from './protocol';
 import { tableView } from './rows';
 import { signed } from './sheet';
 import type { Table } from './table';
+import { diceOf } from './topics/dice';
 import { spanOf, type Thing, type Viewer } from './tree';
 
 /** How a field works is for whoever may change it: a rule can name what a player may not see. */
@@ -63,6 +65,8 @@ function thingView(table: Table, v: Viewer, t: Thing): ViewThing {
 		edit,
 		take: tree.takes(v, t),
 		use: tree.uses(v, t),
+		...(tree.uses(v, t) && { does: table.buttons.does(v, t, !!diceOf(table, t)) }),
+		...(edit && table.buttons.inRows(v, t)),
 		...(edit && t.parent && { ownerSet: !!t.owner, seen: t.seen ?? 'all', open: tree.openTo(t) })
 	};
 }
@@ -103,7 +107,8 @@ function fieldView(table: Table, v: Viewer, t: Thing, f: Field, edit: boolean): 
 	}
 	if (edit) {
 		const { from, rules } = f;
-		Object.assign(shown, known({ from: from && signed(from).text, rules }));
+		Object.assign(shown, known({ from: from && signed(from).text }));
+		if (rules) shown.rules = rulesView(table, v, t, rules);
 		if (formula) shown.formula = table.answers.text(v, t, formula);
 		if (showIf) shown.showIf = table.answers.text(v, t, showIf);
 		if (on !== true) shown.off = true;

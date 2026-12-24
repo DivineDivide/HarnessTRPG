@@ -6,6 +6,7 @@ import type { Fixed } from './fields';
 import { Answers } from './formulas';
 import { ownWords } from './kinds/formula';
 import { TableError } from './limits';
+import { Buttons } from './play';
 import type { ClientMessage, DiceRules, LogEntry, ServerMessage, View } from './protocol';
 import { caughtUp, keepUp } from './rows';
 import { say, type Words } from './say';
@@ -51,6 +52,22 @@ export interface Result {
 	within?: true;
 	/** A table to keep as a system. */
 	save?: SystemFile;
+	/** It was a press, whose rules may change what its sender may not: so may taking it back. */
+	pressed?: true;
+	/** Nothing its sender is shown changed, so it is no step of theirs: undoing it would tell. */
+	unseen?: true;
+	/** The clock that moved, and its reading since: Back looks its step up by these. */
+	turn?: Turn;
+}
+
+export interface Turn {
+	clock: string;
+	to: number;
+}
+
+/** A step as the room keeps it. */
+export interface Kept extends Step {
+	pressed?: true;
 }
 
 export const ANYONE_ELSE = '*';
@@ -64,9 +81,12 @@ export function readEntry(e: NewEntry, person: string): Words | undefined {
 export class Table {
 	/** Fair dice; a test passes the faces it wants. */
 	roller: Roller = fairDice;
+	/** The last turn that brought a clock to a reading and still stands; the room has its log. */
+	turnTo: (turn: Turn) => Step | undefined = () => undefined;
 	readonly tree: Tree;
 	private wasAbout: Fixed<About> | null = null;
 	private worked: Answers | null = null;
+	private pressable: Buttons | null = null;
 
 	constructor(
 		private nowAbout: Fixed<About>,
@@ -103,6 +123,12 @@ export class Table {
 		return (this.worked ??= new Answers(this));
 	}
 
+	/** What its Moves and buttons would do, worked out once as `answers` are. */
+	get buttons(): Buttons {
+		if (this.wasAbout || this.tree.touched().length) return new Buttons(this);
+		return (this.pressable ??= new Buttons(this));
+	}
+
 	/** What changed since the last `settle`, to store and to take back. */
 	changes(): { things: [string, Thing | undefined][]; about?: Fixed<About>; step: Step } {
 		const step = this.tree.step();
@@ -120,7 +146,7 @@ export class Table {
 
 	settle(): void {
 		this.wasAbout = null;
-		this.worked = null;
+		this.worked = this.pressable = null;
 		this.tree.settle();
 	}
 
@@ -222,14 +248,19 @@ export class Table {
 	 * Takes back a step of this person's, or with `again` does it once more, except where
 	 * someone has changed it since. False when nothing of it is left to change.
 	 */
-	takeBack(person: string, step: Step, again: boolean): boolean {
+	takeBack(person: string, step: Kept, again: boolean): boolean {
 		const [did, to] = again ? [step.undo, step.done] : [step.done, step.undo];
 		const { tree } = this;
 		const v = this.viewer(person);
 		const things = tree.lift([...did, ...to]);
 		const ops = revert({ things, about: this.about }, caughtUp(this, things, did), to);
-		if (!ops.length) return false;
-		for (const op of ops) {
+		const shown = ({ p: [root, id, , field] }: Op) => {
+			const t = root === 'things' && tree.find(id);
+			const f = t && t.fields.find((x) => x.id === field);
+			return !!f && this.answers.shows(v, t, f);
+		};
+		if (!ops.length || (step.pressed && !ops.some(shown))) return false;
+		for (const op of step.pressed ? [] : ops) {
 			// Whoever handed the room over no longer says who its GMs are.
 			if (op.p[0] === 'about') op.p[1] === 'people' ? this.ownerOnly(v) : this.gmOnly(v);
 			const t = tree.find(op.p[1]) && this.seen(v, op.p[1]);
