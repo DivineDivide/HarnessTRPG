@@ -335,11 +335,12 @@ test('an evening at one table', async ({ person }) => {
 		`[...document.querySelectorAll('.book .title')].some(o=>o.textContent==='Mill Creek, night two')`,
 		'the system is listed'
 	);
-	await soon('its book says who saved it', async () =>
-		/^Carol, today/.test(
-			await dave.js(`document.querySelector('.book.saved .foot').textContent.trim()`)
-		)
-	);
+	// Other stories put books on this shelf too.
+	const foot = () =>
+		dave.js(
+			`[...document.querySelectorAll('.book')].find(b=>b.querySelector('.title').textContent==='Mill Creek, night two').querySelector('.foot').textContent.trim()`
+		);
+	await soon('its book says who saved it', async () => /^Carol, today/.test(await foot()), foot);
 	await dave.shot('0-shelf');
 	await dave.choose('You are', 'Dave');
 	await dave.book('Mill Creek, night two');
