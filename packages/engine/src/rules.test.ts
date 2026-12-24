@@ -189,6 +189,41 @@ describe('firing', () => {
 		expect(doc.log!.at(-1)!.text).toMatch(/^Go · Ash: N's rule stopped: #VALUE!/);
 	});
 
+	it('takes back all that a press did when one rule fails, on every character', () => {
+		const { doc, c, turn } = setup();
+		const bea = newCharacter('Bea');
+		doc.characters.push(bea);
+		const n = add(c, 'N', 'number', 1);
+		const m = add(bea, 'M', 'number', 1);
+		rule(doc, c, n, { tick: turn.id }, '', 'N += 1');
+		rule(doc, bea, m, { tick: turn.id }, '', 'M += 1 / 0');
+		const done = fire(doc, { tick: { clock: turn.id, at: 1 } }, dice(1));
+		expect([get(c, n), get(bea, m), turn.now, done.undo]).toEqual([1, 1, 1, []]);
+		expect(doc.log!.at(-1)!.text).toBe(
+			"Turn stays at 1 · Bea: M's rule stopped: #DIV/0! (divides by zero)"
+		);
+		expect(doc.log!.at(-1)!.tick).toBeUndefined();
+	});
+
+	it('takes a condition that finds nothing as one that does not hold', () => {
+		const { doc, c, turn } = setup();
+		const n = add(c, 'N', 'number', 1);
+		add(c, 'Names', 'table').columns = [{ id: 'who', name: 'Who', kind: 'text' }];
+		rule(doc, c, n, { tick: turn.id }, 'XLOOKUP("Ash", Names[Who], Names[Who]) = "Ash"', 'N += 1');
+		fire(doc, { tick: { clock: turn.id, at: 1 } }, dice(1));
+		expect([get(c, n), turn.now]).toEqual([1, 2]);
+	});
+
+	it('stops a rule that would write without end', () => {
+		const { doc, c } = setup();
+		const b = add(c, 'Go', 'button');
+		const notes = add(c, 'Notes', 'text', 'a'.repeat(6000));
+		rule(doc, c, notes, { press: b.id }, '', ...Array(20).fill('Notes = Notes & Notes'));
+		fire(doc, { press: { character: c.id, field: b.id } }, dice(1));
+		expect((get(c, notes) as string).length).toBe(6000);
+		expect(doc.log!.at(-1)!.text).toMatch(/its text is too long$/);
+	});
+
 	it('undoes an act exactly with the ops it returns', () => {
 		const { doc, c, turn } = setup();
 		const hp = add(c, 'HP', 'resource', { cur: 10, max: 10 });
