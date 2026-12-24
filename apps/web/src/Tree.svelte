@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { ViewThing } from '../worker/protocol';
+	import Clocks from './Clocks.svelte';
 	import type { Game } from './game.svelte';
 	import Icon from './Icon.svelte';
 	import { t } from './text';
@@ -20,6 +21,7 @@
 	});
 </script>
 
+<Clocks {game} />
 <div class="tree">
 	{#each rows as { thing, depth, holds } (thing.id)}
 		{@const folded = game.desk.folded[thing.id]}
