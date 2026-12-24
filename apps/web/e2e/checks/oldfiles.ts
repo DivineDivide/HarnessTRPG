@@ -1,6 +1,6 @@
 import ExcelJS from 'exceljs';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { BASE, make, ok, soon, test, type Person } from '../lib';
+import { BASE, make, NO_VISITORS, ok, soon, test, type Person } from '../lib';
 
 const SHOWCASE = readFileSync(new URL('../../worker/testing/showcase.json', import.meta.url));
 
@@ -348,27 +348,28 @@ test('files between rooms carry only what their bringer may', async ({ person })
 const PNG =
 	'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 
+const tabs = [{ id: 'main', name: 'Main' }];
+const at = { tab: 'main', box: { x: 0, y: 0, w: 240, h: 240 } };
+const drawn = json('Drawn.json', {
+	version: 3,
+	clocks: [],
+	templates: [],
+	log: [{ id: 'l', at: 1, text: 'Ivy sings' }],
+	characters: [
+		{
+			id: 'ivy',
+			name: 'Ivy',
+			tabs,
+			fields: [
+				{ id: 'face', label: 'Picture', kind: 'image', ...at },
+				{ id: 'songs', label: 'Songs', kind: 'entries', ...at }
+			],
+			values: { face: PNG, songs: [{ name: 'Lark', text: 'High and long' }] }
+		}
+	]
+});
+
 test('pictures of an old file, and files that are none', async ({ person }) => {
-	const tabs = [{ id: 'main', name: 'Main' }];
-	const at = { tab: 'main', box: { x: 0, y: 0, w: 240, h: 240 } };
-	const drawn = json('Drawn.json', {
-		version: 3,
-		clocks: [],
-		templates: [],
-		log: [{ id: 'l', at: 1, text: 'Ivy sings' }],
-		characters: [
-			{
-				id: 'ivy',
-				name: 'Ivy',
-				tabs,
-				fields: [
-					{ id: 'face', label: 'Picture', kind: 'image', ...at },
-					{ id: 'songs', label: 'Songs', kind: 'entries', ...at }
-				],
-				values: { face: PNG, songs: [{ name: 'Lark', text: 'High and long' }] }
-			}
-		]
-	});
 	const g = await person('gm');
 	await g.go(BASE);
 	await g.until(`document.querySelectorAll('.book').length>2`);
@@ -456,5 +457,40 @@ test('pictures of an old file, and files that are none', async ({ person }) => {
 		'a workbook opens as a room with its character',
 		async () => (await names(g)).join() === 'Ada,Ada',
 		() => names(g)
+	);
+});
+
+test('someone trying a room brings a file to it', async ({ person }) => {
+	test.skip(!!NO_VISITORS, NO_VISITORS);
+	const v = await person('visitor');
+	await v.go(BASE);
+	await v.until(`!!document.querySelector('#me')`);
+	await v.choose('You are', 'Signed out');
+	await v.click('button|Try a room');
+	await v.until(`!!document.querySelector('.tree')`, 'the room', 15000);
+	await drop(v, '.playground', drawn);
+	await seen(v);
+	await v.click('[role=dialog] button|Add');
+	await soon(
+		'the site takes no picture of a guest, and they hear why',
+		async () => /1 picture\. Sign in to send pictures/.test(await dialog(v)),
+		() => dialog(v)
+	);
+	ok('and nothing is added yet', !(await names(v)).includes('Ivy'));
+	await v.click('[role=dialog] .btn.main');
+	await soon(
+		'a second press adds the rest',
+		async () => (await names(v)).includes('Ivy') && !(await dialog(v)),
+		async () => `${await names(v)}\n${await dialog(v)}`
+	);
+	await v.go(BASE);
+	await v.until(`!!document.querySelector('.desk')`);
+	await drop(v, '.desk', json('Old table.json', SHOWCASE.toString()));
+	await seen(v);
+	await v.click('[role=dialog] button|Open room');
+	await soon(
+		'a room that stays is for someone signed in',
+		async () => /Sign in to make a room that stays/.test((await dialog(v)) + (await v.toast())),
+		async () => (await dialog(v)) + (await v.toast())
 	);
 });
