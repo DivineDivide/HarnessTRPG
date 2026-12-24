@@ -2,6 +2,7 @@
 	import { untrack } from 'svelte';
 	import { ACCOUNTS } from './accounts';
 	import Detail from './Detail.svelte';
+	import Adding from './files/Adding.svelte';
 	import { Game, PLAYGROUND } from './game.svelte';
 	import Icon from './Icon.svelte';
 	import Keys from './Keys.svelte';
@@ -185,6 +186,7 @@
 		</aside>
 	</div>
 
+	<Adding {game} />
 	<Notice {game} />
 
 	{#if game.carried && !game.carried.land?.at}

@@ -5,6 +5,7 @@ import { say, type Words } from '../worker/say';
 import { GM, mapSize, type Kind } from '../worker/tree';
 import { Connection } from './connection.svelte';
 import { CELL, Desk, MIN } from './desk.svelte';
+import { Taking } from './files/taking.svelte';
 import { Pointers } from './pointers.svelte';
 import { squaresOf, Tokens, type Spot } from './scene/tokens.svelte';
 import { sheetSize } from './sheet/items';
@@ -56,6 +57,8 @@ export class Game {
 	readonly together: Together;
 	readonly pointers: Pointers;
 	readonly tokens = new Tokens(this);
+	/** A file someone is about to add. */
+	readonly taking = new Taking((words) => this.tell(words));
 	things = $derived.by(() => new Map(this.conn.view?.things.map((x) => [x.id, x])));
 	private readonly inside = $derived.by(() => {
 		const out = new Map<string, ViewThing[]>();
