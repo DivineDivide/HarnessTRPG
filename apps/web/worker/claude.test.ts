@@ -1,7 +1,7 @@
 import { apply } from 'engine/sync';
 import { describe, expect, it } from 'vitest';
 import { CAPS } from './caps';
-import { run } from './claude';
+import { distinct, run } from './claude';
 import { fieldOf } from './fields';
 import type { ClientMessage, View } from './protocol';
 import { read } from './say';
@@ -158,6 +158,10 @@ describe('a draft', () => {
 			expect(refusal(() => run(table, 'gina', 's', wrong)).message).toMatch(/1 to 1000/);
 		const huge = { t: 'field', ...at('Bo', 'Might'), text: 'x'.repeat(20_001) };
 		expect(refusal(() => run(table, 'gina', 's', [huge])).message).toMatch(/20000 letters/);
+	});
+
+	it('says a line once, and how often', () => {
+		expect(distinct(['a', '', 'b', 'a', 'a']).map((w) => read(w))).toEqual(['a (3 times)', 'b']);
 	});
 
 	it('says what the log keeps quiet about, unless nothing changed', () => {

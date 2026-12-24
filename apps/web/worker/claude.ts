@@ -101,6 +101,18 @@ function quiet(m: ClientMessage, was: Thing | undefined, now: Thing | undefined)
 		: say('{thing}: another look or layout', { thing: now.name });
 }
 
+/** Each once, with how often it is said: whoever agrees to fifty copies should see that. */
+export function distinct(lines: Words[]): Words[] {
+	const often = new Map<string, { what: Words; n: number }>();
+	for (const what of lines.filter(Boolean)) {
+		const key = JSON.stringify(what);
+		often.set(key, { what, n: (often.get(key)?.n ?? 0) + 1 });
+	}
+	return [...often.values()].map(({ what, n }) =>
+		n > 1 ? say('{what} ({n} times)', { what, n }) : what
+	);
+}
+
 const joined = (lines: Words[]): Words => {
 	const [first, ...rest] = lines;
 	return rest.length ? say('{a}; {b}', { a: first, b: joined(rest) }) : first;
@@ -125,7 +137,7 @@ export function run(table: Table, person: string, seed: string, list: unknown): 
 		}
 	});
 	const log = table.tell(table.viewer(person), ({ id }) => {
-		const own = said.flatMap((x) => (isEntry(x) && readEntry(x, id)) || []);
+		const own = distinct(said.map((x) => (isEntry(x) && readEntry(x, id)) || ''));
 		if (!own.length) return undefined;
 		const what = joined(own.slice(0, LOGGED));
 		const n = own.length - LOGGED;

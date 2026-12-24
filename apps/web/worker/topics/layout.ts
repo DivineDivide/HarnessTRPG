@@ -203,16 +203,18 @@ export const layout = {
 		return {};
 	},
 
-	addFrom(table: Table, v: Viewer, m: { parent: string; template: string }): Result {
+	addFrom(table: Table, v: Viewer, m: { parent: string; template: string; name?: string }): Result {
 		table.gmOnly(v);
 		const parent = table.edited(v, m.parent);
 		const template = table.about.templates?.find((x) => x.id === m.template);
 		if (!template) throw gone();
 		const t = table.tree.graft(fromTemplate(template), parent);
-		t.name = 'New character';
-		const line = say('adds {what} to {where}', { what: say('a character'), where: parent.name });
+		const named = m.name !== undefined;
+		t.name = named ? cleanName(m.name) : 'New character';
+		const what = named ? t.name : say('a character');
+		const line = say('adds {what} to {where}', { what, where: parent.name });
 		return {
-			reply: { t: 'made', id: t.id },
+			reply: { t: 'made', id: t.id, ...(named && { named }) },
 			log: table.tell(v, (r) => (table.tree.sees(r, t) ? line : undefined))
 		};
 	}

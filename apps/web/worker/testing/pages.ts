@@ -30,6 +30,9 @@ export function start(): void {
 	afterAll(() => server.close());
 }
 
+/** The link that a person gives their Claude, as the page writes it. */
+export const linkTo = (room: string, key: string) => new URL(`/r/${room}#${key}`, url).href;
+
 /** The Worker's own bindings, to ask of the database or a room what no page can. */
 export const bindings = () => server.getWorker<Env>().getEnv();
 export const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));

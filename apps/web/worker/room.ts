@@ -2,7 +2,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { rtcIn } from 'engine/cursor';
 import { diff, type Op } from 'engine/sync';
 import { CAPS } from './caps';
-import { BY_CLAUDE, Claudes, DraftError, landing, run } from './claude';
+import { BY_CLAUDE, Claudes, distinct, DraftError, landing, run } from './claude';
 import { database } from './database';
 import type { Fixed } from './fields';
 import { hereFor, seatIn, type Seat } from './here';
@@ -501,8 +501,8 @@ export class GameRoom extends DurableObject<Env> {
 					const asked = String(m.asked ?? '').trim();
 					const words = {
 						asked: asked.slice(0, ASKED_MOST),
-						gm: lines(gm).filter(Boolean),
-						own: lines(person).filter(Boolean)
+						gm: distinct(lines(gm)),
+						own: distinct(lines(person))
 					};
 					if (!words.gm.length) throw new TableError(say('That changes nothing.'));
 					claudes.ask(person, { id: draft, ...words }, { draft, list });
