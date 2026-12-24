@@ -12,7 +12,7 @@ import { Pace } from './pace';
 import { Pointers, type Rtc } from './pointers';
 import type { ClientMessage, LogEntry, RoomView, Sent, ServerMessage } from './protocol';
 import { say, type Words } from './say';
-import { Table, type About, type NewEntry, type Result } from './table';
+import { Table, type About, type Kept, type NewEntry, type Result, type Turn } from './table';
 import { handOver } from './topics/people';
 import type { Step, Thing } from './tree';
 
@@ -30,6 +30,11 @@ interface StepRow extends Record<string, SqlStorageValue> {
 	line: string | null;
 	step: string;
 }
+
+/** Where the turns that brought a clock to a reading are noted, by the numbers of their log rows. */
+const turnKey = ({ clock, to }: Turn) => `turn ${clock} ${to}`;
+/** How often one turn may be played again after it was taken back, and each still be found. */
+const TURNS_NOTED = 20;
 
 /** What a socket keeps through a sleep, unlike a map of sockets. */
 interface Held {
@@ -103,7 +108,27 @@ export class GameRoom extends DurableObject<Env> {
 		const rows = sql.exec<{ json: string }>('SELECT json FROM thing').toArray();
 		const things = rows.map((r) => JSON.parse(r.json) as Thing);
 		things.forEach((t, i) => this.sizes.set(t.id, bytes(rows[i].json)));
-		return new Table(JSON.parse(json) as About, things);
+		return this.withTurns(new Table(JSON.parse(json) as About, things));
+	}
+
+	private withTurns(table: Table): Table {
+		table.turnTo = (turn) => this.turnTo(turn);
+		return table;
+	}
+
+	/** What the last turn to this reading did, if it wasn't undone: its log row has all of it. */
+	private turnTo(turn: Turn): Step | undefined {
+		for (const id of (this.ctx.storage.kv.get<number[]>(turnKey(turn)) ?? []).reverse()) {
+			const [row] = this.ctx.storage.sql
+				.exec<{ step: string }>(
+					'SELECT step FROM log WHERE id = ? AND step IS NOT NULL AND undone IS NULL',
+					id
+				)
+				.toArray();
+			if (row?.step === TOO_BIG) throw new TableError(say('That turn was too big to take back.'));
+			if (row) return JSON.parse(row.step) as Step;
+		}
+		return undefined;
 	}
 
 	/** Called once by the Worker when the room is made; the maker owns it. `ends` is its last moment. */
@@ -128,7 +153,7 @@ export class GameRoom extends DurableObject<Env> {
 					table.about
 				);
 			});
-			this.table = table;
+			this.table = this.withTurns(table);
 		} catch (e) {
 			this.sizes.clear();
 			// Not thrown on: an error crossing between objects loses its class and its wording.
@@ -376,22 +401,30 @@ export class GameRoom extends DurableObject<Env> {
 	}
 
 	/** Stores what the table changed, with its log line and what takes it back in one row. */
-	private keep({ log }: Result, person: string | null, mid: string | null): void {
+	private keep(result: Result, person: string | null, mid: string | null): void {
+		const { log, pressed, unseen, turn } = result;
 		const { things, about, step } = this.table!.changes();
 		const changed = step.done.length > 0;
 		if (!changed && !log) return this.table!.settle();
-		let kept = changed && person ? JSON.stringify(step satisfies Step) : null;
+		const all: Kept = { ...step, ...(pressed && { pressed }) };
+		let kept = changed && person ? JSON.stringify(all) : null;
 		if (kept && bytes(kept) > LIMITS.row) kept = TOO_BIG;
 		this.ctx.storage.transactionSync(() => {
 			this.store(things, about);
-			this.ctx.storage.sql.exec(
-				'INSERT INTO log (at, by, mid, line, step) VALUES (?, ?, ?, ?, ?)',
-				Date.now(),
-				person,
-				mid,
-				log ? JSON.stringify(log) : null,
-				kept
-			);
+			const { id } = this.ctx.storage.sql
+				.exec<{ id: number }>(
+					'INSERT INTO log (at, by, mid, line, step) VALUES (?, ?, ?, ?, ?) RETURNING id',
+					Date.now(),
+					unseen ? null : person,
+					mid,
+					log ? JSON.stringify(log) : null,
+					kept
+				)
+				.one();
+			if (!turn) return;
+			const { kv } = this.ctx.storage;
+			const noted = kv.get<number[]>(turnKey(turn)) ?? [];
+			kv.put(turnKey(turn), [...noted, id].slice(-TURNS_NOTED));
 		});
 		this.table!.settle();
 		const { root } = this.table!.about;
@@ -441,7 +474,7 @@ export class GameRoom extends DurableObject<Env> {
 			throw new TableError(say('Your last change was too big to take back.'));
 		// Marked even when refused below, or one step nobody can take back would block the rest.
 		sql.exec('UPDATE log SET undone = ? WHERE id = ?', again ? null : 1, row.id);
-		if (!this.table!.takeBack(person, JSON.parse(row.step) as Step, again))
+		if (!this.table!.takeBack(person, JSON.parse(row.step) as Kept, again))
 			throw new TableError(say('Someone has changed that since, so it stays.'));
 		const was = row.line && (JSON.parse(row.line) as NewEntry);
 		const reworded = (w: Words) => {

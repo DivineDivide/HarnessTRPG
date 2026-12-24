@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { plainName } from 'engine/markdown';
-	import { KIND_NAME } from '../../../worker/kinds';
+	import { COLUMN_NAME } from '../../../worker/kinds';
 	import { COLUMN_KINDS, type ColumnKind } from '../../../worker/kinds/table';
 	import Icon from '../../Icon.svelte';
 	import Select from '../../Select.svelte';
@@ -25,7 +25,7 @@
 
 	function add(e: SubmitEvent) {
 		e.preventDefault();
-		game.send({ t: 'addColumn', ...at, name: name.trim() || t(KIND_NAME[kind]), kind });
+		game.send({ t: 'addColumn', ...at, name: name.trim() || t(COLUMN_NAME(kind)), kind });
 		name = '';
 	}
 </script>
@@ -74,7 +74,7 @@
 		<Select
 			id="{uid}-kind"
 			value={kind}
-			options={COLUMN_KINDS.map((k) => ({ value: k, label: t(KIND_NAME[k]) }))}
+			options={COLUMN_KINDS.map((k) => ({ value: k, label: t(COLUMN_NAME(k)) }))}
 			onpick={(to) => (kind = to as ColumnKind)}
 		/>
 	</span>

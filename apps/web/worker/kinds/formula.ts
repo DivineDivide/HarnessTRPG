@@ -3,7 +3,7 @@ import { FormulaError, isErr, show } from 'engine/formula';
 import type { KindRules, Typing } from '.';
 import type { Fixed } from '../fields';
 import { TableError } from '../limits';
-import { FORMULA_MOST, readTyped } from '../names';
+import { FORMULA_MOST, readTyped, type Part } from '../names';
 import { say } from '../say';
 import { sign, signed } from '../sheet';
 import type { Viewer } from '../tree';
@@ -13,19 +13,24 @@ export function written(
 	typed: string,
 	{ table, v, thing }: Typing,
 	was = '',
-	row: readonly Fixed<Column>[] = []
+	row: readonly Fixed<Column>[] = [],
+	part: Part = 'formula'
 ): string {
 	try {
-		const text = readTyped(typed, table.view(v.id).things, thing.id, row);
+		const text = readTyped(typed, table.view(v.id).things, thing.id, row, part);
 		return signed(was).text === text ? was : sign(v, text);
 	} catch (e) {
 		if (!(e instanceof FormulaError)) throw e;
-		throw new TableError(say("That formula can't be read: {why}.", { why: e.message }));
+		throw new TableError(
+			part === 'formula'
+				? say("That formula can't be read: {why}.", { why: e.message })
+				: say("That rule can't be read: {why}.", { why: e.message })
+		);
 	}
 }
 
-/** A formula, a condition, and the table that rows are drawn from. */
-const SIGNED = ['formula', 'showIf', 'from'];
+/** A formula, a condition, the table that rows are drawn from, and a rule's condition. */
+const SIGNED = ['formula', 'showIf', 'from', 'if'];
 
 /**
  * A message with every formula in it the sender's own, however deep, such as in pasted fields:
@@ -34,16 +39,22 @@ const SIGNED = ['formula', 'showIf', 'from'];
 export function ownWords<T>(v: Viewer, m: T): T {
 	if (Array.isArray(m)) return m.map((x) => ownWords(v, x)) as T;
 	if (typeof m !== 'object' || !m) return m;
-	const own = Object.entries(m).map(([k, x]) => {
-		if (k === 'link' && typeof x?.table === 'string')
-			return [k, { ...x, table: sign(v, signed(x.table).text) }];
-		if (!SIGNED.includes(k) || typeof x !== 'string') return [k, ownWords(v, x)];
-		// A roll is also from somewhere: a thing, and no field of it.
-		if (k === 'from' && !x.includes('!')) return [k, x];
+	const mine = (x: string) => {
 		const { text } = signed(x);
 		if (text.length > FORMULA_MOST)
 			throw new TableError(say('A formula holds at most {n} letters.', { n: FORMULA_MOST }));
-		return [k, sign(v, text)];
+		return sign(v, text);
+	};
+	const own = Object.entries(m).map(([k, x]) => {
+		if (k === 'link' && typeof x?.table === 'string')
+			return [k, { ...x, table: sign(v, signed(x.table).text) }];
+		// The lines of a rule, each of which may be someone else's.
+		if (k === 'then' && Array.isArray(x))
+			return [k, x.map((line) => (typeof line === 'string' ? mine(line) : ownWords(v, line)))];
+		if (!SIGNED.includes(k) || typeof x !== 'string') return [k, ownWords(v, x)];
+		// A roll is also from somewhere: a thing, and no field of it.
+		if (k === 'from' && !x.includes('!')) return [k, x];
+		return [k, mine(x)];
 	});
 	return Object.fromEntries(own) as T;
 }

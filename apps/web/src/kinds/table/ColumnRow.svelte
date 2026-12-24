@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { KIND_NAME } from '../../../worker/kinds';
+	import { COLUMN_NAME } from '../../../worker/kinds';
 	import { COLUMN_KINDS, type ColumnKind } from '../../../worker/kinds/table';
 	import type { ViewColumn } from '../../../worker/protocol';
 	import FormulaBox from '../../formula/FormulaBox.svelte';
@@ -36,7 +36,7 @@
 	const through = $derived(columnGame({ game, thing, field }, column.id));
 	const as = $derived(columnField(column, rowsOf(field)));
 	const on = $derived({ id: thing.id, field: field.id, column: column.id });
-	const kinds = $derived(COLUMN_KINDS.map((k) => ({ value: k, label: t(KIND_NAME[k]) })));
+	const kinds = $derived(COLUMN_KINDS.map((k) => ({ value: k, label: t(COLUMN_NAME(k)) })));
 	const typed = new Typed(
 		() => ({ game: through, thing, field: as }),
 		() => column.name,

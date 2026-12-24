@@ -169,7 +169,7 @@ describe('rows', () => {
 			['bob', { t: 'drawFrom', ...at, from: g.source }, 'That is gone.'],
 			['bob', { t: 'drawFrom', ...at, from: `{GM}${g.source}` }, 'That is gone.'],
 			['bob', { t: 'drawFrom', ...at, from: 'nope!nope' }, 'That is gone.'],
-			['bob', { t: 'addColumn', ...at, name: 'Go', kind: 'button' }, 'There is no such kind'],
+			['bob', { t: 'addColumn', ...at, name: 'Go', kind: 'clock' }, 'There is no such kind'],
 			['alice', { t: 'addRow', ...at, text: 'Mine' }, "Bo isn't yours to change."],
 			['alice', { t: 'cell', ...at, row, column, text: 'x' }, "Bo isn't yours to change."],
 			['bob', { t: 'addRow', ...g.at('Store', 'Weapons'), text: 'x' }, 'That is gone.']

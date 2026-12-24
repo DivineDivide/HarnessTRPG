@@ -15,6 +15,7 @@ import { get, type Op } from 'engine/sync';
 import { valueOf, type Field, type Fixed } from './fields';
 import { WHY, type Answers } from './formulas';
 import { blankCells, held } from './kinds/table';
+import { rulesView, type Would } from './play';
 import type { ViewColumn, ViewRow } from './protocol';
 import { signed, unsigned } from './sheet';
 import type { Table } from './table';
@@ -140,10 +141,18 @@ export function tableView(
 	const source = sourcesOf(answers, t);
 	const seen = new Set<string>();
 	const broken = new Map<string, string>();
+	/** By button column, what its press does in any row. */
+	const does = new Map<string, Would[]>();
 	const value = rowsOf(f).map((r): ViewRow => {
 		const out: ViewRow = { id: r.id, cells: {} };
 		const off: string[] = [];
 		for (const c of columns) {
+			if (c.kind === 'button') {
+				const { dead, rules } = table.buttons.does(v, t, false, c.id, { table: f.id, row: r });
+				if (dead) (out.dead ??= {})[c.id] = dead;
+				if (rules && !does.has(c.id)) does.set(c.id, rules);
+				continue;
+			}
 			const on = answers.onCell(t, f, c, r);
 			if (isErr(on)) broken.set(c.id, WHY[on.err]);
 			if (on !== true && !edit) continue;
@@ -176,7 +185,8 @@ export function tableView(
 					...(formula && { formula: answers.text(v, t, formula) }),
 					...(showIf && { showIf: answers.text(v, t, showIf) }),
 					...(from && { from: known(signed(from).text) }),
-					...(rules && { rules: known(rules) as Column['rules'] }),
+					...(rules && { rules: rulesView(table, v, t, rules) as Column['rules'] }),
+					...(does.has(c.id) && { does: does.get(c.id) }),
 					...(own && { own }),
 					...(why && { offWhy: why })
 				};
