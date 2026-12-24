@@ -28,6 +28,8 @@ export interface KindRules {
 	fill(f: Field, at: Typing): string;
 	/** What a new field holds when this is typed for it, where that isn't what `typed` makes. */
 	first?(text: string): FieldData['value'] | undefined;
+	/** All that a new field starts with when this is typed for it, in place of `first` and `typed`. */
+	start?(text: string): Partial<FieldData>;
 	/** What the log shows as "was → now". Without it the log says only that it changed. */
 	brief?(f: Field): string | number;
 }
@@ -54,7 +56,8 @@ export const PICKABLE: readonly FieldKind[] = [
 	'choice',
 	'tags',
 	'image',
-	'formula'
+	'formula',
+	'table'
 ];
 
 export const KIND_NAME: Record<FieldKind, string> = {

@@ -3,7 +3,7 @@
 import { tagsIn } from 'engine/doc';
 import { valueOf, type Field, type FieldKind, type Values } from '../fields';
 import { shownTo } from '../formulas';
-import { KIND_NAME } from '../kinds';
+import { KIND, KIND_NAME } from '../kinds';
 import { MOST_BOXES } from '../kinds/track';
 import { readNumber } from '../kinds/typed';
 import { cleanText, TableError } from '../limits';
@@ -13,13 +13,13 @@ import type { Thing, Viewer } from '../tree';
 import { change, editField, fieldOn, freeLabel, inside, pickable } from './fields';
 
 /** Which field a message is about. */
-interface On {
+export interface On {
 	id: string;
 	field: string;
 }
 
 /** A field that must still be of this kind: someone may have changed it since the press. */
-function fieldOfKind<K extends FieldKind>(
+export function fieldOfKind<K extends FieldKind>(
 	table: Table,
 	v: Viewer,
 	m: On,
@@ -53,7 +53,8 @@ export const kinds = {
 		const kind = pickable(m.kind);
 		if (kind === was.kind) return {};
 		const t = table.tree.edit(thing);
-		editField(t, was.id).kind = kind;
+		const f = Object.assign(editField(t, was.id), { kind });
+		if (kind === 'table' && !f.columns) Object.assign(f, KIND.table.start!(''));
 		const names = {
 			field: was.label,
 			was: say(KIND_NAME[was.kind]),

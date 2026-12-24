@@ -1,9 +1,11 @@
 // What the page and a room say to each other over the room's socket, as JSON.
 import type { RtcDown } from 'engine/cursor';
+import type { Column, Row } from 'engine/doc';
 import type { Op } from 'engine/sync';
 import type { Field, Fixed, Tab } from './fields';
 import type { Here } from './here';
 import type { LiveMessage } from './live';
+import type { Offer } from './rows';
 import type { Words } from './say';
 import type { Spot } from './spots';
 import type { Template } from './system';
@@ -29,6 +31,28 @@ export interface Listed {
 	/** Who saved it, and when. The site's own have neither. */
 	by?: string;
 	at?: number;
+}
+
+/** A table's column. How it works is only for those who may change it. */
+export type ViewColumn = Column & {
+	/** Why its condition can't be told in some row: a phrase. */
+	offWhy?: string;
+};
+
+export interface ViewRow extends Row {
+	/** Set when it follows another table's row: the columns whose cells are that row's. */
+	follows?: string[];
+	/** Columns whose condition doesn't hold here. */
+	off?: string[];
+	/** By column, why its formula has no answer: a phrase. */
+	why?: Record<string, string>;
+}
+
+/** What a table's source offers for a search. */
+export interface Offers {
+	rows: Offer[];
+	/** How many more there are. */
+	more: number;
 }
 
 export type ViewField = Field & {
@@ -132,6 +156,8 @@ export type ServerMessage =
 	/** About this page's connection for pointers. */
 	| { t: 'rtc'; m: RtcDown }
 	| { t: 'made'; id: string }
+	/** What a table may add from its source, for the search that asked. */
+	| { t: 'offers'; of: string; offers: Offers }
 	| { t: 'show'; id: string }
 	| { t: 'saved'; name: string }
 	| { t: 'file'; name: string; json: string }

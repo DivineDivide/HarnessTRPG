@@ -101,8 +101,10 @@ export const fields = {
 		if (m.kind !== undefined) {
 			f.kind = pickable(m.kind);
 			f.value = blankOf(f.kind);
+			const { start } = KIND[f.kind];
 			const first = text.trim() && KIND[f.kind].first?.(text);
-			if (first) f.value = first;
+			if (start) Object.assign(f, start(text));
+			else if (first) f.value = first;
 			else if (text.trim()) Object.assign(f, KIND[f.kind].typed(f, text, { table, v, thing }));
 		} else if (f.kind === 'text' && /^\s*=/.test(text))
 			Object.assign(f, { kind: 'formula' }, KIND.formula.typed(f, text, { table, v, thing }));

@@ -8,12 +8,13 @@ import {
 	work,
 	type Code,
 	type Err,
+	type InRow,
 	type Mention,
 	type Sheet,
 	type Val
 } from 'engine/formula';
-import { tagsIn } from 'engine/doc';
-import type { Field } from './fields';
+import { tagsIn, type Column, type Row } from 'engine/doc';
+import { valueOf, type Field, type Fixed } from './fields';
 import { asCharacter, signed } from './sheet';
 import type { Table } from './table';
 import { GM, type Thing, type Viewer } from './tree';
@@ -51,6 +52,12 @@ export class Answers {
 			for (const f of t.fields) {
 				if (f.formula) this.of(t, f);
 				if (f.showIf) this.on(t, f);
+				if (f.kind === 'table')
+					for (const c of f.columns ?? [])
+						for (const r of valueOf(f) as Fixed<Row>[]) {
+							this.onCell(t, f, c, r);
+							this.cell(t, f, c, r);
+						}
 			}
 	}
 
@@ -79,6 +86,40 @@ export class Answers {
 	shows(v: Viewer, t: Thing, f: Field): boolean {
 		const { tree } = this.table;
 		return tree.opens(v, t) && (tree.edits(v, t) || this.on(t, f) === true);
+	}
+
+	/** What a formula column gives in one row. */
+	cell(t: Thing, f: Field, c: Fixed<Column>, r: Fixed<Row>): Val {
+		if (c.kind !== 'formula' || !c.formula) return null;
+		return this.once(`${t.id}!${f.id}!${c.id}!${r.id}`, () => {
+			const { table } = this.row(t, f, r);
+			return (
+				work(this.sheet(t, c.formula!), signed(c.formula!).text, { table, row: r as Row }) ?? 0
+			);
+		});
+	}
+
+	/** Whether a column's condition holds in one row. */
+	onCell(t: Thing, f: Field, c: Fixed<Column>, r: Fixed<Row>): boolean | Err {
+		if (!c.showIf) return true;
+		return this.once(`${t.id}!${f.id}!${c.id}!${r.id}?`, () =>
+			condition(this.sheet(t, c.showIf!), { showIf: signed(c.showIf!).text }, this.row(t, f, r))
+		) as boolean | Err;
+	}
+
+	/** Whether this person is sent the cell, of a table they are sent. */
+	showsCell(v: Viewer, t: Thing, f: Field, c: Fixed<Column>, r: Fixed<Row>): boolean {
+		return this.table.tree.edits(v, t) || this.onCell(t, f, c, r) === true;
+	}
+
+	/** The table that a stored source names, while whoever set it may read it. */
+	source(t: Thing, stored: string): [Thing, Field] | undefined {
+		const { by, text } = signed(stored);
+		const [id, field = ''] = text.split('!');
+		if (!this.reach(this.readers(t, by), t, id, field)) return undefined;
+		const from = this.table.tree.get(id);
+		const f = from.fields.find((x) => x.id === field)!;
+		return f.kind === 'table' ? [from, f] : undefined;
 	}
 
 	/** What a choice offers, a text split at its commas. */
@@ -157,7 +198,8 @@ export class Answers {
 					this.of(
 						t,
 						t.fields.find((f) => f.id === id)!
-					)
+					),
+				cell: this.cells(t, [])
 			};
 			this.sheets.set(t.id, sheet);
 		}
@@ -177,13 +219,30 @@ export class Answers {
 		return owner && all.length ? all : [NOBODY, ...all];
 	}
 
+	private row(t: Thing, f: Field, row: Fixed<Row>): InRow {
+		return { table: this.base(t).fields.find((x) => x.id === f.id)!, row: row as Row };
+	}
+
+	/** How a formula reads a thing's cells, when all of these people must be shown them. */
+	private cells(t: Thing, who: Viewer[]): Sheet['cell'] {
+		return (table, { id, kind, showIf }, r) => {
+			if (kind !== 'formula' && !showIf) return undefined;
+			const f = t.fields.find((x) => x.id === table)!;
+			const c = f.columns!.find((x) => x.id === id)!;
+			if (!who.every((v) => this.showsCell(v, t, f, c, r))) return { err: HIDDEN };
+			return kind === 'formula' && c.formula ? this.cell(t, f, c, r) : undefined;
+		};
+	}
+
 	/** The other thing's sheet, if all of them may read that field of it now. */
 	private reach(who: Viewer[], from: Thing, id: string, field: string): Sheet | undefined {
 		const t = this.table.tree.find(id);
 		const f = t?.fields.find((x) => x.id === field);
 		if (!t || !f) return undefined;
 		// Its own thing is always open to it, as to whoever put it there.
-		return id === from.id || who.every((v) => this.shows(v, t, f)) ? this.base(t) : undefined;
+		if (id === from.id) return this.base(t);
+		if (!who.every((v) => this.shows(v, t, f))) return undefined;
+		return { ...this.base(t), cell: this.cells(t, who) };
 	}
 }
 
