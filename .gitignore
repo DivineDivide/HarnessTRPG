@@ -8,5 +8,4 @@ worker-configuration.d.ts
 .DS_Store
 .claude/worktrees
 .claude/settings.local.json
-.skeleton/
 .scratch/

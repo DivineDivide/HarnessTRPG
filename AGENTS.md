@@ -18,10 +18,10 @@ run at once, and none uses a Cloudflare account. In a check:
 
 ## Finding code
 
-Look a name up in its package's `.skeleton/api.md` before grepping: every file's
-declarations with signatures and first doc line, component props and test titles. It is
-gitignored; `node scripts/skeleton.mjs` writes it in under a second, and `--stale` says
-which is out of date.
+`npm run q shownTo` says where a name is, shows its code and lists who uses it: a function, a
+type, a message, a field or a component, in TypeScript and in Svelte. Ask it before reading a
+whole file. `npm run q` alone is the map: every file and what it is for. Both read the files as
+they are, so nothing needs building first.
 
 ## Parts
 
