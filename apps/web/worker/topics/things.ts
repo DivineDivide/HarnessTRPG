@@ -2,6 +2,7 @@ import { cleanName, TableError } from '../limits';
 import { say, type Said } from '../say';
 import type { Result, Table } from '../table';
 import { KINDS, type Kind, type Viewer } from '../tree';
+import { NEW_THING } from '../protocol';
 
 const A: Record<Kind, Said> = {
 	room: say('a room'),
@@ -13,24 +14,25 @@ const A: Record<Kind, Said> = {
 	note: say('a note')
 };
 
-const NEW: Record<Kind, string> = {
-	room: 'New room',
-	scene: 'New scene',
-	character: 'New character',
-	move: 'New Move',
-	backpack: 'New backpack',
-	item: 'New item',
-	note: 'New note'
-};
-
 export const things = {
-	/** Without a name it is a new one of its kind, and its page asks for one. */
-	add(table: Table, v: Viewer, m: { parent: string; kind: Kind; name?: string }): Result {
+	/**
+	 * Without a name it is a new one of its kind, and its page asks for one. Until then it is
+	 * `called` so in the language of whoever made it.
+	 */
+	add(
+		table: Table,
+		v: Viewer,
+		m: { parent: string; kind: Kind; name?: string; called?: string }
+	): Result {
 		const parent = table.edited(v, m.parent);
 		if (!KINDS.includes(m.kind) || m.kind === 'room')
 			throw new TableError(say('There is no such kind of thing.'));
 		const named = m.name !== undefined;
-		const t = table.tree.add(m.kind, named ? cleanName(m.name) : NEW[m.kind], parent);
+		const t = table.tree.add(
+			m.kind,
+			cleanName(named ? m.name : (m.called ?? NEW_THING[m.kind])),
+			parent
+		);
 		const what = named ? t.name : A[t.kind];
 		const line = say('adds {what} to {where}', { what, where: parent.name });
 		return {

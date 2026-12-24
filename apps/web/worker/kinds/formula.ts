@@ -23,8 +23,8 @@ export function written(
 		if (!(e instanceof FormulaError)) throw e;
 		throw new TableError(
 			part === 'formula'
-				? say("That formula can't be read: {why}.", { why: e.message })
-				: say("That rule can't be read: {why}.", { why: e.message })
+				? say("That formula can't be read: {why}.", { why: e.said })
+				: say("That rule can't be read: {why}.", { why: e.said })
 		);
 	}
 }

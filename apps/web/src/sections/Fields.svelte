@@ -15,10 +15,10 @@
 	let { game, thing }: SectionProps = $props();
 
 	const uid = $props.id();
-	const kinds = [
+	const kinds = $derived([
 		{ value: '', label: t('Kind: by its value') },
 		...PICKABLE.map((kind) => ({ value: kind, label: t(KIND_NAME[kind]) }))
-	];
+	]);
 	let label = $state('');
 	let text = $state('');
 	let kind = $state('');

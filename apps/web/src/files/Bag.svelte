@@ -33,7 +33,7 @@
 	const parts = $derived(becomes(bag));
 	const names = $derived(thingsIn(bag.file).map((x) => x.name));
 	let lost = $state<string[]>([]);
-	let error = $state('');
+	let error = $state<Words>('');
 	let busy = $state(false);
 	const left = $derived([...lost, ...more.map(told), ...bag.left.map(told)]);
 	const kept = new Map<string, string>();
@@ -73,7 +73,7 @@
 			{busy ? t('Sending…') : act}
 		</button>
 		<button class="btn" onclick={close}>{t('Cancel')}</button>
-		{#if error}<p class="error" role="alert">{error}</p>{/if}
+		{#if error}<p class="error" role="alert">{told(error)}</p>{/if}
 	{/snippet}
 </Modal>
 

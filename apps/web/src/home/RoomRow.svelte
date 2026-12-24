@@ -4,7 +4,8 @@
 	import type { Account } from '../../worker/site';
 	import { api, why } from '../accounts';
 	import Icon from '../Icon.svelte';
-	import { t } from '../text';
+	import { t, told } from '../text';
+	import type { Words } from '../../worker/say';
 
 	let {
 		room,
@@ -16,7 +17,7 @@
 	const at = $derived(`/api/rooms/${room.id}`);
 	let open = $state<'' | 'menu' | 'rename' | 'delete'>('');
 	let copied = $state(false);
-	let error = $state('');
+	let error = $state<Words>('');
 
 	const MINUTE = 60_000;
 	const when = (time: number) =>
@@ -121,7 +122,7 @@
 			<button class="btn" onclick={() => (open = '')} {@attach focus}>{t('Keep')}</button>
 		</div>
 	{/if}
-	{#if error}<p class="error" role="alert">{error}</p>{/if}
+	{#if error}<p class="error" role="alert">{told(error)}</p>{/if}
 </li>
 
 <style>

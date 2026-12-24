@@ -5,6 +5,7 @@
 	import { api, why } from './accounts';
 	import Pick from './files/Pick.svelte';
 	import type { Game } from './game.svelte';
+	import LanguagePick from './LanguagePick.svelte';
 	import Select from './Select.svelte';
 	import { t } from './text';
 
@@ -23,11 +24,11 @@
 		setTimeout(() => (copied = false), 1500);
 	}
 
-	const ROLES = [
+	const ROLES = $derived([
 		{ value: 'player', label: t('Player') },
 		{ value: 'gm', label: t('GM') },
 		{ value: 'owner', label: t('Owner') }
-	];
+	]);
 	function become(p: Fixed<Person>, role: string) {
 		heir = role === 'owner' ? p.id : '';
 		if (!heir) game.send({ t: 'gm', id: p.id, gm: role === 'gm' });
@@ -98,7 +99,7 @@
 	{/if}
 </div>
 
-<h3>{t('Table')}</h3>
+<h3>{t('This table')}</h3>
 <div class="line">
 	{#if view.me.gm}
 		<label for="{uid}-dice">{t('Dice')}</label>
@@ -143,6 +144,9 @@
 	</Pick>
 	<button class="btn" onclick={() => game.ask({ t: 'export' })}>{t('Export file')}</button>
 </div>
+
+<h3>{t('For you')}</h3>
+<LanguagePick />
 
 <style>
 	ul {

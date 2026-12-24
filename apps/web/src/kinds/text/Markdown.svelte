@@ -93,6 +93,10 @@
 	.md :global(:is(li > ul, li > ol)) {
 		margin: 0;
 	}
+	/* Meant, so it shows even where the letters have no italic of their own. */
+	.md :global(em) {
+		font-synthesis-style: auto;
+	}
 	.md :global(blockquote) {
 		margin: 0;
 		padding-left: 10px;

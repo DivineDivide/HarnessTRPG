@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { plainName } from 'engine/markdown';
 	import { COLUMN_NAME } from '../../../worker/kinds';
-	import { COLUMN_KINDS, type ColumnKind } from '../../../worker/kinds/table';
+	import { COLUMN_KINDS, READY, type ColumnKind } from '../../../worker/kinds/table';
 	import Icon from '../../Icon.svelte';
 	import Select from '../../Select.svelte';
 	import type { SettingsProps } from '../../settings';
@@ -38,7 +38,13 @@
 				<button
 					type="button"
 					class="btn"
-					onclick={() => game.send({ t: 'readyTable', ...at, ready })}
+					onclick={() =>
+						game.send({
+							t: 'readyTable',
+							...at,
+							ready,
+							names: READY[ready]().map((c) => t(c.name))
+						})}
 				>
 					{t(ready)}
 				</button>

@@ -6,10 +6,11 @@
 	import Rooms from './home/Rooms.svelte';
 	import Shelf from './home/Shelf.svelte';
 	import SignIn from './home/SignIn.svelte';
-	import { t } from './text';
+	import { t, told } from './text';
+	import type { Words } from '../worker/say';
 
 	let site = $state<Site | null>(null);
-	let error = $state('');
+	let error = $state<Words>('');
 	const me = $derived(site?.me);
 	const member = $derived(!!me && !me.guest);
 
@@ -30,7 +31,7 @@
 	<header>
 		<h1>Harness<br />TRPG</h1>
 		<p>{t('A table for roleplaying games. Your group brings the rules.')}</p>
-		{#if error}<p class="error" role="alert">{error}</p>{/if}
+		{#if error}<p class="error" role="alert">{told(error)}</p>{/if}
 		{#if site && (ACCOUNTS.length || member)}<Account {me} onchange={ask} />{/if}
 		{#if site && !member}<div class="in"><SignIn {site} /></div>{/if}
 		{#if me}{#key me.id}<Rooms {me} />{/key}{/if}

@@ -8,15 +8,16 @@
 	import Icon from '../Icon.svelte';
 	import { t, told } from '../text';
 	import { when } from './when';
+	import type { Words } from '../../worker/say';
 
 	/** Bytes of a file that may be the site's own: a room takes none that is bigger. */
 	const OWN = 10_000_000;
 
 	let systems = $state<Listed[]>([]);
 	let busy = $state('');
-	let error = $state('');
+	let error = $state<Words>('');
 	let over = $state(false);
-	const taking = new Taking((words) => (error = told(words)));
+	const taking = new Taking((words) => (error = words));
 
 	api<Listed[]>('/api/systems').then(
 		(list) => (systems = list),
@@ -73,7 +74,7 @@
 			<Icon name="file" />{taking.reading ? t('Reading…') : t('Open a file')}
 		</Pick>
 	</div>
-	{#if error}<p class="notice" role="alert">{error}</p>{/if}
+	{#if error}<p class="notice" role="alert">{told(error)}</p>{/if}
 	<div class="shelf">
 		{#each systems as s (s.id)}
 			<button
@@ -90,7 +91,7 @@
 					{#if s.cover}<img src={s.cover} alt="" />{/if}
 				</span>
 				<span class="foot">
-					<span>{s.by ? `${s.by}, ${when(s.at!)}` : ''}</span>
+					<span>{s.by ? t('{name}, {when}', { name: s.by, when: when(s.at!) }) : ''}</span>
 					<b>{busy === s.id ? t('Opening…') : t('Make a room')}</b>
 				</span>
 			</button>

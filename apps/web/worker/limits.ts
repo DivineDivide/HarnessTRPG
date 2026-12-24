@@ -1,11 +1,8 @@
-import { read, say, type Words } from './say';
+import { Told } from 'engine/said';
+import { say } from './say';
 
 /** Refused, with a reason to show the person who asked. */
-export class TableError extends Error {
-	constructor(readonly said: Words) {
-		super(read(said));
-	}
-}
+export class TableError extends Told {}
 
 export const LIMITS = {
 	name: 80,

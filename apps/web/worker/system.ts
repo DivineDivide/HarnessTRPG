@@ -19,7 +19,7 @@ import { isPicture } from './kinds/typed';
 import { cleanLabel, cleanName, cleanText, LIMITS, TableError } from './limits';
 import { DICE_RULES, type DiceRules } from './protocol';
 import { rowsOf } from './rows';
-import { say } from './say';
+import { phrases, say, type Said } from './say';
 import { asDoc, signed } from './sheet';
 import type { Spot } from './spots';
 import { GM, KINDS, newId, refer, Tree, type Kind, type Thing, type ThingData } from './tree';
@@ -173,7 +173,7 @@ export function shapeOf(tree: Tree, t: Thing): SystemThing {
 }
 
 export const ID = /^[\w-]{1,64}$/;
-type Refuse = (where: string, why: string) => never;
+type Refuse = (where: string, why: Said) => never;
 
 /** What is said of a place on a sheet, by a held thing or by a field among its settings. */
 function spotIn(o: Record<string, unknown>, where: string, refuse: Refuse): Partial<Spot> {
@@ -181,7 +181,7 @@ function spotIn(o: Record<string, unknown>, where: string, refuse: Refuse): Part
 	const words = [tab, bind].every((s) => s === undefined || (typeof s === 'string' && ID.test(s)));
 	const b = box as Box | undefined;
 	const numbers = !b || [b.x, b.y, b.w, b.h, b.z ?? 0].every(Number.isFinite);
-	if (!words || !numbers) refuse(where, 'has a place that is none');
+	if (!words || !numbers) refuse(where, say('has a place that is none'));
 	return {
 		...(tab !== undefined && { tab: tab as string }),
 		...(b && { box: onSheet(b) }),
@@ -204,14 +204,14 @@ function tabsIn(tabs: unknown, where: string, refuse: Refuse): Tab[] {
 		new Set(tabs.map((t) => t.id)).size === tabs.length;
 	return ok
 		? tabs.map((t) => ({ id: t.id, name: cleanTab(t.name) }))
-		: refuse(where, 'has bad tabs');
+		: refuse(where, say('has bad tabs'));
 }
 
 /** A field given by its name alone. */
 function plainField(label: string, given: unknown, where: string, refuse: Refuse): FieldData {
 	const [n, max] = Array.isArray(given) ? given : [given, 0];
 	const ok = typeof n === 'string' ? !Array.isArray(given) : Number.isFinite(n);
-	if (!ok || !Number.isFinite(max)) refuse(`${where} ${label}`, "isn't a number or text");
+	if (!ok || !Number.isFinite(max)) refuse(`${where} ${label}`, say("isn't a number or text"));
 	const f = { id: newId(), label: cleanLabel(label) };
 	if (Array.isArray(given)) return { ...f, kind: 'resource', value: { cur: n, max } };
 	if (typeof n === 'number') return { ...f, kind: 'number', value: n };
@@ -221,11 +221,12 @@ function plainField(label: string, given: unknown, where: string, refuse: Refuse
 export function fullField(o: Record<string, unknown>, where: string, refuse: Refuse): FieldData {
 	const label = cleanLabel(o.label);
 	const kind = o.kind as FieldData['kind'];
-	if (!FIELD_KINDS.includes(kind)) refuse(`${where} ${label}`, `has no such kind: ${o.kind}`);
+	if (!FIELD_KINDS.includes(kind))
+		refuse(`${where} ${label}`, say('has no such kind: {kind}', { kind: String(o.kind) }));
 	if (o.id !== undefined && !(typeof o.id === 'string' && ID.test(o.id)))
-		refuse(`${where} ${label}`, 'has an id that is no word');
+		refuse(`${where} ${label}`, say('has an id that is no word'));
 	const value = o.value ?? blankOf(kind);
-	if (!holdsFit(kind, value)) refuse(`${where} ${label}`, `holds no ${kind}`);
+	if (!holdsFit(kind, value)) refuse(`${where} ${label}`, say('holds no {kind}', { kind }));
 	if (typeof value === 'string') cleanText(value);
 	const wrong = wrongIn(o.columns, kind === 'table' ? (value as Row[]) : []) ?? wrongRules(o.rules);
 	if (wrong) refuse(`${where} ${label}`, wrong);
@@ -242,18 +243,37 @@ export function fullField(o: Record<string, unknown>, where: string, refuse: Ref
 	};
 }
 
+/** What a place in a file begins with, before the names of things. */
+const TOPS = phrases([
+	'the room',
+	'the template',
+	'a template',
+	'the things',
+	'the thing',
+	'the file',
+	'clocks',
+	'dice',
+	'it holds'
+]);
+
 /** Letters of a place that a refusal names: of a deep one, its end. */
 const PLACE = 200;
 const refuse: Refuse = (where, why) => {
-	const at = where.length > PLACE ? `… ${where.slice(-PLACE)}` : where;
+	const top = TOPS.find((x) => where.startsWith(x));
+	const at =
+		where.length > PLACE
+			? `… ${where.slice(-PLACE)}`
+			: top
+				? say('{top}{inside}', { top: say(top), inside: where.slice(top.length) })
+				: where;
 	throw new TableError(say("This file can't be opened: {where} {why}.", { where: at, why }));
 };
 const object = (v: unknown, where: string) =>
 	v !== null && typeof v === 'object' && !Array.isArray(v)
 		? (v as Record<string, unknown>)
-		: refuse(where, "isn't a thing");
+		: refuse(where, say("isn't a thing"));
 const list = (v: unknown, where: string): unknown[] =>
-	v === undefined ? [] : Array.isArray(v) ? v : refuse(where, "isn't a list");
+	v === undefined ? [] : Array.isArray(v) ? v : refuse(where, say("isn't a list"));
 
 interface Read {
 	/** Each before all it holds. */
@@ -277,21 +297,23 @@ function readThings(
 	const ids = new Map<string, string>();
 	const off = new Set<ThingData>();
 	const read = (v: unknown, where: string, parent?: string): string => {
-		if (things.length >= LIMITS.things) refuse(where, `is past ${LIMITS.things} things`);
+		if (things.length >= LIMITS.things)
+			refuse(where, say('is past {n} things', { n: LIMITS.things }));
 		const o = object(v, where);
 		const kind = o.kind as Kind;
 		if (!KINDS.includes(kind) || (parent || !top ? kind === 'room' : kind !== top))
-			refuse(where, `has the wrong kind: ${String(o.kind)}`);
+			refuse(where, say('has the wrong kind: {kind}', { kind: String(o.kind) }));
 		const name = cleanName(o.name);
 		const t: ThingData = { id: newId(), kind, name, n: things.length, fields: [] };
 		if (parent) t.parent = parent;
 		if (typeof o.id === 'string') {
-			if (!ID.test(o.id) || ids.has(o.id)) refuse(`${where} ${name}`, 'shares its id');
+			if (!ID.test(o.id) || ids.has(o.id)) refuse(`${where} ${name}`, say('shares its id'));
 			ids.set(o.id, t.id);
 		}
 		if (Array.isArray(o.at)) {
 			const [x, y] = o.at;
-			if (!Number.isInteger(x) || !Number.isInteger(y)) refuse(where, 'has a cell of no numbers');
+			if (!Number.isInteger(x) || !Number.isInteger(y))
+				refuse(where, say('has a cell of no numbers'));
 			Object.assign(t, { x, y });
 		}
 		if (o.off === true) off.add(t);
@@ -309,11 +331,13 @@ function readThings(
 			: Object.entries(o.fields === undefined ? {} : object(o.fields, `${where} fields`)).map(
 					([label, given]) => plainField(label, given, where, refuse)
 				);
-		if (fields.length > LIMITS.fields) refuse(where, `has more than ${LIMITS.fields} fields`);
+		if (fields.length > LIMITS.fields)
+			refuse(where, say('has more than {n} fields', { n: LIMITS.fields }));
 		for (const f of fields) {
-			if (fieldOf(t, f.label)) refuse(`${where} › ${name}`, `has two fields named ${f.label}`);
+			if (fieldOf(t, f.label))
+				refuse(`${where} › ${name}`, say('has two fields named {field}', { field: f.label }));
 			if (t.fields.some((x) => x.id === f.id))
-				refuse(`${where} › ${name}`, `has two fields of one id: ${f.id}`);
+				refuse(`${where} › ${name}`, say('has two fields of one id: {id}', { id: f.id }));
 			t.fields.push(f);
 		}
 		things.push(t);
@@ -332,7 +356,7 @@ export function checkShape(things: Thing[]): void {
 	try {
 		validate(asDoc(things));
 	} catch (e) {
-		if (e instanceof ImportError) refuse('it holds', e.message);
+		if (e instanceof ImportError) refuse('it holds', e.said as Said);
 		throw e;
 	}
 }
@@ -367,14 +391,14 @@ export function deep<T>(read: () => T): T {
 	try {
 		return read();
 	} catch (e) {
-		if (e instanceof RangeError) refuse('the file', 'is nested too deep');
+		if (e instanceof RangeError) refuse('the file', say('is nested too deep'));
 		throw e;
 	}
 }
 
 function fileOf(file: unknown): Record<string, unknown> {
 	const top = object(file, 'the file');
-	if (top.format !== 1 && top.format !== 2) refuse('the file', "isn't a HarnessTRPG table");
+	if (top.format !== 1 && top.format !== 2) refuse('the file', say("isn't a HarnessTRPG table"));
 	return top;
 }
 
@@ -392,7 +416,8 @@ export const readSystem = (file: unknown): { tree: Tree; dice: DiceRules; templa
 		if (top.thing !== undefined && top.room === undefined)
 			throw new TableError(say('This file holds one thing: open a room and add it there.'));
 		const dice = top.dice as DiceRules;
-		if (!Object.hasOwn(DICE_RULES, String(dice))) refuse('dice', `names no rules: ${String(dice)}`);
+		if (!Object.hasOwn(DICE_RULES, String(dice)))
+			refuse('dice', say('names no rules: {name}', { name: String(dice) }));
 		const read = readThings(top.room, 'the room', 'room');
 		const templates = checkTemplates(templatesIn(top, read.ids));
 		return { tree: standing(read), dice, templates };
@@ -429,7 +454,7 @@ export const readBrought = (file: unknown): Brought =>
 			: list(top.clocks, 'clocks').map((x) => {
 					const o = object(x, 'clocks');
 					if (typeof o.id !== 'string' || !/^[\w-]{1,64}![\w-]{1,64}$/.test(o.id))
-						refuse('clocks', 'have an id that is none');
+						refuse('clocks', say('have an id that is none'));
 					const { label, value } = o;
 					const field = fullField({ label, value, kind: 'clock' }, 'clocks', refuse);
 					return { was: o.id as string, field };

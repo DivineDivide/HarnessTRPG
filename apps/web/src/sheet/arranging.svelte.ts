@@ -15,7 +15,7 @@ import {
 import type { Attachment } from 'svelte/attachments';
 import { blankOf, engineKind, type FieldKind, type Fixed } from '../../worker/fields';
 import type { ViewThing } from '../../worker/protocol';
-import { say } from '../../worker/say';
+import { phrases, say } from '../../worker/say';
 import type { Put } from '../../worker/topics/layout';
 import { newColumn, READY } from '../../worker/kinds/table';
 import { newId } from '../../worker/tree';
@@ -34,7 +34,7 @@ interface At {
 }
 
 /** A new field's name, until its maker types one. */
-const NEW: Record<FieldKind, string> = {
+const NEW: Record<FieldKind, string> = phrases({
 	number: 'New number',
 	resource: 'New points',
 	track: 'New boxes',
@@ -45,7 +45,7 @@ const NEW: Record<FieldKind, string> = {
 	formula: 'New formula',
 	table: 'New table',
 	clock: 'New clock'
-};
+});
 /** Held things open on the sheet as big as the fields they are like. */
 const LIKE: Partial<Record<ViewThing['kind'], Kind>> = { note: 'text', backpack: 'entries' };
 

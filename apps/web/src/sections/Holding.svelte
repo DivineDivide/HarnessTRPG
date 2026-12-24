@@ -10,6 +10,7 @@
 	import Preview from '../sheet/Preview.svelte';
 	import { t } from '../text';
 	import type { SectionProps } from '.';
+	import { NEW_THING } from '../../worker/protocol';
 
 	let { game, thing }: SectionProps = $props();
 
@@ -21,7 +22,7 @@
 	function add(kind: Kind) {
 		if (kind === 'character' && templates.length && !choosing) return (choosing = true);
 		choosing = false;
-		game.send({ t: 'add', parent: thing.id, kind });
+		game.send({ t: 'add', parent: thing.id, kind, called: t(NEW_THING[kind]) });
 	}
 </script>
 

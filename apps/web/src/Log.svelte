@@ -36,7 +36,7 @@
 			<li class:roll={e.roll}>
 				<time class="muted">{time(e.at)}</time>
 				<div>
-					{#if e.roll}<Rolled entry={e} />{:else}{e.who}: {told(e.text)}{/if}
+					{#if e.roll}<Rolled entry={e} />{:else}{t('{who}: ', { who: e.who })}{told(e.text)}{/if}
 				</div>
 			</li>
 		{/each}

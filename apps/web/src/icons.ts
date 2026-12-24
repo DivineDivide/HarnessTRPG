@@ -1,6 +1,7 @@
 import type { Kind } from '../worker/tree';
+import { phrases } from '../worker/say';
 
-export const KIND_LABEL: Record<Kind, string> = {
+export const KIND_LABEL: Record<Kind, string> = phrases({
 	room: 'Room',
 	scene: 'Scene',
 	character: 'Character',
@@ -8,7 +9,7 @@ export const KIND_LABEL: Record<Kind, string> = {
 	backpack: 'Backpack',
 	item: 'Item',
 	note: 'Note'
-};
+});
 
 export const PATHS = {
 	room: 'M4 21V9l8-6 8 6v12zM10 21v-6h4v6',

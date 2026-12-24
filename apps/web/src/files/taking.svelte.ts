@@ -1,4 +1,5 @@
 import { CAPS } from '../../worker/caps';
+import { Told } from 'engine/said';
 import { TableError } from '../../worker/limits';
 import { say, type Words } from '../../worker/say';
 import type { Site } from '../../worker/site';
@@ -60,7 +61,7 @@ export async function keep(
 	const waiting = [...pictures].filter(([word]) => !at.has(word));
 	if (!waiting.length) return [];
 	const { me } = await api<Site>('/api/me');
-	if (!me) throw new Error(t('Sign in first.'));
+	if (!me) throw new Told(say('Sign in first.'));
 	const lost = new Map<string, number>();
 	for (const [word, address] of waiting) {
 		try {

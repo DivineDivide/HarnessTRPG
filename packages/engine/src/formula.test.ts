@@ -610,7 +610,10 @@ describe('what rules add', () => {
 
 		it('stops a formula past 1000 dice, and says why a roll cannot be read', () => {
 			const many = evaluate(parse('100#20d6'), d, () => 1);
-			expect(many).toMatchObject({ err: '#NUM!', why: 'a formula rolls at most 1000 dice' });
+			expect(many).toMatchObject({
+				err: '#NUM!',
+				why: { p: 'a formula rolls at most {n} dice', v: { n: 1000 } }
+			});
 			expect(() => parse('2d')).toThrow('expected a number or ( straight after d');
 			expect(() => parse('2d 6')).toThrow('expected a number or ( straight after d');
 			expect(() => parse('2d6kh1kl1')).toThrow('a roll keeps or drops dice only once');

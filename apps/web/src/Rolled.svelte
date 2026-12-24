@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { LogEntry } from '../worker/protocol';
 	import type { Said } from '../worker/say';
-	import { told } from './text';
+	import { t, told } from './text';
 
 	let { entry }: { entry: LogEntry } = $props();
 
@@ -14,7 +14,7 @@
 	const [ask, ...out] = $derived(words(both?.roll ?? entry.text).split(' → '));
 </script>
 
-<span>{entry.who}: {ask}{out.length ? ' → ' : ''}</span>
+<span>{t('{who}: ', { who: entry.who })}{ask}{out.length ? ' → ' : ''}</span>
 {#if out.length}<b class="names">{out.join(' → ')}</b>{/if}
 {#if both}<span>{words(both.did)}</span>{/if}
 

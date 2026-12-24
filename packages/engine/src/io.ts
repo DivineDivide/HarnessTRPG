@@ -1,9 +1,14 @@
 import { VERSION, columnKinds, kinds, type Doc } from './doc';
+import { say, Told, type Said } from './said';
 import { isChange } from './sync';
 import { migrate, type V1Doc } from './v1';
 import { upgrade, type V2Doc } from './v2';
 
-export class ImportError extends Error {}
+export class ImportError extends Told {
+	constructor(p: string, v?: Said['v']) {
+		super(say(p, v));
+	}
+}
 
 export const serialize = (doc: Doc) => JSON.stringify(doc, null, 2);
 
@@ -44,11 +49,9 @@ export function validate(data: unknown): Doc {
 	if (!isObj(data)) throw new ImportError('not a sheet document');
 	if (data.version === 1) return upgrade(migrate(checkV1(data)));
 	if (data.version !== 2 && data.version !== VERSION) {
-		throw new ImportError(
-			isNum(data.version) && data.version > VERSION
-				? `made by a newer version (${data.version})`
-				: 'not a sheet document'
-		);
+		throw isNum(data.version) && data.version > VERSION
+			? new ImportError('made by a newer version ({n})', { n: data.version })
+			: new ImportError('not a sheet document');
 	}
 
 	const { templates, characters } = data;
@@ -60,7 +63,7 @@ export function validate(data: unknown): Doc {
 		if (!isObj(t) || !isStr(t.id) || !isStr(t.name)) {
 			throw new ImportError('a template is malformed');
 		}
-		checkLayout(t, `template "${t.name}"`);
+		checkLayout(t, say('template "{name}"', { name: t.name }));
 	}
 	for (const ch of characters) {
 		if (
@@ -111,31 +114,41 @@ function checkClocks(data: Record<string, unknown>): Set<string> {
 	return ids;
 }
 
-function checkLayout(owner: Record<string, unknown>, name: string) {
+function checkLayout(owner: Record<string, unknown>, place: string | Said) {
 	const { tabs, fields } = owner;
 	if (!Array.isArray(tabs) || !tabs.length || !Array.isArray(fields)) {
-		throw new ImportError(`${name} has no tabs or fields`);
+		throw new ImportError('{place} has no tabs or fields', { place });
 	}
 	const tabIds = new Set<string>();
 	for (const t of tabs) {
 		if (!isObj(t) || !isStr(t.id) || !isStr(t.name))
-			throw new ImportError(`a tab on ${name} is malformed`);
+			throw new ImportError('a tab on {place} is malformed', { place });
 		tabIds.add(t.id);
 	}
 	for (const f of fields) {
 		if (!isObj(f) || !isStr(f.id) || !isStr(f.label) || !kinds.includes(f.kind as never)) {
-			throw new ImportError(`a field on ${name} is malformed`);
+			throw new ImportError('a field on {place} is malformed', { place });
 		}
 		// Out-of-range numbers are fine: `clamp` pulls them back onto the sheet when moved.
-		if (!isBox(f.box)) throw new ImportError(`"${f.label}" on ${name} has a bad position`);
+		if (!isBox(f.box))
+			throw new ImportError('"{field}" on {place} has a bad position', { field: f.label, place });
 		if (!isStr(f.tab) || !tabIds.has(f.tab)) {
-			throw new ImportError(`"${f.label}" on ${name} sits on a tab that is not there`);
+			throw new ImportError('"{field}" on {place} sits on a tab that is not there', {
+				field: f.label,
+				place
+			});
 		}
 		if (f.formula !== undefined && !isStr(f.formula)) {
-			throw new ImportError(`"${f.label}" on ${name} has a formula that is not text`);
+			throw new ImportError('"{field}" on {place} has a formula that is not text', {
+				field: f.label,
+				place
+			});
 		}
 		if (f.showIf !== undefined && !isStr(f.showIf)) {
-			throw new ImportError(`"${f.label}" on ${name} has a condition that is not text`);
+			throw new ImportError('"{field}" on {place} has a condition that is not text', {
+				field: f.label,
+				place
+			});
 		}
 		const okColumn = (c: unknown) =>
 			isObj(c) &&
@@ -152,72 +165,118 @@ function checkLayout(owner: Record<string, unknown>, name: string) {
 			(c.own === undefined || c.own === true) &&
 			okRules(c.rules);
 		if (f.columns !== undefined && !(Array.isArray(f.columns) && f.columns.every(okColumn))) {
-			throw new ImportError(`"${f.label}" on ${name} has malformed columns`);
+			throw new ImportError('"{field}" on {place} has malformed columns', {
+				field: f.label,
+				place
+			});
 		}
-		if (!okRules(f.rules)) throw new ImportError(`"${f.label}" on ${name} has malformed rules`);
+		if (!okRules(f.rules))
+			throw new ImportError('"{field}" on {place} has malformed rules', { field: f.label, place });
 		if (f.from !== undefined && !isStr(f.from)) {
-			throw new ImportError(`"${f.label}" on ${name} names its source table wrongly`);
+			throw new ImportError('"{field}" on {place} names its source table wrongly', {
+				field: f.label,
+				place
+			});
 		}
 		if (f.choices !== undefined && !(Array.isArray(f.choices) && f.choices.every(isStr))) {
-			throw new ImportError(`"${f.label}" on ${name} has choices that are not all text`);
+			throw new ImportError('"{field}" on {place} has choices that are not all text', {
+				field: f.label,
+				place
+			});
 		}
 		if (f.parents !== undefined && !(isObj(f.parents) && Object.values(f.parents).every(isStr))) {
-			throw new ImportError(`"${f.label}" on ${name} has a malformed tree`);
+			throw new ImportError('"{field}" on {place} has a malformed tree', { field: f.label, place });
 		}
 		if (f.follows !== undefined && !isStr(f.follows)) {
-			throw new ImportError(`"${f.label}" on ${name} names the map it follows wrongly`);
+			throw new ImportError('"{field}" on {place} names the map it follows wrongly', {
+				field: f.label,
+				place
+			});
 		}
 		if ((f.across !== undefined && !isStr(f.across)) || (f.down !== undefined && !isStr(f.down))) {
-			throw new ImportError(`"${f.label}" on ${name} names its board's two fields wrongly`);
+			throw new ImportError('"{field}" on {place} names its board\'s two fields wrongly', {
+				field: f.label,
+				place
+			});
 		}
 		if (f.span !== undefined && !isStr(f.span)) {
-			throw new ImportError(`"${f.label}" on ${name} names its board's size field wrongly`);
+			throw new ImportError('"{field}" on {place} names its board\'s size field wrongly', {
+				field: f.label,
+				place
+			});
 		}
 		if (f.square !== undefined && !isNum(f.square)) {
-			throw new ImportError(`"${f.label}" on ${name} has a malformed square`);
+			throw new ImportError('"{field}" on {place} has a malformed square', {
+				field: f.label,
+				place
+			});
 		}
 		if (f.icon !== undefined && !isStr(f.icon)) {
-			throw new ImportError(`"${f.label}" on ${name} names its board's icon wrongly`);
+			throw new ImportError('"{field}" on {place} names its board\'s icon wrongly', {
+				field: f.label,
+				place
+			});
 		}
 		if (f.picture !== undefined && !isStr(f.picture)) {
-			throw new ImportError(`"${f.label}" on ${name} has a malformed picture`);
+			throw new ImportError('"{field}" on {place} has a malformed picture', {
+				field: f.label,
+				place
+			});
 		}
 		if (f.pages !== undefined && f.pages !== true) {
-			throw new ImportError(`"${f.label}" on ${name} says wrongly whether it has pages`);
+			throw new ImportError('"{field}" on {place} says wrongly whether it has pages', {
+				field: f.label,
+				place
+			});
 		}
 		if (f.cards !== undefined && f.cards !== true) {
-			throw new ImportError(`"${f.label}" on ${name} says wrongly whether it shows as cards`);
+			throw new ImportError('"{field}" on {place} says wrongly whether it shows as cards', {
+				field: f.label,
+				place
+			});
 		}
 		if (f.hideLabel !== undefined && f.hideLabel !== true) {
-			throw new ImportError(`"${f.label}" on ${name} says wrongly whether its label shows`);
+			throw new ImportError('"{field}" on {place} says wrongly whether its label shows', {
+				field: f.label,
+				place
+			});
 		}
 		if (f.bar !== undefined && f.bar !== true) {
-			throw new ImportError(`"${f.label}" on ${name} says wrongly whether it shows as a bar`);
+			throw new ImportError('"{field}" on {place} says wrongly whether it shows as a bar', {
+				field: f.label,
+				place
+			});
 		}
 		if (f.bind !== undefined && !isStr(f.bind)) {
-			throw new ImportError(`"${f.label}" on ${name} names wrongly what it is bound with`);
+			throw new ImportError('"{field}" on {place} names wrongly what it is bound with', {
+				field: f.label,
+				place
+			});
 		}
 	}
 }
 
 function checkStatuses(ch: Record<string, unknown>, clockIds: Set<string>) {
-	if (!Array.isArray(ch.statuses)) throw new ImportError(`"${ch.name}" has no status list`);
+	if (!Array.isArray(ch.statuses))
+		throw new ImportError('"{name}" has no status list', { name: ch.name as string });
 	for (const s of ch.statuses) {
 		if (!isObj(s) || !isStr(s.id) || !isStr(s.name) || !isNum(s.since)) {
-			throw new ImportError(`a status on "${ch.name}" is malformed`);
+			throw new ImportError('a status on "{name}" is malformed', { name: ch.name as string });
 		}
 		if (s.lasts !== undefined && !isNum(s.lasts)) {
-			throw new ImportError(`a status on "${ch.name}" has a bad duration`);
+			throw new ImportError('a status on "{name}" has a bad duration', { name: ch.name as string });
 		}
 		if (
 			(s.stacks !== undefined && !isNum(s.stacks)) ||
 			(s.preset !== undefined && !isStr(s.preset)) ||
 			!okRules(s.rules)
 		) {
-			throw new ImportError(`a status on "${ch.name}" is malformed`);
+			throw new ImportError('a status on "{name}" is malformed', { name: ch.name as string });
 		}
 		if (!isStr(s.clock) || !clockIds.has(s.clock)) {
-			throw new ImportError(`a status on "${ch.name}" runs on a clock not in the file`);
+			throw new ImportError('a status on "{name}" runs on a clock not in the file', {
+				name: ch.name as string
+			});
 		}
 	}
 }
@@ -235,10 +294,13 @@ function checkV1(data: Record<string, unknown>): V1Doc {
 		}
 		for (const f of t.fields) {
 			if (!isObj(f) || !isStr(f.id) || !isStr(f.label) || !kinds.includes(f.kind as never)) {
-				throw new ImportError(`a field in "${t.name}" is malformed`);
+				throw new ImportError('a field in "{name}" is malformed', { name: t.name });
 			}
 			if (f.box !== undefined && !isBox(f.box)) {
-				throw new ImportError(`"${f.label}" in "${t.name}" has a bad position`);
+				throw new ImportError('"{field}" in "{name}" has a bad position', {
+					field: f.label,
+					name: t.name
+				});
 			}
 		}
 		templateIds.add(t.id);
@@ -248,7 +310,9 @@ function checkV1(data: Record<string, unknown>): V1Doc {
 			throw new ImportError('a character is malformed');
 		}
 		if (!isStr(ch.template) || !templateIds.has(ch.template)) {
-			throw new ImportError(`"${ch.name}" uses a template that is not in the file`);
+			throw new ImportError('"{name}" uses a template that is not in the file', {
+				name: ch.name as string
+			});
 		}
 		checkStatuses(ch, clockIds);
 	}

@@ -3,6 +3,7 @@
 // computed wherever it shows and never stored: a room keeps only the formula. Rules add
 // dice and lines that change a field, as `HP -= 1d6`.
 
+import { say, Told, type Said, type Words } from './said';
 import { cast, type Die, type Keep, type Parts, type Roll, type Rolled, type Term } from './dice';
 import {
 	cellOf,
@@ -21,12 +22,16 @@ import {
 
 export type Code =
 	'#DIV/0!' | '#N/A' | '#NAME?' | '#NULL!' | '#NUM!' | '#REF!' | '#VALUE!' | '#CYCLE!' | '#ERROR!';
-export type Err = { err: Code; why?: string };
+export type Err = { err: Code; why?: Words };
 /** `null` is a blank: 0 in arithmetic, "" in text, as an empty cell is. */
 export type Scalar = number | string | boolean | null | Err;
 export type Val = Scalar | Scalar[];
 
-export class FormulaError extends Error {}
+export class FormulaError extends Told {
+	constructor(p: string, v?: Said['v']) {
+		super(say(p, v));
+	}
+}
 
 /**
  * What a formula reads: a character's fields and, when given, the clocks and the room's
@@ -47,7 +52,7 @@ export type Sheet = Pick<Character, 'fields' | 'values'> & {
 	cell?: (table: string, column: Column, row: Row) => Val | undefined;
 };
 
-const E = (err: Code, why?: string): Err => ({ err, why });
+const E = (err: Code, p?: string, v?: Said['v']): Err => ({ err, why: p && say(p, v) });
 export const isErr = (v: unknown): v is Err =>
 	typeof v === 'object' && v !== null && !Array.isArray(v);
 
@@ -116,8 +121,8 @@ function lex(src: string, loose = false): Tok[] {
 		out.push({ ...t, at: i, end: i + len });
 		i += len;
 	};
-	const bad = (why: string) => {
-		if (!loose) throw new FormulaError(why);
+	const bad = (p: string, v?: Said['v']) => {
+		if (!loose) throw new FormulaError(p, v);
 		push({ k: 'bad' }, 1);
 	};
 	while (i < src.length) {
@@ -192,7 +197,7 @@ function lex(src: string, loose = false): Tok[] {
 		} else {
 			const op = OPS.find((o) => rest.startsWith(o));
 			if (op) push({ k: 'op', s: op }, op.length);
-			else bad(`"${rest[0]}" has no meaning in a formula`);
+			else bad('"{text}" has no meaning in a formula', { text: rest[0] });
 		}
 	}
 	return out;
@@ -234,9 +239,11 @@ export function parse(text: string): Node {
 	const toks = lex(src);
 	let p = 0;
 	const isOp = (s: string) => toks[p]?.k === 'op' && (toks[p] as { s: string }).s === s;
-	const near = () => (toks[p] ? `"${src.slice(toks[p].at, toks[p].end)}"` : 'the end');
+	const near = () =>
+		toks[p] ? say('"{text}"', { text: src.slice(toks[p].at, toks[p].end) }) : say('the end');
 	const expect = (s: string) => {
-		if (!isOp(s)) throw new FormulaError(`expected "${s}" before ${near()}`);
+		if (!isOp(s))
+			throw new FormulaError('expected "{text}" before {what}', { text: s, what: near() });
 		p++;
 	};
 
@@ -269,7 +276,7 @@ export function parse(text: string): Node {
 				if (t.s === '-' || t.s === '+') return { t: 'un', op: t.s, a: primary() };
 		}
 		p--;
-		throw new FormulaError(`unexpected ${near()}`);
+		throw new FormulaError('unexpected {what}', { what: near() });
 	}
 
 	function group(): Node {
@@ -289,7 +296,8 @@ export function parse(text: string): Node {
 		return t?.at === toks[p - 1]?.end && (t.k === 'num' || (t.k === 'op' && t.s === '('));
 	};
 	function slot(after: string): Node {
-		if (!next()) throw new FormulaError(`expected a number or ( straight after ${after}`);
+		if (!next())
+			throw new FormulaError('expected a number or ( straight after {text}', { text: after });
 		const t = toks[p++];
 		return t.k === 'num' ? { t: 'lit', v: t.v } : group();
 	}
@@ -307,7 +315,7 @@ export function parse(text: string): Node {
 		const of: Parts<Node> = { n };
 		let how: Keep | undefined;
 		const once = (part: keyof Parts<Node>, s: string) => {
-			if (of[part]) throw new FormulaError(`${s} is written twice in one roll`);
+			if (of[part]) throw new FormulaError('{text} is written twice in one roll', { text: s });
 			of[part] = slot(s);
 		};
 		if (k === 'd') {
@@ -352,7 +360,11 @@ export function parse(text: string): Node {
 					: def.max === Infinity
 						? `${def.min}+`
 						: `${def.min}–${def.max}`;
-			throw new FormulaError(`${key(fn)} takes ${n} arguments, not ${args.length}`);
+			throw new FormulaError('{name} takes {n} arguments, not {given}', {
+				name: key(fn),
+				n,
+				given: args.length
+			});
 		}
 		return { t: 'call', fn, args };
 	}
@@ -371,7 +383,7 @@ export function parse(text: string): Node {
 	}
 
 	const n = expr(0);
-	if (p < toks.length) throw new FormulaError(`unexpected ${near()}`);
+	if (p < toks.length) throw new FormulaError('unexpected {what}', { what: near() });
 	return n;
 }
 
@@ -391,7 +403,7 @@ export function num(v: Val): number | Err {
 	if (typeof s === 'number') return s;
 	if (typeof s === 'boolean') return +s;
 	if (typeof s === 'string') {
-		return NUMERIC.test(s) ? Number(s) : E('#VALUE!', `"${s}" is not a number`);
+		return NUMERIC.test(s) ? Number(s) : E('#VALUE!', '"{text}" is not a number', { text: s });
 	}
 	return s;
 }
@@ -415,7 +427,7 @@ export function bool(v: Val): boolean | Err {
 		const u = s.toUpperCase();
 		return u === 'TRUE' || u === 'FALSE'
 			? u === 'TRUE'
-			: E('#VALUE!', `"${s}" is not TRUE or FALSE`);
+			: E('#VALUE!', '"{text}" is not TRUE or FALSE', { text: s });
 	}
 	return s;
 }
@@ -928,10 +940,11 @@ function ev(n: Node, ctx: Ctx): Val {
 			try {
 				r = cast(t, ctx.roll);
 			} catch (e) {
-				if (e instanceof TooMany) return E('#NUM!', `a formula rolls at most ${MOST_DICE} dice`);
+				if (e instanceof TooMany)
+					return E('#NUM!', 'a formula rolls at most {n} dice', { n: MOST_DICE });
 				throw e;
 			}
-			if (typeof r === 'string') return E('#NUM!', r);
+			if ('p' in r) return { err: '#NUM!', why: r };
 			ctx.rolled?.push(r.rolled);
 			return r.total;
 		}
@@ -941,9 +954,9 @@ function ev(n: Node, ctx: Ctx): Val {
 			const k = num(ev(n.n, ctx));
 			if (isErr(k)) return k;
 			if (!Number.isInteger(k) || k < 1 || k > 100)
-				return E('#NUM!', `${k}# repeats 1 to 100 times`);
+				return E('#NUM!', '{n}# repeats 1 to 100 times', { n: k });
 			if (ctx.repeats && (ctx.repeats.left -= k) < 0)
-				return E('#NUM!', `a formula repeats at most ${MOST_REPEATS} times`);
+				return E('#NUM!', 'a formula repeats at most {n} times', { n: MOST_REPEATS });
 			const out: number[] = [];
 			for (let i = 0; i < k; i++) {
 				const v = num(ev(n.a, ctx));
@@ -962,7 +975,7 @@ function ev(n: Node, ctx: Ctx): Val {
 			return binary(n.op, one(ev(n.a, ctx)), one(ev(n.b, ctx)));
 		case 'call': {
 			const def = FNS[key(n.fn)];
-			if (!def) return E('#NAME?', `${n.fn} is not a function here`);
+			if (!def) return E('#NAME?', '{name} is not a function here', { name: n.fn });
 			if (def.lazy) return def.lazy(n.args, (a) => ev(a, ctx));
 			return def.fn!(
 				n.args.map((a) => (def.ranges && a.t === 'ref' ? list(ev(a, ctx)) : ev(a, ctx)))
@@ -989,11 +1002,11 @@ function read(n: Omit<Extract<Node, { t: 'ref' }>, 't'>, ctx: Ctx): Val {
 		const k = ctx.sheet.clocks?.find((x) => x.id === n.id);
 		if (!k) return E('#REF!', 'reads a field that was deleted');
 		return n.prop || n.col !== undefined
-			? E('#VALUE!', `${k.name} is a clock: only its reading`)
+			? E('#VALUE!', '{name} is a clock: only its reading', { name: k.name })
 			: k.now;
 	}
 	const prop = n.prop?.toLowerCase();
-	const none = E('#VALUE!', `${f.label} has no .${n.prop}`);
+	const none = E('#VALUE!', '{name} has no .{part}', { name: f.label, part: n.prop! });
 	const v = valueOf(ctx.sheet, f);
 	if (f.kind === 'table') {
 		// A table alone is all its cells, row by row, as Excel reads a table's body.
@@ -1004,9 +1017,9 @@ function read(n: Omit<Extract<Node, { t: 'ref' }>, 't'>, ctx: Ctx): Val {
 		const c = cols.find((x) => x.id === n.col);
 		return c
 			? rows.map((r) => one(cell(f, c, r, ctx)))
-			: E('#REF!', `${f.label} has no such column`);
+			: E('#REF!', '{name} has no such column', { name: f.label });
 	}
-	if (n.col !== undefined) return E('#REF!', `${f.label} has no columns`);
+	if (n.col !== undefined) return E('#REF!', '{name} has no columns', { name: f.label });
 	switch (f.kind) {
 		case 'resource': {
 			const r = v as Resource;
@@ -1072,7 +1085,7 @@ function cell(table: Field, col: Column, r: Row, ctx: Ctx, prop?: string): Val {
 		!p ||
 		(col.kind === 'resource' && (p === 'max' || p === 'cur')) ||
 		(col.kind === 'track' && (p === 'max' || p === 'boxes'));
-	if (!has) return E('#VALUE!', `${col.name} has no .${prop}`);
+	if (!has) return E('#VALUE!', '{name} has no .{part}', { name: col.name, part: prop ?? '' });
 	const told = ctx.sheet.cell?.(table.id, col, r);
 	if (told !== undefined) return told;
 	if (col.kind === 'formula') return runCell(table, col, r, ctx);
@@ -1092,7 +1105,7 @@ function cell(table: Field, col: Column, r: Row, ctx: Ctx, prop?: string): Val {
 
 function runCell(table: Field, col: Column, r: Row, ctx: Ctx): Val {
 	const key = `${ctx.sheet.id}!${col.id}:${r.id}`;
-	if (ctx.stack.includes(key)) return E('#CYCLE!', `${col.name} reaches itself`);
+	if (ctx.stack.includes(key)) return E('#CYCLE!', '{name} reaches itself', { name: col.name });
 	const known = ctx.memo.get(key);
 	if (known !== undefined) return known;
 	if (!col.formula?.trim()) return null;
@@ -1102,7 +1115,7 @@ function runCell(table: Field, col: Column, r: Row, ctx: Ctx): Val {
 		v = ev(compiled(col.formula), { ...ctx, roll: undefined, row: { table, row: r } }) ?? 0;
 	} catch (e) {
 		if (!(e instanceof FormulaError)) throw e;
-		v = E('#ERROR!', e.message);
+		v = { err: '#ERROR!', why: e.said };
 	}
 	ctx.stack.pop();
 	ctx.memo.set(key, v);
@@ -1123,10 +1136,10 @@ function byName(n: Extract<Node, { t: 'name' }>, ctx: Ctx): Val {
 	const { fields, clocks = [] } = ctx.sheet;
 	if (n.of !== undefined) {
 		// As for a character deleted: another code would tell that there is one it may not read.
-		if (ctx.sheet.other) return E('#REF!', `nothing here is called "${n.of}"`);
+		if (ctx.sheet.other) return E('#REF!', 'nothing here is called "{name}"', { name: n.of });
 		const o = ctx.sheet.others?.find((x) => same(x.name, n.of!));
 		const f = o?.fields.find((x) => same(x.label, n.s));
-		if (!f) return E('#NAME?', `nothing on ${n.of} is called "${n.s}"`);
+		if (!f) return E('#NAME?', 'nothing on {thing} is called "{name}"', { thing: n.of, name: n.s });
 		const col = n.col && (f.columns?.find((c) => same(c.name, n.col!))?.id ?? n.col);
 		return read({ id: globalId(o!, f), prop: n.prop, col: col ?? undefined }, ctx);
 	}
@@ -1134,7 +1147,7 @@ function byName(n: Extract<Node, { t: 'name' }>, ctx: Ctx): Val {
 	const at = n.s.startsWith('@');
 	const here = ctx.row?.table.columns?.find((c) => same(c.name, at ? n.s.slice(1) : n.s));
 	if (here) return cell(ctx.row!.table, here, ctx.row!.row, ctx, n.prop);
-	if (at) return E('#NAME?', `this row has no column "${n.s.slice(1)}"`);
+	if (at) return E('#NAME?', 'this row has no column "{name}"', { name: n.s.slice(1) });
 	const f = fields.find((x) => same(x.label, n.s));
 	if (f) {
 		const col = n.col && (f.columns?.find((c) => same(c.name, n.col!))?.id ?? n.col);
@@ -1142,7 +1155,7 @@ function byName(n: Extract<Node, { t: 'name' }>, ctx: Ctx): Val {
 	}
 	const k = clocks.find((x) => same(x.name, n.s));
 	if (k) return read({ id: k.id, prop: n.prop, col: n.col }, ctx);
-	return E('#NAME?', `no field is labelled "${n.s}"`);
+	return E('#NAME?', 'no field is labelled "{name}"', { name: n.s });
 }
 
 const parsed = new Map<string, Node | FormulaError>();
@@ -1166,7 +1179,7 @@ function compiled(text: string): Node {
 function run(f: Field, ctx: Ctx): Val {
 	// By character too: characters made from one template share field ids.
 	const key = `${ctx.sheet.id}!${f.id}`;
-	if (ctx.stack.includes(key)) return E('#CYCLE!', `${f.label} reaches itself`);
+	if (ctx.stack.includes(key)) return E('#CYCLE!', '{name} reaches itself', { name: f.label });
 	const known = ctx.memo.get(key);
 	if (known !== undefined) return known;
 	if (!f.formula?.trim()) return null;
@@ -1178,7 +1191,7 @@ function run(f: Field, ctx: Ctx): Val {
 		v = ev(compiled(f.formula), { ...ctx, roll: undefined, row: undefined }) ?? 0;
 	} catch (e) {
 		if (!(e instanceof FormulaError)) throw e;
-		v = E('#ERROR!', e.message);
+		v = { err: '#ERROR!', why: e.said };
 	}
 	ctx.stack.pop();
 	ctx.memo.set(key, v);
@@ -1210,7 +1223,7 @@ export function work(sheet: Sheet, text: string | undefined, row?: InRow): Val {
 	try {
 		return evaluate(compiled(text), sheet, undefined, undefined, row);
 	} catch (e) {
-		if (e instanceof FormulaError) return E('#ERROR!', e.message);
+		if (e instanceof FormulaError) return { err: '#ERROR!', why: e.said };
 		throw e;
 	}
 }
@@ -1229,7 +1242,7 @@ export function condition(sheet: Sheet, on: { showIf?: string }, row?: InRow): b
 	try {
 		return bool(evaluate(compiled(on.showIf), sheet, undefined, undefined, row));
 	} catch (e) {
-		if (e instanceof FormulaError) return E('#ERROR!', e.message);
+		if (e instanceof FormulaError) return { err: '#ERROR!', why: e.said };
 		throw e;
 	}
 }
@@ -1386,13 +1399,21 @@ function swap(src: string, names: Name[]): string {
 		const fields = all.filter((f) => !f.given);
 		const hits = at || own.length ? own : fields.length ? fields : all;
 		if (hits.length > 1) {
-			throw new FormulaError(
-				t.of !== undefined
-					? `${hits.length} characters called "${t.of}" have a "${t.s}": rename one`
-					: hits.some((h) => h.kind === 'clock')
-						? `a field and a clock are both called "${t.s}": rename one`
-						: `${hits.length} fields are labelled "${t.s}": rename all but one`
-			);
+			const n = hits.length;
+			throw t.of !== undefined
+				? new FormulaError('{n} characters called "{of}" have a "{name}": rename one', {
+						n,
+						of: t.of,
+						name: t.s
+					})
+				: hits.some((h) => h.kind === 'clock')
+					? new FormulaError('a field and a clock are both called "{name}": rename one', {
+							name: t.s
+						})
+					: new FormulaError('{n} fields are labelled "{name}": rename all but one', {
+							n,
+							name: t.s
+						});
 		}
 		if (!hits.length) continue;
 		const col =
@@ -1432,7 +1453,8 @@ export function parseLine(text: string): Line {
 	) {
 		op = a.s === '+' ? '+=' : '-=';
 		end = b.end;
-	} else throw new FormulaError(`expected =, += or -= after "${src.slice(t.at, t.end)}"`);
+	} else
+		throw new FormulaError('expected =, += or -= after "{text}"', { text: src.slice(t.at, t.end) });
 	const target: Line['target'] =
 		t.k === 'ref'
 			? { t: 'ref', id: t.id, prop: t.prop, col: t.col }
@@ -1468,13 +1490,17 @@ function record(src: string): { key: Key; expr: Node }[] {
 		}
 		if (p >= toks.length) throw new FormulaError('a { is never closed');
 		if (p === from)
-			throw new FormulaError(`${src.slice(k.at, k.end)} has no value after its colon`);
+			throw new FormulaError('{name} has no value after its colon', {
+				name: src.slice(k.at, k.end)
+			});
 		const key: Key = k.k === 'ref' ? { t: 'ref', id: k.id } : { t: 'name', s: k.s };
 		out.push({ key, expr: parse(src.slice(toks[from].at, toks[p - 1].end)) });
 		if (opIs(toks[p++], '}')) break;
 	}
 	if (p < toks.length)
-		throw new FormulaError(`unexpected "${src.slice(toks[p].at, toks[p].end)}" after the }`);
+		throw new FormulaError('unexpected "{text}" after the }', {
+			text: src.slice(toks[p].at, toks[p].end)
+		});
 	return out;
 }
 
@@ -1484,30 +1510,31 @@ export function unwritable(
 	prop: string | undefined,
 	op: Line['op'],
 	cells = false
-): string | null {
+): Said | null {
 	const p = prop?.toLowerCase();
+	const none = () => say('has no .{part}', { part: prop! });
 	if (cells && kind !== 'table' && kind !== 'entries')
-		return 'takes no { }: only a table or an entries list adds a row';
+		return say('takes no { }: only a table or an entries list adds a row');
 	switch (kind) {
 		case 'clock':
-			return 'moves only when someone presses Next';
+			return say('moves only when someone presses Next');
 		case 'number':
-			return p ? `has no .${prop}` : null;
+			return p ? none() : null;
 		case 'resource':
-			return !p || p === 'cur' || p === 'max' ? null : `has no .${prop}`;
+			return !p || p === 'cur' || p === 'max' ? null : none();
 		case 'track':
-			if (p === 'boxes') return op === '=' ? null : 'takes only = for its .boxes';
-			return !p || p === 'max' ? null : `has no .${prop}`;
+			if (p === 'boxes') return op === '=' ? null : say('takes only = for its .boxes');
+			return !p || p === 'max' ? null : none();
 		case 'tags':
-			return p ? `has no .${prop}` : null;
+			return p ? none() : null;
 		case 'text':
 		case 'choice':
-			return p ? `has no .${prop}` : op === '=' ? null : 'takes only =';
+			return p ? none() : op === '=' ? null : say('takes only =');
 		case 'table':
 		case 'entries':
-			return p ? `has no .${prop}` : op === '=' ? 'takes only += and -=' : null;
+			return p ? none() : op === '=' ? say('takes only += and -=') : null;
 		default:
-			return "can't be changed by a rule";
+			return say("can't be changed by a rule");
 	}
 }
 
@@ -1521,29 +1548,34 @@ export function compileLine(text: string, names: Name[]): string {
 	const { target, op } = line;
 	const who = target.t === 'ref' ? names.find((x) => x.id === target.id) : undefined;
 	if (!who) {
-		throw new FormulaError(
-			target.t === 'ref' ? 'it changes a field that was deleted' : `nothing is called "${target.s}"`
-		);
+		throw target.t === 'ref'
+			? new FormulaError('it changes a field that was deleted')
+			: new FormulaError('nothing is called "{name}"', { name: target.s });
 	}
 	const why =
 		who.of !== undefined
-			? `is on another thing, which a rule here only reads: put a rule on ${who.of}'s ${who.label} instead`
+			? say(
+					"is on another thing, which a rule here only reads: put a rule on {thing}'s {field} instead",
+					{ thing: who.of, field: who.label }
+				)
 			: target.col !== undefined
-				? "can't be changed by a rule"
+				? say("can't be changed by a rule")
 				: unwritable(who.kind, target.prop, op, !!line.cells);
-	if (why) throw new FormulaError(`${nameOf(who)} ${why}`);
+	if (why) throw new FormulaError('{name} {why}', { name: nameOf(who), why });
 	const keys = keysOf(who);
 	for (const { key } of line.cells ?? []) {
 		const k = keys.find((x) => (key.t === 'ref' ? x.id === key.id : !x.id && same(x.name, key.s)));
 		if (!k) {
-			const has = keys.map((x) => word(x.name)).join(', ') || 'no columns';
-			throw new FormulaError(
-				`${nameOf(who)} has ${has}, not ${key.t === 'name' ? word(key.s) : '#REF!'}`
-			);
+			const has = keys.map((x) => word(x.name)).join(', ') || say('no columns');
+			throw new FormulaError('{name} has {has}, not {given}', {
+				name: nameOf(who),
+				has,
+				given: key.t === 'name' ? word(key.s) : '#REF!'
+			});
 		}
 		const col = who.columns?.find((c) => c.id === k.id);
 		const no = col && unwritable(col.kind, undefined, '=');
-		if (no) throw new FormulaError(`${word(col.name)} ${no}`);
+		if (no) throw new FormulaError('{name} {why}', { name: word(col.name), why: no });
 	}
 	return out;
 }

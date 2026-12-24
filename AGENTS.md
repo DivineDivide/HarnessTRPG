@@ -77,6 +77,7 @@ A feature is files of its own, so that two of them don't meet in one file:
 | a way to show a scene                   | `src/scene/`                                                     |
 | a part of the detail                    | `src/sections/<Part>.svelte`, with its `order`                   |
 | a part of the lobby                     | `src/home/<Part>.svelte`                                         |
+| another language                        | `src/zh/` is the pattern; its name goes in `language.svelte.ts`  |
 | an address under `/api/`                | `worker/routes/<topic>.ts`                                       |
 | how it all works for people             | a story in `e2e/checks/<topic>.ts`                               |
 
@@ -99,7 +100,9 @@ A feature is files of its own, so that two of them don't meet in one file:
 - **A room has one alarm.** Set it through `wake(at)` in `room.ts`, never `setAlarm`.
 - **Text is a phrase.** The page shows words through `t('…')`, and the room sends
   `say('adds {what} to {where}', {…})`, never finished English: the log is kept, and each page
-  shows it in its reader's language.
+  shows it in its reader's language. An error passes on its `said`, never its `message`. A new
+  phrase needs its Chinese in `apps/web/src/zh/`, by the words listed in its `index.ts`;
+  `zh.test.ts` reads the code and names each phrase that has none.
 - **No browser-made controls.** Every input, list and tip wears the site's own style. Before
   changing what people see, read `.claude/skills/ui-design/SKILL.md`.
 - **Changes wait, questions don't.** `game.send` keeps a change until the room is back;

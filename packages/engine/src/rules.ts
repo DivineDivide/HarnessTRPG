@@ -53,6 +53,7 @@ import {
 import { tally, type Roll, type Rolled } from './dice';
 import { spotsOf } from './board';
 import { mapSource, nameIn } from './map';
+import { read, say, Told, type Said, type Words } from './said';
 import { choose, follow, nameColumn, sourceOf, type Source } from './source';
 import { apply, equal, get, revert, type Op, type Path } from './sync';
 
@@ -112,7 +113,7 @@ export type News = {
 };
 
 /** Why a rule stopped. `code` is all that may be told to someone who may not read the rule. */
-export type Failure = { why: string; code?: Code; cond?: true };
+export type Failure = { why: Words; code?: Code; cond?: true };
 
 /** A rule that a press set off: its dice, whether its lines ran, and why not. */
 export type Ran = Listener & { on: string; rolled: Rolled[]; fired: boolean; failed?: Failure };
@@ -145,13 +146,13 @@ export type Asks = {
 	/** The table that a list draws its rows on. */
 	source(c: Character, f: Field): Source | undefined;
 	/** Why a cell isn't a rule's to change, as when it follows its source. */
-	held(c: Character, row: InRow, col: Column): string | undefined;
+	held(c: Character, row: InRow, col: Column): Said | undefined;
 	/** Whether a field that a stored line changes has nothing to change, as a square off a map. */
 	stays?(c: Character, f: Field, stored: string): boolean;
 	/** A new row of a list, before a line fills it. */
 	row(c: Character, f: Field): Row;
 	/** Why a character can't hold what its rules made of it. */
-	full(c: Character): string | undefined;
+	full(c: Character): Said | undefined;
 	/** Each change as it is made, or taken back. */
 	wrote(op: Op): void;
 };
@@ -176,12 +177,11 @@ export const MOST_RUN = 2000;
 const MOST_WRITTEN = 2_000_000;
 const MOST_TEXT = 20_000;
 
-class Stop extends Error {
-	constructor(
-		message: string,
-		readonly code?: Code
-	) {
-		super(message);
+class Stop extends Told {
+	readonly code: Code | undefined;
+	constructor(p: string, { code, ...v }: { code?: Code } & Said['v'] = {}) {
+		super(say(p, v));
+		this.code = code;
 	}
 }
 
@@ -230,7 +230,8 @@ class Writes {
 	/** What a rule's line writes, which is counted. */
 	line(p: Path, v: unknown) {
 		this.letters += JSON.stringify(v).length;
-		if (this.letters > MOST_WRITTEN) throw new Stop('it writes too much at once', '#NUM!');
+		if (this.letters > MOST_WRITTEN)
+			throw new Stop('it writes too much at once', { code: '#NUM!' });
 		this.set(p, v);
 	}
 
@@ -370,11 +371,12 @@ export function heard(
 	return allowed(all, asks);
 }
 
-const why = (v: Val) => (isErr(v) ? `${v.err}${v.why ? ` (${v.why})` : ''}` : String(v));
+const why = (v: Err): Words =>
+	v.why ? say('{code} ({why})', { code: v.err, why: v.why as Said }) : v.err;
 
 const failure = (e: unknown): Failure => {
-	if (e instanceof Stop) return { why: e.message, code: e.code };
-	if (e instanceof FormulaError) return { why: e.message, code: '#ERROR!' };
+	if (e instanceof Stop) return { why: e.said, code: e.code };
+	if (e instanceof FormulaError) return { why: e.said, code: '#ERROR!' };
 	throw e;
 };
 
@@ -391,7 +393,7 @@ function test(
 	const b = bool(evaluate(parse(text), sheet, roll, rolled, row));
 	if (!isErr(b)) return b;
 	if (b.err === '#N/A') return false;
-	throw new Stop(`its condition is ${why(b)}`, b.err);
+	throw new Stop('its condition is {answer}', { code: b.err, answer: why(b) });
 }
 
 /**
@@ -467,11 +469,11 @@ export function hint(
 
 function calc(op: string, base: number, x: number): number {
 	const n = op === '=' ? x : op === '+=' ? base + x : base - x;
-	if (!Number.isFinite(n)) throw new Stop('its number is too big', '#NUM!');
+	if (!Number.isFinite(n)) throw new Stop('its number is too big', { code: '#NUM!' });
 	return n;
 }
 
-const stop = (v: Err) => new Stop(why(v), v.err);
+const stop = (v: Err) => new Stop('{answer}', { code: v.err, answer: why(v) });
 
 function number(v: Val): number {
 	const n = num(v);
@@ -493,7 +495,8 @@ function changed(kind: Name['kind'], now: unknown, op: Line['op'], v: Val, prop?
 			const boxes = now as boolean[];
 			if (prop === 'boxes') {
 				const s = text(v);
-				if (!/^[x.]*$/i.test(s)) throw new Stop(`boxes are x (ticked) and . (empty), not "${s}"`);
+				if (!/^[x.]*$/i.test(s))
+					throw new Stop('boxes are x (ticked) and . (empty), not "{text}"', { text: s });
 				if (s.length > 100) throw new Stop('a track holds at most 100 boxes');
 				return [...s].map((ch) => ch !== '.');
 			}
@@ -524,7 +527,7 @@ function changed(kind: Name['kind'], now: unknown, op: Line['op'], v: Val, prop?
 function text(v: Val): string {
 	const s = str(v);
 	if (isErr(s)) throw stop(s);
-	if (s.length > MOST_TEXT) throw new Stop('its text is too long', '#NUM!');
+	if (s.length > MOST_TEXT) throw new Stop('its text is too long', { code: '#NUM!' });
 	return s;
 }
 
@@ -558,27 +561,32 @@ function line(
 	const col = row?.table.columns?.find(
 		(x) => byRef(x.id) || (target.t === 'name' && same(x.name, target.s.replace(/^@/, '')))
 	);
-	if (at && !col) throw new Stop(`this row has no column "${target.s.slice(1)}"`);
+	if (at && !col) throw new Stop('this row has no column "{name}"', { name: target.s.slice(1) });
 	const field = col ? undefined : c.fields.find((f) => byRef(f.id) || named(f.label));
 	const clock = col || field ? undefined : doc.clocks.find((k) => byRef(k.id) || named(k.name));
 	const kind: Name['kind'] = col?.kind ?? field?.kind ?? (clock ? 'clock' : undefined);
 	if (!kind) {
-		throw new Stop(
-			target.t === 'ref' ? 'it changes a field that was deleted' : `nothing is called "${target.s}"`
-		);
+		throw target.t === 'ref'
+			? new Stop('it changes a field that was deleted')
+			: new Stop('nothing is called "{name}"', { name: target.s });
 	}
 	const refused =
 		target.col !== undefined
 			? "can't be changed by a rule"
 			: unwritable(kind, target.prop, op, !!l.cells);
-	if (refused) throw new Stop(`${col?.name ?? field?.label ?? clock!.name} ${refused}`);
+	if (refused)
+		throw new Stop('{name} {why}', {
+			name: col?.name ?? field?.label ?? clock!.name,
+			why: refused
+		});
 	if (field?.kind === 'table' || field?.kind === 'entries') {
 		const cells = l.cells?.map(({ key, expr }) => ({ key, v: value(expr) }));
 		return list(c, field, w, asks, op, v, cells);
 	}
 	const held = col && asks.held(c, row!, col);
-	if (held) throw new Stop(`${col.name} ${held}`);
-	if (field && asks.stays?.(c, field, stored)) throw new Stop(`${field.label} is nowhere`, '#N/A');
+	if (held) throw new Stop('{name} {why}', { name: col.name, why: held });
+	if (field && asks.stays?.(c, field, stored))
+		throw new Stop('{name} is nowhere', { code: '#N/A', name: field.label });
 
 	const prop = target.prop?.toLowerCase();
 	const [p, now] = col
@@ -608,9 +616,9 @@ function list(
 	const p = ['characters', c.id, 'values', f.id];
 	const name = v === undefined ? undefined : text(v).trim();
 	if (op === '+=' && name === '') {
-		throw new Stop(
-			`${f.kind === 'entries' ? 'an entry' : 'a row'} added to ${f.label} needs a name`
-		);
+		throw f.kind === 'entries'
+			? new Stop('an entry added to {field} needs a name', { field: f.label })
+			: new Stop('a row added to {field} needs a name', { field: f.label });
 	}
 	if (f.kind === 'entries') {
 		const now = valueOf(c, f) as Entry[];
@@ -628,7 +636,7 @@ function list(
 		w.set(p, [...now, e]);
 		return;
 	}
-	if (f.follows) throw new Stop(`${f.label} keeps only its map's current place`);
+	if (f.follows) throw new Stop("{name} keeps only its map's current place", { name: f.label });
 	const cols = f.columns ?? [];
 	const key = nameColumn({ columns: cols });
 	const named = (r: Row, k: Column | undefined, s: string) =>
@@ -641,18 +649,18 @@ function list(
 	}
 	let row: Row = asks.row(c, f);
 	if (name !== undefined) {
-		if (!key) throw new Stop(`${f.label} has no column to name a row by`);
+		if (!key) throw new Stop('{name} has no column to name a row by', { name: f.label });
 		row.cells[key.id] = name;
 	}
 	for (const { key: k, v } of cells) {
 		const col = cols.find((x) => (k.t === 'ref' ? x.id === k.id : same(x.name, k.s)));
 		if (!col) {
-			throw new Stop(
-				k.t === 'name' ? `${f.label} has no column "${k.s}"` : `a column of ${f.label} was deleted`
-			);
+			throw k.t === 'name'
+				? new Stop('{field} has no column "{name}"', { field: f.label, name: k.s })
+				: new Stop('a column of {field} was deleted', { field: f.label });
 		}
 		const no = unwritable(col.kind, undefined, '=');
-		if (no) throw new Stop(`${col.name} ${no}`);
+		if (no) throw new Stop('{name} {why}', { name: col.name, why: no });
 		const cell = changed(col.kind, cellOf(row, col), '=', v) as Cell | undefined;
 		if (cell === undefined || cell === '') delete row.cells[col.id];
 		else row.cells[col.id] = cell;
@@ -661,7 +669,7 @@ function list(
 	const given = key && row.cells[key.id];
 	if (src && given !== undefined) {
 		const item = src.rows.find((r) => named(r, nameColumn(src), String(given)));
-		if (!item) throw new Stop(`${src.name} has no "${given}"`);
+		if (!item) throw new Stop('{table} has no "{name}"', { table: src.name, name: String(given) });
 		row = choose(src, item, row, cols);
 	}
 	if (Array.isArray(c.values[f.id])) w.line([...p, row.id], row);
@@ -684,7 +692,10 @@ function run(doc: Doc, all: Heard[], w: Writes, asks: Asks, roll: Roll): Ran[] {
 			}
 			return r;
 		});
-		if (rules.length > MOST_RUN) ran[0].failed = { why: `more than ${MOST_RUN} rules would run` };
+		if (rules.length > MOST_RUN)
+			ran[0].failed = {
+				why: say('more than {n} rules would run', { n: MOST_RUN })
+			};
 		return { on, ran };
 	});
 	for (const { on, ran } of tested) {
@@ -793,7 +804,7 @@ function describe(doc: Doc, news: News[], ran: Ran[]): string[] {
 				const owner = column
 					? `${field.label} ${called(field, row?.row)}: ${column.name}`
 					: field.label;
-				return [`${owner}'s rule${failed.cond ? '' : ' stopped'}: ${failed.why}`];
+				return [`${owner}'s rule${failed.cond ? '' : ' stopped'}: ${read(failed.why)}`];
 			})
 		];
 		const dice = tally(mine.flatMap((r) => r.rolled));
