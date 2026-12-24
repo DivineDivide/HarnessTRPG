@@ -16,6 +16,7 @@
 		"check": "npm run check --workspaces --if-present",
 		"test": "npm run test --workspaces --if-present",
 		"e2e": "npm run e2e -w apps/web --",
+		"play": "npm run play -w apps/web",
 		"verify": "node scripts/verify.mjs",
 		"q": "node scripts/q.mjs",
 		"lint": "prettier --check .",

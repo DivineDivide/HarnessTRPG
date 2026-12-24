@@ -10,6 +10,7 @@ Node 24 (`.nvmrc`), then:
 ```bash
 npm ci
 npm run dev      # the site and its Worker, http://localhost:7480
+npm run play     # a room to try by hand: its GM and a player, side by side
 npm test         # every package's tests
 npm run check    # types, in every package
 npm run lint     # formatting; npm run format fixes it
