@@ -1,4 +1,4 @@
-import { byHand, cell, cellar, field, heard, said, SECRET, show, turn } from '../cellar';
+import { byHand, cell, cellar, field, heard, leaked, said, SECRET, show, turn } from '../cellar';
 import { ok, soon, test, type Person } from '../lib';
 
 const NEXT = '.clocks [aria-label="Turn: Next"]';
@@ -12,8 +12,7 @@ const shows = (p: Person, what: string, e: string, value: string) =>
 		() => p.js(e)
 	);
 /** What of the GM's is in what a page was sent. */
-const told = (p: Person, since = 0) =>
-	Object.values(SECRET).filter((s) => p.frames.slice(since).some((f) => f.includes(s)));
+const told = (p: Person) => leaked(p, Object.values(SECRET));
 
 test('a clock is pressed, drives rules and goes back', async ({ person }) => {
 	const gm = await person('gm', { h: 1000 });

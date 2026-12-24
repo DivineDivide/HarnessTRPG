@@ -147,9 +147,25 @@ export const heard = (p: Person, since = 0) =>
 				!(m.ops?.every((o: { p: string[] }) => o.p[0] === 'here') && !m.log?.length)
 		);
 
+/**
+ * Which of these words the room ever sent a page, and where. The time of a line of the log, and the
+ * id a page gave its own message, may hold any number.
+ */
+export function leaked(p: Person, words: string[], since = 0): string[] {
+	const all = p.frames
+		.slice(since)
+		.join('\n')
+		.replace(/"at":\d+|"mid":"[^"]*"/g, '');
+	return words.flatMap((w) => {
+		const at = all.indexOf(w);
+		return at < 0 ? [] : [`${w} in ${all.slice(Math.max(0, at - 120), at + 120)}`];
+	});
+}
+
+let hands = 0;
 /** Sends a message by hand, and gives the reason it is refused with. */
 export async function byHand(p: Person, m: object) {
-	const mid = `hand-${Math.random()}`;
+	const mid = `hand-${hands++}-`;
 	await p.js(`wire.send(${J(J({ ...m, mid }))})`);
 	const answer = () => p.frames.find((f) => f.includes(mid));
 	await soon(

@@ -1,4 +1,4 @@
-import { byHand, cell, cellar, field, heard, said, SECRET, show, turn } from '../cellar';
+import { byHand, cell, cellar, field, heard, leaked, said, SECRET, show, turn } from '../cellar';
 import { ok, soon, test, type Person } from '../lib';
 
 const J = JSON.stringify;
@@ -290,10 +290,7 @@ test('what a rule must not tell', async ({ person }) => {
 	await show(bob, 'Bo');
 	const secret = said(field('HP'));
 	const luck = said(field('Luck'));
-	const told = () =>
-		[...Object.values(SECRET), ids.Cultist, ids.Ritual].filter((s) =>
-			bob.frames.some((f) => f.includes(s))
-		);
+	const told = () => leaked(bob, [...Object.values(SECRET), ids.Cultist, ids.Ritual]);
 
 	// A hidden rule hears two Moves of his: neither its button nor its press tells him so.
 	await bob.until(`!!document.querySelector(${J(press('Use Shout'))})`);
@@ -366,7 +363,7 @@ test('what a rule must not tell', async ({ person }) => {
 	);
 	ok('nothing changed', (await bob.js(said(field('Spy')))) === '5');
 	const sums = [0, 1, 2, 3].map((n) => String(Number(SECRET.hp) + n));
-	ok('and the number is nowhere', !bob.frames.some((f) => sums.some((n) => f.includes(n))));
+	ok('and the number is nowhere', !leaked(bob, sums).length, leaked(bob, sums));
 
 	// A hidden Move named by hand is refused as one that isn't there, and pasted in it is silent.
 	const ritual = { press: `${ids.Ritual}!` };
