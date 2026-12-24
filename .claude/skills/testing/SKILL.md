@@ -63,6 +63,8 @@ A story is people doing something together: `person('bob', { w: 390, mobile: tru
 Three separate runs are three real rounds.
 
 The stories need Chrome (`npx playwright install chromium` and `E2E_BROWSER=chromium` where there is
-none) and the internet: three of them load Google's and Cloudflare's public sign-in scripts.
+none) and the internet: three of them load Google's and Cloudflare's public sign-in scripts. Where
+the room itself can't reach Cloudflare, as in a cloud session, what a visitor without an account
+does is listed as `not run`, and the run is still green. GitHub always runs it.
 `POINTERS=1` adds the checks of other people's pointers, which need a Realtime key in
 `apps/web/.dev.vars`.

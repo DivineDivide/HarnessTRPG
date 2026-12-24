@@ -1,4 +1,6 @@
-import { BASE, make, ok, soon, test, wait } from '../lib';
+import { BASE, make, NO_VISITORS, ok, soon, test, wait } from '../lib';
+
+test.skip(!!NO_VISITORS, NO_VISITORS);
 
 test('trying a room without an account', async ({ person }) => {
 	const p = await person('visitor');
