@@ -18,12 +18,5 @@ export const room = {
 	save(table: Table, v: Viewer, _: object): Result {
 		table.gmOnly(v);
 		return { save: writeSystem(table.tree, table.about.dice, table.about.templates) };
-	},
-
-	export(table: Table, v: Viewer, _: object): Result {
-		table.gmOnly(v);
-		const { tree, about } = table;
-		const json = JSON.stringify(writeSystem(tree, about.dice, about.templates), null, '\t');
-		return { reply: { t: 'file', name: tree.get(tree.rootId).name, json } };
 	}
 };

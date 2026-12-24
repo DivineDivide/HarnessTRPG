@@ -3,6 +3,7 @@
 	import type { Fixed } from '../worker/fields';
 	import type { Person } from '../worker/table';
 	import { api, why } from './accounts';
+	import Pick from './files/Pick.svelte';
 	import type { Game } from './game.svelte';
 	import Select from './Select.svelte';
 	import { t } from './text';
@@ -129,12 +130,19 @@
 	</div>
 	<div class="buttons save">
 		<button class="btn main" onclick={() => game.ask({ t: 'save' })}>{t('Save as system')}</button>
-		<button class="btn" onclick={() => game.ask({ t: 'export' })}>{t('Export file')}</button>
 	</div>
 	<p class="muted">
 		{t('A system keeps every thing as it stands now. People and the log stay here.')}
 	</p>
 {/if}
+
+<h3>{t('Files')}</h3>
+<div class="buttons">
+	<Pick disabled={game.taking.reading} pick={(files) => game.taking.take(files)}>
+		{game.taking.reading ? t('Reading…') : t('Add a file')}
+	</Pick>
+	<button class="btn" onclick={() => game.ask({ t: 'export' })}>{t('Export file')}</button>
+</div>
 
 <style>
 	ul {

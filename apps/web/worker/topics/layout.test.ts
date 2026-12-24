@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fieldOf, type FieldData } from '../fields';
+import { LIMITS } from '../limits';
 import type { ClientMessage, ViewThing } from '../protocol';
 import { read } from '../say';
 import { SYSTEMS } from '../systems';
@@ -136,7 +137,7 @@ describe('arranging', () => {
 			[{ t: 'addFields', fields: [text('A', { id: hp })] }, "can't stand"],
 			[{ t: 'addFields', fields: [text('A', { value: 5 })] }, "can't stand"],
 			[{ t: 'addFields', fields: [text('A', { rules: 5 as never })] }, 'malformed rules'],
-			[{ t: 'addFields', fields: Array(61).fill(text('A')) }, 'at most 60'],
+			[{ t: 'addFields', fields: Array(LIMITS.fields + 1).fill(text('A')) }, 'at most 200'],
 			[{ t: 'clear', ids: ['x'] }, 'gone'],
 			[{ t: 'addTab', tab: 'main', name: 'x' }, "can't stand"],
 			[{ t: 'addTab', tab: 'two', name: ' ' }, 'needs a name'],

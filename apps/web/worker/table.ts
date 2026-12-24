@@ -9,7 +9,7 @@ import { TableError } from './limits';
 import type { ClientMessage, DiceRules, LogEntry, ServerMessage, View } from './protocol';
 import { caughtUp, keepUp } from './rows';
 import { say, type Words } from './say';
-import { readSystem, type SystemFile, type Template } from './system';
+import { deep, readSystem, type SystemFile, type Template } from './system';
 import { handlers } from './topics';
 import { Tree, type Step, type Thing, type Viewer, type Who } from './tree';
 import { viewOf } from './view';
@@ -211,7 +211,11 @@ export class Table {
 			throw new TableError(say('This page is out of date: reload it.'));
 		const handler = handlers[m.t] as (t: Table, v: Viewer, m: ClientMessage) => Result;
 		const v = this.viewer(person);
-		return handler(this, v, ownWords(v, m));
+		return handler(
+			this,
+			v,
+			deep(() => ownWords(v, m))
+		);
 	}
 
 	/**
