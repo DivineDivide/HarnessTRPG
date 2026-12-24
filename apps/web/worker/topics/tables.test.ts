@@ -217,6 +217,28 @@ describe('columns', () => {
 		expect(g.cells('alice', 'Bo', 'Kit')[2].Uses).toEqual({ cur: 10, max: 10 });
 	});
 
+	it('are renamed, moved and removed with their cells, each taken back in one step', () => {
+		const g = game();
+		g.make('bob', 'Bo', 'Kit', { Name: 'text', Damage: 'number' }, [['Bow', '8']]);
+		const at = () => ({ ...g.at('Bo', 'Kit'), column: g.field('Bo', 'Kit').columns[1].id });
+		const names = () =>
+			g
+				.field('Bo', 'Kit', 'alice')
+				.columns.map((c) => c.name)
+				.join();
+		g.send('bob', { t: 'renameColumn', ...at(), text: 'Harm' });
+		expect(g.heard().alice).toBe('Bo: Kit: Damage is now Harm');
+		expect(() => g.send('bob', { t: 'renameColumn', ...at(), text: 'name' })).toThrow('already');
+		g.send('bob', { t: 'moveColumn', ...at(), to: 0 });
+		expect(names()).toBe('Harm,Name');
+		g.undo('bob');
+		expect(names()).toBe('Name,Harm');
+		g.send('bob', { t: 'removeColumn', ...at() });
+		expect(g.all('alice')).not.toContain('Harm');
+		g.undo('bob');
+		expect(g.cells('alice', 'Bo', 'Kit')).toEqual([{ Name: 'Bow', Harm: 8 }]);
+	});
+
 	it('work a formula out in each row, by the rights of whoever wrote it', () => {
 		const g = game();
 		g.make(
