@@ -8,6 +8,7 @@ import { read } from '../say';
 import type { AnyFile, SystemThing } from '../system';
 import { readEntry, Table } from '../table';
 import showcase from '../testing/showcase.json';
+import { Page, room, sleep, start } from '../testing/pages';
 import type { Step } from '../tree';
 
 const clock = { id: 'turn', label: 'Turn', kind: 'clock' as const, value: 4 };
@@ -335,5 +336,28 @@ describe('what a person takes out', () => {
 		const g = game();
 		expect(() => g.taken('bob', 'Chest')).toThrow("You can't look inside Chest.");
 		expect(() => g.taken('bob', 'Cultist')).toThrow('That is gone.');
+	});
+});
+
+describe('in the real room', () => {
+	start();
+
+	it('keeps nothing of a bad file, and takes back a good one of any size as one step', async () => {
+		const name = await room();
+		const gina = await Page.open(name, 'gina');
+		const names = () => gina.view.things.map((t) => t.name);
+		const was = names();
+		const add = (file: unknown) =>
+			gina.send({ t: 'addFile', to: gina.view.room, file: file as AnyFile });
+		const it = { id: 'a', kind: 'item' as const, name: 'It' };
+		expect(await add(one({ ...it, holds: [it] }))).toMatch(/shares its id/);
+		const note = { kind: 'note', name: 'Ü', fields: { Text: 'x'.repeat(LIMITS.text) } };
+		await add(one({ holds: Array.from({ length: 49 }, () => note) as SystemThing[] }));
+		expect(names()).toHaveLength(was.length + 50);
+		await gina.send({ t: 'undo' });
+		expect(names()).toEqual(was);
+		// What was stored agrees, once the room has forgotten the rest.
+		await sleep(name);
+		expect((await Page.open(name, 'gina')).view.things.map((t) => t.name)).toEqual(was);
 	});
 });

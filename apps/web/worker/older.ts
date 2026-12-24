@@ -392,6 +392,7 @@ class Moving {
 	/** Notes what of a sheet has no place among a thing's fields, before anything names it. */
 	private sort(on: Layout) {
 		let n = 0;
+		const past: string[] = [];
 		for (const f of on.fields) {
 			const id = `${on.id}!${f.id}`;
 			if (f.kind === 'button') this.moves.set(id, newId());
@@ -399,15 +400,17 @@ class Moving {
 				this.gone.set(id, short(f.label));
 			else if (++n > LIMITS.fields) {
 				this.gone.set(id, short(f.label));
-				this.left.push(
-					say('{field} on {thing}: a thing holds at most {n} fields.', {
-						field: short(f.label),
-						thing: on.name,
-						n: LIMITS.fields
-					})
-				);
+				past.push(short(f.label));
 			}
 		}
+		if (past.length)
+			this.left.push(
+				say('{thing} holds at most {n} fields, so not: {fields}.', {
+					thing: on.name,
+					n: LIMITS.fields,
+					fields: past.join(', ')
+				})
+			);
 	}
 
 	/** A map's tree is scenes inside scenes. */

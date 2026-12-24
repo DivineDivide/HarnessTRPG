@@ -427,7 +427,8 @@ describe('a sheet past what a thing holds', () => {
 		mira.fields[4] = { ...mira.fields[4], showIf: '@f199 > 1' };
 		const { file, left } = old(doc);
 		expect(() => open({ file, left, pictures: new Map() })).not.toThrow();
-		expect(said(left)).toContain('Skill 199 on Mira: a thing holds at most 200 fields.');
+		const past = said(left).find((line) => line.startsWith('Mira holds at most 200 fields'))!;
+		expect(past).toMatch(/, Skill 198, Skill 199\.$/);
 		expect(said(left)).toContain('Hit on Mira names Skill 199, which stays behind.');
 	});
 });
