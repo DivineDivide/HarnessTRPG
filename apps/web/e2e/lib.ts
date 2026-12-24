@@ -1,0 +1,246 @@
+// What a check is written with: people, each in a browser of their own, and what must be true.
+import { test as base, expect, type Browser, type TestInfo } from '@playwright/test';
+
+/** The site this run started, with a database nobody else uses. */
+export const BASE = process.env.E2E_SITE!;
+
+/** How long anything may take: all the time in the world, for a computer that is busy. */
+const PATIENCE = 10_000;
+
+export const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+export type At = [x: number, y: number];
+/** CSS, or `css|text` for the one element that says just that. */
+type Where = string | At;
+export interface Screen {
+	w?: number;
+	h?: number;
+	mobile?: boolean;
+	dark?: boolean;
+}
+
+/** One thing that must be true. When it isn't, the story goes on and the run fails. */
+export function ok(what: string, pass: unknown, got?: unknown) {
+	const said = pass || got === undefined ? what : `${what} · got ${JSON.stringify(got)}`;
+	expect.soft(!!pass, said).toBe(true);
+}
+
+/**
+ * The same for what may still be on its way: a busy machine is slow, not wrong. Never for what must
+ * not be: `ok` looks once, and this would wait until a leak or a wrong yes had gone by.
+ */
+export async function soon(what: string, read: () => Promise<unknown>, got?: () => unknown) {
+	const end = Date.now() + PATIENCE;
+	let pass = await read();
+	while (!pass && Date.now() < end) {
+		await wait(40);
+		pass = await read();
+	}
+	ok(what, pass, pass ? undefined : await got?.());
+}
+
+/** A room from one of the site's systems or from a file, by its id. */
+export async function make(as: string, body: { system: string } | { file: string }) {
+	const res = await fetch(`${BASE}/api/rooms?as=${as}`, {
+		method: 'POST',
+		body: JSON.stringify(body)
+	});
+	const { id, error } = await res.json();
+	if (!id) throw new Error(JSON.stringify(error));
+	return id as string;
+}
+
+/** The element meant by `css|text`, as an expression for the page. */
+const the = (sel: string) => {
+	const [css, text] = sel.split('|').map((part) => JSON.stringify(part));
+	return text === undefined
+		? `document.querySelector(${css})`
+		: `[...document.querySelectorAll(${css})].find((e) =>
+			e.textContent.trim() === ${text} || e.dataset.tip?.startsWith(${text} + ' ('))`;
+};
+
+/** Where it is once it can be seen and stands still, or a second later if it never does. */
+const still = (element: string, fx: number, fy: number) => `(async () => {
+	const began = performance.now();
+	for (let last; performance.now() - began < ${PATIENCE}; ) {
+		const e = ${element};
+		e?.scrollIntoView({ block: 'nearest' });
+		const { x, y, width, height } = e?.getBoundingClientRect() ?? {};
+		const now = width && height ? [x, y, width, height].join() : '';
+		if (now && (now === last || performance.now() - began > 1000))
+			return [x + width * ${fx}, y + height * ${fy}];
+		last = now;
+		await new Promise(requestAnimationFrame);
+	}
+})()`;
+
+const NATIVE = `[
+	...[...document.querySelectorAll('select,datalist,dialog,progress,meter,input[type=checkbox]:not(.looks *),input[type=radio]:not(.looks *),input[type=number],input[type=range],[title]')],
+	...[...document.querySelectorAll('button,input,textarea')].filter((e) => {
+		const c = getComputedStyle(e);
+		return (c.appearance !== 'none' && !e.hidden) || !/Archivo|Spectral/.test(c.fontFamily);
+	})
+].map((e) => e.outerHTML.slice(0, 80))`;
+
+async function join(browser: Browser, info: TestInfo, name: string, screen: Screen) {
+	const { w = 1360, h = 800, mobile = false, dark = false } = screen;
+	const context = await browser.newContext({
+		viewport: { width: w, height: h },
+		colorScheme: dark ? 'dark' : 'light',
+		isMobile: mobile,
+		hasTouch: mobile
+	});
+	const page = await context.newPage();
+	const session = await context.newCDPSession(page);
+	const cdp = session.send.bind(session);
+	/** Every message the room sent this page: what it must not hear is looked for here. */
+	const frames: string[] = [];
+	const sent: string[] = [];
+	const errors: string[] = [];
+	page.on('websocket', (ws) => {
+		if (!ws.url().includes('/api/')) return;
+		ws.on('framereceived', (f) => f.payload !== 'pong' && frames.push(`${f.payload}`));
+		ws.on('framesent', (f) => {
+			const mid = /"mid":("[^"]+")/.exec(`${f.payload}`)?.[1];
+			if (mid) sent.push(mid);
+		});
+	});
+	page.on('pageerror', (e) => errors.push(e.stack ?? e.message));
+	// Not `console`, which also tells of every request that failed, as some here are meant to.
+	session.on('Runtime.consoleAPICalled', (e) => {
+		if (e.type === 'error') errors.push(e.args.map((a) => a.value ?? a.description).join(' '));
+	});
+	await cdp('Runtime.enable');
+
+	const js = (x: string): Promise<any> => page.evaluate(x);
+	const until = async (x: string, what = x, ms = PATIENCE) => {
+		await page.waitForFunction(x, undefined, { timeout: ms, polling: 40 }).catch(() => {
+			throw new Error(`${name}: never: ${what}`);
+		});
+		return true;
+	};
+	/** Where an element is, by an expression that finds it. */
+	const place = async (element: string, fx = 0.5, fy = 0.5, what = element): Promise<At> => {
+		const found = await js(still(element, fx, fy));
+		if (!found) throw new Error(`${name}: missing ${what}`);
+		return found;
+	};
+	const at = (sel: string, fx?: number, fy?: number) => place(the(sel), fx, fy, sel);
+	const has = (sel: string) => js(`!!${the(sel)}`) as Promise<boolean>;
+	/** Waits until the room has answered all this page sent, and the others have heard of it. */
+	const settled = async () => {
+		const answered = (mid: string) => frames.some((f) => f.includes('"ack"') && f.includes(mid));
+		for (const end = Date.now() + PATIENCE; !sent.every(answered); await wait(20))
+			if (Date.now() > end) throw new Error(`${name}: the room never answered`);
+		await wait(150);
+	};
+	const spot = (where: Where) => (typeof where === 'string' ? at(where) : where);
+	const click = async (where: Where, clickCount = 1) => {
+		const [x, y] = await spot(where);
+		await page.mouse.click(x, y, { clickCount });
+		await wait(60);
+	};
+	const hover = async (where: Where) => page.mouse.move(...(await spot(where)));
+	const drag = async (from: Where, to: Where, midway?: () => Promise<unknown>) => {
+		const [a, b] = [await spot(from), await spot(to)];
+		await page.mouse.move(...a);
+		await page.mouse.down();
+		await page.mouse.move(...b, { steps: 8 });
+		await midway?.();
+		await page.mouse.up();
+		await wait(120);
+	};
+	const key = (keys: string) => page.keyboard.press(keys);
+	const write = (text: string) => page.keyboard.insertText(text);
+	const type = async (sel: string, text: string) => {
+		await click(sel);
+		await js(`document.activeElement.select?.()`);
+		await write(text);
+		await key('Enter');
+		await wait(120);
+	};
+	const field = (label: string) =>
+		`[...document.querySelectorAll('label')].find(x=>x.textContent.trim()===${JSON.stringify(label)})?.htmlFor`;
+	const choose = async (label: string, value: string) => {
+		await until(`!!${field(label)}`, `the field ${label}`);
+		await click('#' + (await js(field(label))));
+		await click(`.list:popover-open [role=option]|${value}`);
+		await wait(120);
+	};
+	const finger = (type: 'touchStart' | 'touchMove' | 'touchEnd', at?: At) =>
+		cdp('Input.dispatchTouchEvent', { type, touchPoints: at ? [{ x: at[0], y: at[1] }] : [] });
+	const touch = async (a: At, b: At, holdMs = 0) => {
+		await finger('touchStart', a);
+		await wait(holdMs);
+		for (let i = 1; i <= 8; i++) {
+			await finger('touchMove', [a[0] + ((b[0] - a[0]) * i) / 8, a[1] + ((b[1] - a[1]) * i) / 8]);
+			await wait(16);
+		}
+		await finger('touchEnd');
+		await wait(200);
+	};
+	const tap = async (sel: string) => {
+		await finger('touchStart', await at(sel));
+		await finger('touchEnd');
+		await wait(120);
+	};
+	/** Waits until this page has heard nothing for a while, so that what comes next can be counted. */
+	const quiet = async () => {
+		for (let heard = -1; heard !== frames.length; await wait(600)) heard = frames.length;
+	};
+	return {
+		...{ name, page, frames, errors, cdp, js, until, place, at, has, settled, quiet },
+		...{ click, hover, drag, key, write, type, choose, touch, tap },
+		go: (url: string) => page.goto(url, { waitUntil: 'commit' }),
+		size: (width: number, height: number) => page.setViewportSize({ width, height }),
+		/** Controls the browser drew, or in a font that isn't ours. There must be none. */
+		native: () => js(NATIVE) as Promise<string[]>,
+		/** What the list with this label shows. */
+		picked: (label: string) =>
+			js(`document.getElementById(${field(label)}).textContent.trim()`) as Promise<string>,
+		/** Opens a system from the lobby's shelf. */
+		book: (title: string) => click(`.book .title|${title}`),
+		/** The log, latest first. */
+		log: () =>
+			js(
+				`[...document.querySelectorAll('[role=log] li')].map(l=>l.querySelector('div').textContent.replace(/\\s+/g,' ').trim())`
+			) as Promise<string[]>,
+		/** The name of what the detail shows. */
+		detail: () =>
+			js(
+				`(e=>e?.value??e?.textContent??'')(document.querySelector('.side input.name, .side h2.name'))`
+			) as Promise<string>,
+		toast: () =>
+			js(
+				`document.querySelector('[role=alert]')?.childNodes[0].textContent.trim()??''`
+			) as Promise<string>,
+		/** A picture for a person to look at, taken only when asked for with SHOTS=1. */
+		shot: async (as: string) => {
+			if (process.env.SHOTS) await page.screenshot({ path: info.outputPath(`${as}.png`) });
+		}
+	};
+}
+
+export type Person = Awaited<ReturnType<typeof join>>;
+
+export const test = base.extend<{
+	person: (name: string, screen?: Screen) => Promise<Person>;
+}>({
+	person: async ({ browser }, use, info) => {
+		const people: Person[] = [];
+		await use(async (name, screen = {}) => {
+			const p = await join(browser, info, name, screen);
+			people.push(p);
+			return p;
+		});
+		const errors = people.flatMap((p) => p.errors.map((e) => `${p.name}: ${e}`));
+		ok('no page threw', !errors.length, errors);
+		if (info.errors.length)
+			for (const { name, page } of people) {
+				const path = info.outputPath(`${name}.png`);
+				await page.screenshot({ path }).catch(() => {});
+				info.attachments.push({ name, path, contentType: 'image/png' });
+			}
+		await Promise.all(people.map((p) => p.page.context().close()));
+	}
+});
