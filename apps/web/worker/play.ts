@@ -296,6 +296,19 @@ export class Buttons {
 		} satisfies Does as Does;
 	}
 
+	/** What each button column of this thing's tables does, whatever the row. */
+	inRows(v: Viewer, t: Thing): { presses?: Record<string, Would[]> } {
+		const presses: Record<string, Would[]> = {};
+		for (const f of t.fields)
+			for (const { id, kind } of columnsOf(f))
+				for (const row of kind === 'button' ? rowsOf(f) : []) {
+					const { rules } = this.does(v, t, false, id, { table: f.id, row });
+					if (rules) presses[id] = rules;
+					if (rules) break;
+				}
+		return Object.keys(presses).length ? { presses } : {};
+	}
+
 	private would(v: Viewer, t: Thing, { rule, field, column }: Listener): Would {
 		const { answers, tree } = this.table;
 		const at = { on: t.id, field: field.id, ...(column && { column: column.id }) };

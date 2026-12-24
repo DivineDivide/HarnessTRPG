@@ -38,8 +38,6 @@ export interface Listed {
 export type ViewColumn = Column & {
 	/** Why its condition can't be told in some row: a phrase. */
 	offWhy?: string;
-	/** Of a button, what its press does in any row. */
-	does?: Would[];
 };
 
 /** A rule, for those who may change what it stands on. */
@@ -106,6 +104,8 @@ export interface ViewThing {
 	use: boolean;
 	/** What a press of a Move does, for whoever may press it. */
 	does?: Does;
+	/** By button column, what its press does in any row, for whoever may press it. */
+	presses?: Record<string, Would[]>;
 	/** The rest is set only for those who may change it. Unset, its holder's owner has it. */
 	ownerSet?: boolean;
 	seen?: Fixed<Who>;

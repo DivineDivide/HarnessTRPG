@@ -1,9 +1,12 @@
+import { parse } from 'engine/io';
 import { describe, expect, it } from 'vitest';
 import { fieldOf, type Resource } from '../fields';
+import { fromDoc } from '../older';
 import type { ClientMessage, ViewColumn, ViewRow, ViewRule } from '../protocol';
 import { read } from '../say';
 import { readSystem, writeSystem } from '../system';
 import { readEntry, Table, type Kept } from '../table';
+import showcase from '../testing/showcase.json';
 
 const PEOPLE = ['gina', 'alice', 'bob'];
 /** Where a pasted field stands. */
@@ -496,6 +499,44 @@ describe('what a rule may do', () => {
 		expect(() => press(0)).toThrow(/conditions hold now/);
 		expect(() => press(1, 'alice')).toThrow(/isn't yours to change/);
 		expect(g.sent('alice')).not.toContain(use.press);
+	});
+});
+
+describe('a file', () => {
+	it('of a player holds what a button does as its rules alone, not as the page is told of it', () => {
+		const g = game();
+		g.list('bob', 'Bo', 'Bag', { Qty: 'number', Use: 'button' }, ['Rope', 1]);
+		const use = { press: g.col('Bo', 'Bag', 'Use').column };
+		g.rule('bob', g.col('Bo', 'Bag', 'Qty'), use, 'Qty > 0', 'Qty -= 1');
+		expect(g.thing('Bo', 'bob').presses![use.press]).toHaveLength(1);
+		expect(g.thing('Bo', 'alice').presses).toBeUndefined();
+		g.send('bob', { t: 'export', id: g.thing('Bo').id });
+		const { json } = JSON.parse(g.reply()) as { json: string };
+		expect(json).toContain('"then"');
+		expect(json).not.toMatch(/"(presses|does|dead|deaf)"/);
+	});
+
+	it('of the older sheet plays its rules here', () => {
+		const older = fromDoc(parse(JSON.stringify(showcase)), 'Showcase');
+		const table = Table.create(older.file, { id: 'gina', name: 'Gina' });
+		table.roller = () => 4;
+		const find = (name: string) => table.view('gina').things.find((t) => t.name === name)!;
+		const hp = () => (fieldOf(find('Mira'), 'HP')!.value as Resource).cur;
+		const left = () =>
+			Object.values((fieldOf(find('Mira'), 'Statuses')!.value as ViewRow[])[0].cells);
+		const was = [hp(), left()];
+		const turn = fieldOf(find('Showcase'), 'Turn')!;
+		table.handle('gina', { t: 'next', id: find('Showcase').id, field: turn.id, at: 1 } as never);
+		table.settle();
+		expect([hp(), left()]).not.toEqual(was);
+		const after = hp();
+		const potion = table
+			.view('gina')
+			.things.find((t) => t.name === 'Drink potion' && t.parent === find('Mira').id)!;
+		expect(potion.does!.dead).toBeUndefined();
+		table.handle('gina', { t: 'press', id: potion.id } as never);
+		table.settle();
+		expect(hp()).toBeGreaterThan(after);
 	});
 });
 

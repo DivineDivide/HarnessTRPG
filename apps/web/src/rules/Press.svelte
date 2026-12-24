@@ -42,7 +42,7 @@
 		return thing.does?.dead;
 	});
 	const lines = $derived(
-		hints(game, thing, cell ? cell.column.does : thing.does?.rules, cell?.field.id)
+		hints(game, thing, cell ? thing.presses?.[cell.column.id] : thing.does?.rules, cell?.field.id)
 	);
 	const tip = $derived(
 		[dead && told(dead), ...(spelled ? [] : [dice, ...lines])].filter(Boolean).join('\n')

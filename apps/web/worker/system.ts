@@ -82,10 +82,11 @@ export interface Template {
 /** A formula in a file reads all the GM may if it starts with {GM}, or else what its owner may. */
 const unnamed = (stored: string) => (signed(stored).by === GM ? stored : signed(stored).text);
 
-const unnamedRule = (r: Rule): Rule => ({
-	...r,
-	...(r.if && { if: unnamed(r.if) }),
-	then: r.then.map(unnamed)
+const unnamedRule = ({ id, when, if: only, then }: Rule): Rule => ({
+	id,
+	when,
+	...(only && { if: unnamed(only) }),
+	then: then.map(unnamed)
 });
 
 const unsignedIn = <T extends { formula?: string; showIf?: string; from?: string; rules?: Rule[] }>(

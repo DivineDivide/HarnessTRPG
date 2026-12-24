@@ -162,13 +162,6 @@ class Moving {
 	private column(on: Layout, table: Field, c: Column): Column {
 		const where = `${table.label} › ${c.name}`;
 		const { id, name, formula, showIf, from, rules, ...rest } = c;
-		if (c.kind === 'button')
-			this.left.push(
-				say('{field} on {thing}: a button in a table comes along, but has nothing to press yet.', {
-					field: short(where),
-					thing: on.name
-				})
-			);
 		const away = from && this.source(on, where, from);
 		return {
 			...rest,

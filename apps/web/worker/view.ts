@@ -66,6 +66,7 @@ function thingView(table: Table, v: Viewer, t: Thing): ViewThing {
 		take: tree.takes(v, t),
 		use: tree.uses(v, t),
 		...(tree.uses(v, t) && { does: table.buttons.does(v, t, !!diceOf(table, t)) }),
+		...(edit && table.buttons.inRows(v, t)),
 		...(edit && t.parent && { ownerSet: !!t.owner, seen: t.seen ?? 'all', open: tree.openTo(t) })
 	};
 }
