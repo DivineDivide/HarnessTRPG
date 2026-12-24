@@ -2,7 +2,7 @@
 // each part of one is its writer's, as a formula is: so what it reads and hears is by their rights.
 import type { Column, Rule, When } from 'engine/doc';
 import { ruled, ruledColumns } from 'engine/rules';
-import { engineKind, type Field, type FieldData, type Fixed } from '../fields';
+import { engineKind, labelOf, type Field, type FieldData, type Fixed } from '../fields';
 import { written } from '../kinds/formula';
 import { MOST_LINES, MOST_RULES } from '../kinds/table';
 import { isEvent } from '../given';
@@ -31,7 +31,7 @@ function holder(table: Table, v: Viewer, m: OnRules) {
 	const takes = column
 		? ruledColumns.includes(column.kind)
 		: ruled.includes(engineKind(field.kind));
-	const label = column?.name ?? field.label;
+	const label = column?.name ?? labelOf(field);
 	if (!takes || field.kind === 'clock')
 		throw new TableError(say('{field} takes no rules.', { field: label }));
 	return { thing, field, column, rules: (column ?? field).rules ?? [] };
@@ -53,7 +53,7 @@ function editRules(
 	else delete on.rules;
 	const line = say('{thing}: the rules of {field} changed', {
 		thing: thing.name,
-		field: column ? `${field.label}: ${column.name}` : field.label
+		field: [labelOf(field), column?.name].filter(Boolean).join(': ')
 	});
 	return { log: table.tell(v, (r) => (table.tree.edits(r, thing) ? line : undefined)) };
 }

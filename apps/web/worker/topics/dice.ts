@@ -1,5 +1,5 @@
 import { dotCommand, fill, roll } from '../dice';
-import { fieldOf, valueOf } from '../fields';
+import { fieldOf, labelOf, valueOf } from '../fields';
 import { shownTo } from '../formulas';
 import { KIND } from '../kinds';
 import { cleanText, TableError } from '../limits';
@@ -102,7 +102,7 @@ function pressRow(table: Table, v: Viewer, m: On & { row?: string; column?: stri
 	return pressed(table, v, did, (r) => {
 		if (!table.tree.edits(r, thing)) return undefined;
 		const name = called({ answers, t: thing, f, r: row }, r);
-		return joined([column.name, typeof name === 'string' ? `${f.label} ${name}` : f.label]);
+		return joined([column.name, typeof name === 'string' ? `${labelOf(f)} ${name}` : labelOf(f)]);
 	});
 }
 

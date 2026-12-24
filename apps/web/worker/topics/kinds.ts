@@ -1,7 +1,7 @@
 // What is done to a field but typing into it: how it is set up, and presses on kinds whose
 // value two people may change at once, such as one box of a track each.
 import { tagsIn } from 'engine/doc';
-import { valueOf, type Field, type FieldKind, type Values } from '../fields';
+import { labelOf, valueOf, type Field, type FieldKind, type Values } from '../fields';
 import { shownTo } from '../formulas';
 import { KIND, KIND_NAME } from '../kinds';
 import { MOST_BOXES } from '../kinds/track';
@@ -29,7 +29,7 @@ export function fieldOfKind<K extends FieldKind>(
 	if (f.kind !== kind)
 		throw new TableError(
 			say('{field} is of another kind now: {kind}.', {
-				field: f.label,
+				field: labelOf(f),
 				kind: say(KIND_NAME[f.kind])
 			})
 		);
@@ -44,7 +44,8 @@ export const kinds = {
 		const saw = shownTo(table, thing, was);
 		const t = table.tree.edit(thing);
 		editField(t, was.id).label = label;
-		return inside(table, v, t, say('{was} is now {now}', { was: was.label, now: label }), saw);
+		const line = say('{was} is now {now}', { was: labelOf(was), now: labelOf({ label }) });
+		return inside(table, v, t, was.id, line, saw);
 	},
 
 	/** Its value stays as it is, so that changing the kind back brings it back. */
@@ -56,11 +57,11 @@ export const kinds = {
 		const f = Object.assign(editField(t, was.id), { kind });
 		if (kind === 'table' && !f.columns) Object.assign(f, KIND.table.start!(''));
 		const names = {
-			field: was.label,
+			field: labelOf(was),
 			was: say(KIND_NAME[was.kind]),
 			now: say(KIND_NAME[kind])
 		};
-		return inside(table, v, t, say('{field} changes from {was} to {now}', names));
+		return inside(table, v, t, was.id, say('{field} changes from {was} to {now}', names));
 	},
 
 	/** Whether a number with a most shows its bar. Only its looks, so the log says nothing. */

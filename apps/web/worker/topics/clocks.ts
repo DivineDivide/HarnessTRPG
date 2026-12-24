@@ -1,4 +1,4 @@
-import { valueOf } from '../fields';
+import { labelOf, valueOf } from '../fields';
 import { shownTo } from '../formulas';
 import { FIRST } from '../kinds/clock';
 import { TableError } from '../limits';
@@ -17,7 +17,7 @@ function turn(table: Table, v: Viewer, m: On & { at: number }, by: 1 | -1): Resu
 	const [thing, f, at] = fieldOfKind(table, v, m, 'clock');
 	if (at !== m.at) return {};
 	if (by < 0 && at <= FIRST)
-		throw new TableError(say('{clock} is at its first turn.', { clock: f.label }));
+		throw new TableError(say('{clock} is at its first turn.', { clock: labelOf(f) }));
 	const clock = clockId(thing, f);
 	const done =
 		by > 0
@@ -25,7 +25,7 @@ function turn(table: Table, v: Viewer, m: On & { at: number }, by: 1 | -1): Resu
 			: play(table, v, { back: { clock, at } }, { past: table.turnTo({ clock, to: at }) });
 	const sees = shownTo(table, thing, f);
 	const now = valueOf(table.tree.get(thing.id).fields.find((x) => x.id === f.id)!) as number;
-	const name = thing.id === table.tree.rootId ? f.label : `${thing.name}: ${f.label}`;
+	const name = thing.id === table.tree.rootId ? labelOf(f) : `${thing.name}: ${labelOf(f)}`;
 	const words: Said | string = done.failed
 		? say('{clock} stays at {n}', { clock: name, n: at })
 		: by > 0

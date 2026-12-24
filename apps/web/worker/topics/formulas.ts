@@ -1,3 +1,4 @@
+import { labelOf } from '../fields';
 import { shownTo } from '../formulas';
 import { written } from '../kinds/formula';
 import { cleanText, TableError } from '../limits';
@@ -19,7 +20,7 @@ export const formulas = {
 		const [thing, was] = fieldOn(table, v, m.id, m.field);
 		const { part } = m;
 		const takes = part === 'showIf' || (part === 'formula' && /^(formula|choice)$/.test(was.kind));
-		if (!takes) throw new TableError(say('{field} takes no formula.', { field: was.label }));
+		if (!takes) throw new TableError(say('{field} takes no formula.', { field: labelOf(was) }));
 		const text = written(cleanText(m.text), { table, v, thing }, was[part]);
 		if (text === (was[part] ?? '')) return {};
 		const saw = shownTo(table, thing, was);
@@ -27,6 +28,6 @@ export const formulas = {
 		const f = editField(t, was.id);
 		if (text) f[part] = text;
 		else delete f[part];
-		return inside(table, v, t, say('{field} changed', { field: f.label }), saw);
+		return inside(table, v, t, f.id, say('{field} changed', { field: labelOf(f) }), saw);
 	}
 };
