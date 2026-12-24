@@ -22,7 +22,7 @@ import { isEvent } from './given';
 import { blankCells, MOST_ROWS } from './kinds/table';
 import { LIMITS } from './limits';
 import { caughtUp, columnsOf, follows, rowsOf, sourceFor, sourcesOf } from './rows';
-import { say, type Words } from './say';
+import { say, type Said, type Words } from './say';
 import { asPlay, clockId, engineOp, onTree, signed } from './sheet';
 import type { Table } from './table';
 import { called } from './topics/tables';
@@ -92,11 +92,11 @@ const hearsBy = (table: Table, news?: News) => (c: Character, rule: Rule) =>
 	hears(table, table.tree.get(c.id), rule, news);
 
 /** Why a thing can't hold what its rules made of it. */
-function overfull(t: Thing): string | undefined {
+function overfull(t: Thing): Said | undefined {
 	if (t.fields.some((f) => f.kind === 'table' && rowsOf(f).length > MOST_ROWS))
-		return `a table holds at most ${MOST_ROWS} rows`;
+		return say('a table holds at most {n} rows', { n: MOST_ROWS });
 	const bytes = new TextEncoder().encode(JSON.stringify(t)).byteLength;
-	return bytes > LIMITS.row ? 'there is no room for more' : undefined;
+	return bytes > LIMITS.row ? say('there is no room for more') : undefined;
 }
 
 /** What a press or a turn did, and what each person is told of it. */
@@ -112,10 +112,11 @@ export interface Played {
 }
 
 /** Several words told one after another. */
-export const joined = (all: Words[], by = ' · '): Words =>
-	all.reduce((a, b) =>
-		typeof a === 'string' && typeof b === 'string' ? a + by + b : say(`{a}${by}{b}`, { a, b })
-	);
+export const joined = (all: Words[], by: ' · ' | ', ' = ' · '): Words =>
+	all.reduce((a, b) => {
+		if (typeof a === 'string' && typeof b === 'string') return a + by + b;
+		return by === ', ' ? say('{a}, {b}', { a, b }) : say('{a} · {b}', { a, b });
+	});
 
 /** Runs a press, a turn, or one back, of which `past` is what the turn did. */
 export function play(
@@ -160,7 +161,7 @@ export function play(
 			const r = rowsOf(f).find((x) => x.id === row.id);
 			const src = r?.link && sourcesOf(now(), t)(r);
 			const its = columnsOf(f).find((x) => x.id === col.id);
-			return src && its && follows(src, its) ? 'follows the row it was taken from' : undefined;
+			return src && its && follows(src, its) ? say('follows the row it was taken from') : undefined;
 		},
 		stays(c, f, stored) {
 			const t = tree.get(c.id);
@@ -222,7 +223,11 @@ function tell(
 		const t = before.get(on)!;
 		const open = parts(rule).every((part) => was.knows(r, t, part));
 		// What a closer reason names is for whoever may read all of the rule.
-		const reason = f!.code ? say(WHY[f!.code]) : open ? `${f!.why}.` : say("It can't be done.");
+		const reason = f!.code
+			? say(WHY[f!.code])
+			: open
+				? say('{why}.', { why: f!.why })
+				: say("It can't be done.");
 		const where = column
 			? joined([labelOf(field), row(r, on, field, at!.row, was), column.name], ', ')
 			: labelOf(field);

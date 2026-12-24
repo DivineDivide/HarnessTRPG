@@ -20,12 +20,13 @@ import { givenOf, SQUARE, type Given } from './given';
 import { asCharacter, signed } from './sheet';
 import type { Table } from './table';
 import { GM, spanOf, type Thing, type Viewer } from './tree';
+import { phrases } from './say';
 
 /** Formulas that read one another, one after the next: past this they would overflow the room. */
 const DEEPEST = 250;
 
 /** By code alone, since a closer reason could name what its reader may not see. */
-export const WHY: Record<Code, string> = {
+export const WHY: Record<Code, string> = phrases({
 	'#DIV/0!': 'It divides by zero.',
 	'#N/A': 'It found nothing that fits, or asks for the square of something that is on no map.',
 	'#NAME?': 'It uses a name that nothing here has.',
@@ -35,7 +36,7 @@ export const WHY: Record<Code, string> = {
 	'#VALUE!': 'It got the wrong kind of thing, such as a word where it needs a number.',
 	'#CYCLE!': 'It reads itself, so it never ends.',
 	'#ERROR!': "It can't be read as a formula."
-};
+});
 
 const hides = (f: Field, column: string) => f.columns?.some((c) => c.id === column && c.showIf);
 

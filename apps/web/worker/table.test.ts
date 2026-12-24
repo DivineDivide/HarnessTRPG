@@ -160,6 +160,16 @@ describe('Table', () => {
 		for (const [as, m, why] of refused) expect(() => send(as, m), m.t).toThrow(why);
 	});
 
+	it('is called what its maker’s language calls a new one, until it has a name', () => {
+		const { id, send, find } = game();
+		const parent = id('The old mill');
+		send('gina', { t: 'add', parent, kind: 'item', called: '新物品' });
+		expect(find('gina', '新物品')).toMatchObject({ kind: 'item' });
+		expect(() => send('gina', { t: 'add', parent, kind: 'item', called: ' ' })).toThrow(
+			'A thing needs a name.'
+		);
+	});
+
 	it('gives nobody a closed chest’s insides by letting them carry it off', () => {
 		const { table, id, send, find } = game();
 		const mill = id('The old mill');

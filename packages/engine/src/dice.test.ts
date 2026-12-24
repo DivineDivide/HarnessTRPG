@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cast, label, tally, type Term } from './dice';
+import { read } from './said';
 
 /** Dice that land on these faces, in turn, and fail the test if asked for more. */
 const faces =
@@ -25,7 +26,7 @@ describe('cast', () => {
 	it('keeps and drops the highest or lowest, as {kept | dropped}', () => {
 		const shows = (how: Term['how'], keep: number | undefined, ...f: number[]) => {
 			const r = roll({ k: 'd', n: f.length, sides: 6, how, keep }, ...f);
-			return typeof r === 'string' ? r : r.rolled.shows;
+			return 'p' in r ? read(r) : r.rolled.shows;
 		};
 		expect(shows('kh', 3, 1, 6, 3, 4)).toBe('{6 4 3 | 1}=13');
 		expect(shows('dl', 1, 1, 6, 3, 4)).toBe('{6 4 3 | 1}=13');
@@ -69,12 +70,16 @@ describe('cast', () => {
 	});
 
 	it('says why a term cannot be rolled', () => {
-		expect(roll({ k: 'd', n: 0, sides: 6 })).toBe('0d6 is too many dice or faces');
-		expect(roll({ k: 'd', n: 101, sides: 6 })).toBe('101d6 is too many dice or faces');
-		expect(roll({ k: 'd', n: 1, sides: 1001 })).toBe('1d1001 is too many dice or faces');
-		expect(roll({ k: 'd', n: 1.5, sides: 6 })).toBe('1.5d6 needs whole numbers');
-		expect(roll({ k: 'a', n: 5, again: 1 })).toMatch(/^5a1: after a goes 0/);
-		expect(roll({ k: 'c', n: 4, crit: 1 })).toMatch(/^4c1: after c goes 2/);
+		const why = (t: Parameters<typeof roll>[0]) => {
+			const r = roll(t);
+			return 'p' in r ? read(r) : r;
+		};
+		expect(why({ k: 'd', n: 0, sides: 6 })).toBe('0d6 is too many dice or faces');
+		expect(why({ k: 'd', n: 101, sides: 6 })).toBe('101d6 is too many dice or faces');
+		expect(why({ k: 'd', n: 1, sides: 1001 })).toBe('1d1001 is too many dice or faces');
+		expect(why({ k: 'd', n: 1.5, sides: 6 })).toBe('1.5d6 needs whole numbers');
+		expect(why({ k: 'a', n: 5, again: 1 })).toMatch(/^5a1: after a goes 0/);
+		expect(why({ k: 'c', n: 4, crit: 1 })).toMatch(/^4c1: after c goes 2/);
 	});
 });
 

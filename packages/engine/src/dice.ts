@@ -1,6 +1,8 @@
 // The dice a rule rolls, written as sealdice and BCDice write them, and shown as sealdice
 // shows them: 4d6kh3={6 4 3 | 1}=13. `formula.ts` reads the letters and works out the numbers.
 
+import { say, type Said } from './said';
+
 /** Rolls one die, from 1 to `sides`. */
 export type Roll = (sides: number) => number;
 
@@ -36,10 +38,10 @@ export function label(t: Term): string {
 }
 
 /** Rolls a term, giving its total and its line in the log, or why it cannot be rolled. */
-export function cast(t: Term, roll: Roll): { total: number; rolled: Rolled } | string {
+export function cast(t: Term, roll: Roll): { total: number; rolled: Rolled } | Said {
 	const dice = label(t);
 	if (Object.values(t).some((v) => typeof v === 'number' && !Number.isInteger(v))) {
-		return `${dice} needs whole numbers`;
+		return say('{dice} needs whole numbers', { dice });
 	}
 	const done = (total: number, working: string) => ({
 		total,
@@ -48,8 +50,8 @@ export function cast(t: Term, roll: Roll): { total: number; rolled: Rolled } | s
 	const sides = t.sides ?? 10;
 	if (t.n < 1 || t.n > MOST || sides < 1 || sides > 1000) {
 		return t.k === 'b' || t.k === 'p'
-			? `${dice} takes 1 to ${MOST} dice`
-			: `${dice} is too many dice or faces`;
+			? say('{dice} takes 1 to {n} dice', { dice, n: MOST })
+			: say('{dice} is too many dice or faces', { dice });
 	}
 	const many = (n: number) => Array.from({ length: n }, () => roll(sides));
 
@@ -63,8 +65,8 @@ export function cast(t: Term, roll: Roll): { total: number; rolled: Rolled } | s
 		const again = t.again!;
 		const at = t.at ?? 8;
 		if (again === 1 || again < 0)
-			return `${dice}: after a goes 0, for no more dice, or 2 and above`;
-		if (at < 1) return `${dice}: after k goes 1 or above`;
+			return say('{dice}: after a goes 0, for no more dice, or 2 and above', { dice });
+		if (at < 1) return say('{dice}: after k goes 1 or above', { dice });
 		const rounds: string[] = [];
 		let hits = 0;
 		for (let pool = t.n; pool;) {
@@ -79,7 +81,7 @@ export function cast(t: Term, roll: Roll): { total: number; rolled: Rolled } | s
 	}
 	if (t.k === 'c') {
 		const crit = t.crit!;
-		if (crit < 2) return `${dice}: after c goes 2 or above`;
+		if (crit < 2) return say('{dice}: after c goes 2 or above', { dice });
 		const rounds: string[] = [];
 		let last = 0;
 		for (let pool = t.n; pool;) {

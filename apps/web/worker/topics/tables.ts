@@ -435,7 +435,7 @@ export const tables = {
 	},
 
 	/** Gives a table without rows the columns of a ready one. */
-	readyTable(table: Table, v: Viewer, m: On & { ready: string }): Result {
+	readyTable(table: Table, v: Viewer, m: On & { ready: string; names?: string[] }): Result {
 		const [thing, was] = fieldOfKind(table, v, m, 'table');
 		if (!Object.hasOwn(READY, m.ready)) throw gone();
 		if (rowsOf(was).length)
@@ -444,6 +444,11 @@ export const tables = {
 		f.columns = READY[m.ready as keyof typeof READY](roomClock(table, v, thing), (text) =>
 			sign(v, text)
 		);
+		// Its columns as the language of whoever made it calls them.
+		f.columns.forEach((c, i) => {
+			const others = f.columns!.filter((x) => x !== c);
+			if (m.names?.[i] !== undefined) c.name = columnName(others, m.names[i]);
+		});
 		if (drawsUnread(table.answers, v, thing, was)) for (const c of f.columns) c.own = true;
 		return tellSet(table, v, thing, was, say('{field} changed', { field: labelOf(was) }));
 	},

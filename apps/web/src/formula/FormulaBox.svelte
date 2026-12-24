@@ -4,7 +4,8 @@
 	import { namesIn, readTyped, rowNames, type Part } from '../../worker/names';
 	import type { ViewColumn } from '../../worker/protocol';
 	import type { SettingsProps } from '../settings';
-	import { t } from '../text';
+	import { t, told } from '../text';
+	import { say, type Words } from '../../worker/say';
 
 	// A formula is typed with names and kept with ids. One that can't be read isn't sent: the
 	// box keeps what was typed and says what is wrong.
@@ -34,7 +35,7 @@
 	const uid = $props.id();
 	let box: HTMLTextAreaElement;
 	let typing = $state(false);
-	let problem = $state('');
+	let problem = $state<Words>('');
 	let caret = $state(0);
 	/** Suggestions come with typing, and go when one is taken or put aside. */
 	let asking = $state(false);
@@ -79,7 +80,7 @@
 			next = readTyped(text, things, thing.id, row, rule ? (part as Part) : 'formula');
 		} catch (e) {
 			if (!(e instanceof FormulaError)) throw e;
-			problem = t("That can't be read: {why}.", { why: e.message });
+			problem = say("That can't be read: {why}.", { why: e.said });
 			return;
 		}
 		problem = '';
@@ -185,7 +186,7 @@
 			</div>
 		{/if}
 	</div>
-	<p id="{uid}-why" class="error" aria-live="polite">{problem || wrong || lost}</p>
+	<p id="{uid}-why" class="error" aria-live="polite">{told(problem) || wrong || lost}</p>
 </div>
 
 <style>

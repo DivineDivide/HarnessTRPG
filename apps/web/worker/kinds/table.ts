@@ -12,6 +12,7 @@ import { refText } from 'engine/formula';
 import type { KindRules } from '.';
 import type { Field, FieldKind, Fixed, Values } from '../fields';
 import { cleanText, LIMITS } from '../limits';
+import { phrases, say, type Said } from '../say';
 import { newId } from '../tree';
 import { untyped } from './untyped';
 
@@ -48,23 +49,24 @@ export const newColumn = (name: string, kind: ColumnKind): Column => ({
  */
 export const READY = {
 	Statuses(turn?: string, sign: (text: string) => string = (text) => text): Column[] {
-		const left = newColumn('Left', 'number');
+		const left = newColumn(phrases('Left'), 'number');
 		const at = refText(left.id);
 		if (turn)
 			left.rules = [
 				{ id: newId(), when: { tick: turn }, if: sign(`${at} > 0`), then: [sign(`${at} -= 1`)] }
 			];
-		return [newColumn('Name', 'text'), newColumn('Stacks', 'number'), left];
+		return [newColumn(phrases('Name'), 'text'), newColumn(phrases('Stacks'), 'number'), left];
 	}
 };
 
 /** What is wrong with rules that someone wrote by hand; their shape is the engine's to check. */
-export function wrongRules(rules: unknown): string | undefined {
+export function wrongRules(rules: unknown): Said | undefined {
 	if (!Array.isArray(rules)) return undefined;
 	const long = (r: Rule) => [r?.if, ...(Array.isArray(r?.then) ? r.then : [])].some(tooLong);
-	if (rules.length > MOST_RULES) return `has more than ${MOST_RULES} rules in one place`;
+	if (rules.length > MOST_RULES)
+		return say('has more than {n} rules in one place', { n: MOST_RULES });
 	return rules.some((r: Rule) => r?.then?.length > MOST_LINES || long(r))
-		? 'has a rule that is too long'
+		? say('has a rule that is too long')
 		: undefined;
 }
 const tooLong = (part: unknown) => typeof part === 'string' && part.length > LIMITS.text;
@@ -102,19 +104,19 @@ export function blankCells(
 }
 
 /** What is wrong with a table that someone wrote by hand, said as "… {why}". */
-export function wrongIn(columns: unknown, rows: readonly Row[]): string | undefined {
+export function wrongIn(columns: unknown, rows: readonly Row[]): Said | undefined {
 	const id = (x: unknown) => typeof x === 'string' && /^[\w-]{1,64}$/.test(x);
 	const own = (list: readonly { id: string }[]) =>
 		list.every((x) => id(x?.id)) && new Set(list.map((x) => x.id)).size === list.length;
 	const named = (c: Column) => typeof c.name === 'string' && c.name.length <= LIMITS.name;
 	if (columns !== undefined) {
 		if (!Array.isArray(columns) || columns.length > MOST_COLUMNS || !own(columns))
-			return 'has malformed columns';
-		if (!columns.every(named)) return 'has malformed columns';
+			return say('has malformed columns');
+		if (!columns.every(named)) return say('has malformed columns');
 		const wrong = columns.map((c: Column) => wrongRules(c.rules)).find(Boolean);
 		if (wrong) return wrong;
 	}
-	if (rows.length > MOST_ROWS || !own(rows)) return 'has malformed rows';
+	if (rows.length > MOST_ROWS || !own(rows)) return say('has malformed rows');
 	const cell = (v: unknown) =>
 		(typeof v === 'string' && v.length <= LIMITS.text) ||
 		(['number', 'resource', 'track', 'tags'] as const).some((k) => fits(k, v));
@@ -122,7 +124,7 @@ export function wrongIn(columns: unknown, rows: readonly Row[]): string | undefi
 		!r.link || [r.link.table, r.link.row].every((s) => typeof s === 'string' && s.length < 200);
 	return rows.every((r) => link(r) && Object.values(r.cells).every(cell))
 		? undefined
-		: 'has malformed cells';
+		: say('has malformed cells');
 }
 
 const COLUMN = [

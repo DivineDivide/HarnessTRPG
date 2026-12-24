@@ -13,6 +13,7 @@ import { table } from './table';
 import { tags } from './tags';
 import { text } from './text';
 import { track } from './track';
+import { phrases } from '../say';
 
 /** Where a field is, and who types into it. */
 export interface Typing {
@@ -63,9 +64,9 @@ export const PICKABLE: readonly FieldKind[] = [
 
 /** And of a column, which can also be a button in every row. */
 export const COLUMN_NAME = (kind: FieldKind | 'button'): string =>
-	kind === 'button' ? 'Button' : KIND_NAME[kind];
+	kind === 'button' ? phrases('Button') : KIND_NAME[kind];
 
-export const KIND_NAME: Record<FieldKind, string> = {
+export const KIND_NAME: Record<FieldKind, string> = phrases({
 	number: 'Number',
 	resource: 'Number with a most',
 	track: 'Boxes to tick',
@@ -76,4 +77,4 @@ export const KIND_NAME: Record<FieldKind, string> = {
 	formula: 'Formula',
 	table: 'Table',
 	clock: 'Clock'
-};
+});

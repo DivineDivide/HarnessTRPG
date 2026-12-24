@@ -325,6 +325,19 @@ describe('a clock', () => {
 		for (let i = 0; i < 3; i++) g.next();
 		expect([g.now(), g.cell('Bo', 'States', 'Left')]).toEqual([4, 0]);
 	});
+
+	it('counts them down as well with columns in another language', () => {
+		const g = game();
+		const id = g.thing('Bo').id;
+		g.send('bob', { t: 'addField', id, label: '狀態', text: '', kind: 'table' });
+		const names = ['名稱', '層數', '剩餘'];
+		g.send('bob', { t: 'readyTable', ...g.at('Bo', '狀態'), ready: 'Statuses', names });
+		g.send('bob', { t: 'addRow', ...g.at('Bo', '狀態'), text: '暈眩' });
+		const row = g.field('Bo', '狀態').value[0].id;
+		g.send('bob', { t: 'cell', ...g.col('Bo', '狀態', '剩餘'), row, text: '2' });
+		g.next();
+		expect(g.cell('Bo', '狀態', '剩餘')).toBe(1);
+	});
 });
 
 describe('what a rule may do', () => {

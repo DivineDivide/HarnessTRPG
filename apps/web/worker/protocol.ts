@@ -13,14 +13,26 @@ import type { Template } from './system';
 import type { Person } from './table';
 import type { handlers } from './topics';
 import type { Kind, Who } from './tree';
+import { phrases } from './say';
 
 /** The BCDice rules a table can roll by, and what the page calls them. */
-export const DICE_RULES = {
+export const DICE_RULES = phrases({
 	DiceBot: 'Plain dice',
 	'Cthulhu:English': 'Call of Cthulhu, 6th edition',
 	DungeonsAndDragons5: 'Dungeons & Dragons, 5th edition'
-} as const;
+});
 export type DiceRules = keyof typeof DICE_RULES;
+
+/** What a new thing is called until someone names it. */
+export const NEW_THING: Record<Kind, string> = phrases({
+	room: 'New room',
+	scene: 'New scene',
+	character: 'New character',
+	move: 'New Move',
+	backpack: 'New backpack',
+	item: 'New item',
+	note: 'New note'
+});
 
 /** A system in the lobby. */
 export interface Listed {

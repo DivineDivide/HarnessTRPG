@@ -93,7 +93,7 @@ export function readTyped(
 ): string {
 	if (/^\s*=?\s*$/.test(typed)) return '';
 	if (typed.length > FORMULA_MOST)
-		throw new FormulaError(`it is longer than ${FORMULA_MOST} letters`);
+		throw new FormulaError('it is longer than {n} letters', { n: FORMULA_MOST });
 	try {
 		const names = [...rowNames(row), ...namesIn(things, self)];
 		const text = (part === 'then' ? compileLine : compile)(typed, names);
@@ -104,10 +104,15 @@ export function readTyped(
 			const open = all.filter((t) => t.inside);
 			const called = open.length ? open : all;
 			if (called.length > 1)
-				throw new FormulaError(`${called.length} things are called "${called[0].name}": pick one`);
+				throw new FormulaError('{n} things are called "{name}": pick one', {
+					n: called.length,
+					name: called[0].name
+				});
 			// A rule that fails stops a press for all, so it is refused before it can.
 			if (m.k === 'name' && part !== 'formula')
-				throw new FormulaError(`nothing is called "${of ? `${of}!` : ''}${m.s}"`);
+				throw new FormulaError('nothing is called "{name}"', {
+					name: `${of ? `${of}!` : ''}${m.s}`
+				});
 			return undefined;
 		});
 		return text;
