@@ -197,8 +197,9 @@ test('every control is the site’s own, by mouse and by key', async ({ person }
 	await soon(
 		'a wrong file says so',
 		async () =>
-			(await l.js(`document.querySelector('[role=alert]').textContent`)) ===
-			"This file isn't JSON.",
+			(await l.js(`document.querySelector('[role=alert]').textContent`)).startsWith(
+				"t.json can't be opened: it isn't JSON"
+			),
 		() => l.js(`document.querySelector('[role=alert]').textContent`)
 	);
 	await drop(

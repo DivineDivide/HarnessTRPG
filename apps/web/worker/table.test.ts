@@ -148,7 +148,6 @@ describe('Table', () => {
 			['bob', { t: 'copy', id: id('Bob') }, "The old mill isn't yours"],
 			['bob', { t: 'show', id: id('How we play') }, 'Only the GM'],
 			['bob', { t: 'save' }, 'Only the GM'],
-			['bob', { t: 'export' }, 'Only the GM'],
 			['bob', { t: 'dice', rules: 'DiceBot' }, 'Only the GM'],
 			['bob', { t: 'discord', link: 'https://x' }, 'Only the GM'],
 			['bob', { t: 'owner', id: id('Backpack', 'Bob'), owner: 'GM' }, 'Only the GM'],

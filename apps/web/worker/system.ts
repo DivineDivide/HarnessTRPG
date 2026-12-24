@@ -60,6 +60,19 @@ export interface SystemFile {
 	templates?: SystemThing[];
 }
 
+/** One thing with all it holds, to add to a room that is open. It is no room of its own. */
+export interface ThingFile {
+	format: 2;
+	/** What its Moves roll by. */
+	dice?: DiceRules;
+	thing: SystemThing;
+	/** Clocks of its room that its rules or formulas name, each by the id they use. */
+	clocks?: { id: string; label: string; value: number }[];
+}
+
+/** What a page takes out of a room. */
+export type AnyFile = SystemFile | ThingFile;
+
 /** A character's shape that new ones start from. */
 export interface Template {
 	id: string;
@@ -110,7 +123,7 @@ function writeOne(t: Thing): SystemThing & { fields?: SystemField[] } {
 	};
 }
 
-function writeAll(tree: Tree, t: Thing): SystemThing {
+export function writeAll(tree: Tree, t: Thing): SystemThing {
 	const holds = tree.children(t.id).map((x) => writeAll(tree, x));
 	const off = t.x === undefined && t.parent && tree.find(t.parent)?.kind === 'scene';
 	return { ...writeOne(t), ...(off && { off: true }), ...(holds.length && { holds }) };
@@ -228,8 +241,11 @@ export function fullField(o: Record<string, unknown>, where: string, refuse: Ref
 	};
 }
 
+/** Letters of a place that a refusal names: of a deep one, its end. */
+const PLACE = 200;
 const refuse: Refuse = (where, why) => {
-	throw new TableError(say("This file can't be opened: {where} {why}.", { where, why }));
+	const at = where.length > PLACE ? `… ${where.slice(-PLACE)}` : where;
+	throw new TableError(say("This file can't be opened: {where} {why}.", { where: at, why }));
 };
 const object = (v: unknown, where: string) =>
 	v !== null && typeof v === 'object' && !Array.isArray(v)
@@ -238,16 +254,24 @@ const object = (v: unknown, where: string) =>
 const list = (v: unknown, where: string): unknown[] =>
 	v === undefined ? [] : Array.isArray(v) ? v : refuse(where, "isn't a list");
 
+interface Read {
+	/** Each before all it holds. */
+	things: ThingData[];
+	ids: Map<string, string>;
+	off: Set<ThingData>;
+}
+
 /**
- * Reads one thing, which must be a `top`, and all it holds, each with an id of its own. What
- * in them names a thing by the id it had follows, as `known` and the ids here say.
+ * Reads one thing, which must be a `top` or else anything but a room, and all it holds, each
+ * with an id of its own. What in them names a thing by the id it had follows, as `known` and the
+ * ids here say.
  */
 function readThings(
 	given: unknown,
 	where: string,
-	top: Kind,
+	top?: Kind,
 	known: ReadonlyMap<string, string> = new Map()
-): { things: ThingData[]; ids: Map<string, string>; off: Set<ThingData> } {
+): Read {
 	const things: ThingData[] = [];
 	const ids = new Map<string, string>();
 	const off = new Set<ThingData>();
@@ -255,7 +279,7 @@ function readThings(
 		if (things.length >= LIMITS.things) refuse(where, `is past ${LIMITS.things} things`);
 		const o = object(v, where);
 		const kind = o.kind as Kind;
-		if (!KINDS.includes(kind) || (parent ? kind === 'room' : kind !== top))
+		if (!KINDS.includes(kind) || (parent || !top ? kind === 'room' : kind !== top))
 			refuse(where, `has the wrong kind: ${String(o.kind)}`);
 		const name = cleanName(o.name);
 		const t: ThingData = { id: newId(), kind, name, n: things.length, fields: [] };
@@ -316,7 +340,7 @@ export function checkShape(things: Thing[]): void {
 export const fromTemplate = (t: Fixed<Template>): ThingData[] =>
 	readThings(t.thing, 'the template', 'character').things;
 
-const MOST_TEMPLATES = 50;
+export const MOST_TEMPLATES = 50;
 /** Letters of all a room's templates: they are stored in one row. */
 const MOST_SHAPES = 500_000;
 
@@ -327,26 +351,87 @@ export function checkTemplates(all: Template[]): Template[] {
 	return all;
 }
 
-/** Reads a file that anyone may have written: what doesn't fit is refused with its place. */
-export function readSystem(file: unknown): {
-	tree: Tree;
-	dice: DiceRules;
-	templates: Template[];
-} {
-	const top = object(file, 'the file');
-	if (top.format !== 1 && top.format !== 2) refuse('the file', "isn't a HarnessTRPG table");
-	const dice = top.dice as DiceRules;
-	if (!Object.hasOwn(DICE_RULES, String(dice))) refuse('dice', `names no rules: ${String(dice)}`);
-
-	const { things, ids, off } = readThings(top.room, 'the room', 'room');
-	const templates = list(top.templates, 'templates').map((x): Template => {
-		const read = readThings(x, 'a template', 'character', ids).things;
-		return { id: newId(), thing: shapeOf(new Tree(read[0].id, read), read[0]) };
-	});
+/** Stands what is on a map in its cell, or in the first free one, as the room would. */
+function standing({ things, off }: Read): Tree {
 	const tree = new Tree(things[0].id, things);
 	for (const t of things)
 		if (t.parent && tree.get(t.parent).kind === 'scene' && !off.has(t))
 			tree.move(t, tree.get(t.parent), t.x === undefined ? undefined : { x: t.x, y: t.y! });
 	tree.settle();
-	return { tree, dice, templates: checkTemplates(templates) };
+	return tree;
 }
+
+/** Refuses what is nested past what a program can follow, as only a file by hand can be. */
+export function deep<T>(read: () => T): T {
+	try {
+		return read();
+	} catch (e) {
+		if (e instanceof RangeError) refuse('the file', 'is nested too deep');
+		throw e;
+	}
+}
+
+function fileOf(file: unknown): Record<string, unknown> {
+	const top = object(file, 'the file');
+	if (top.format !== 1 && top.format !== 2) refuse('the file', "isn't a HarnessTRPG table");
+	return top;
+}
+
+function templatesIn(top: Record<string, unknown>, ids: ReadonlyMap<string, string>): Template[] {
+	return list(top.templates, 'templates').map((x): Template => {
+		const read = readThings(x, 'a template', 'character', ids).things;
+		return { id: newId(), thing: shapeOf(new Tree(read[0].id, read), read[0]) };
+	});
+}
+
+/** Reads a file that anyone may have written: what doesn't fit is refused with its place. */
+export const readSystem = (file: unknown): { tree: Tree; dice: DiceRules; templates: Template[] } =>
+	deep(() => {
+		const top = fileOf(file);
+		if (top.thing !== undefined && top.room === undefined)
+			throw new TableError(say('This file holds one thing: open a room and add it there.'));
+		const dice = top.dice as DiceRules;
+		if (!Object.hasOwn(DICE_RULES, String(dice))) refuse('dice', `names no rules: ${String(dice)}`);
+		const read = readThings(top.room, 'the room', 'room');
+		const templates = checkTemplates(templatesIn(top, read.ids));
+		return { tree: standing(read), dice, templates };
+	});
+
+/** What a file brings to a room that is open. */
+export interface Brought {
+	/** Each thing followed by all it holds. */
+	things: ThingData[][];
+	/** The clocks and other fields of its room, each with the name its rules know it by. */
+	fields: { was: string; field: FieldData }[];
+	templates: Template[];
+}
+
+/** Reads a room's file or one thing's, to add what is in it: checked as `readSystem` does. */
+export const readBrought = (file: unknown): Brought =>
+	deep(() => {
+		const top = fileOf(file);
+		const whole = top.thing === undefined;
+		const read = whole
+			? readThings(top.room, 'the room', 'room')
+			: readThings(top.thing, 'the thing');
+		const all = standing(read).all();
+		const by = new Map(all.map((t) => [t.id, t as ThingData]));
+		const things: ThingData[][] = [];
+		for (const { id } of read.things) {
+			const t = by.get(id)!;
+			if (whole ? t.parent === all[0].id : !t.parent) things.push([t]);
+			else if (t.parent) things.at(-1)!.push(t);
+		}
+		const [room] = read.things;
+		const fields = whole
+			? room.fields.map((f) => ({ was: `${room.id}!${f.id}`, field: f }))
+			: list(top.clocks, 'clocks').map((x) => {
+					const o = object(x, 'clocks');
+					if (typeof o.id !== 'string' || !/^[\w-]{1,64}![\w-]{1,64}$/.test(o.id))
+						refuse('clocks', 'have an id that is none');
+					const { label, value } = o;
+					const field = fullField({ label, value, kind: 'clock' }, 'clocks', refuse);
+					return { was: o.id as string, field };
+				});
+		return { things, fields, templates: whole ? templatesIn(top, read.ids) : [] };
+	});

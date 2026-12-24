@@ -1,15 +1,22 @@
 <script lang="ts">
 	import { DICE_RULES, type Listed } from '../../worker/protocol';
 	import { api, why } from '../accounts';
+	import { isOwn, type Bag as Brought } from '../files/bag';
+	import Bag from '../files/Bag.svelte';
+	import Pick from '../files/Pick.svelte';
+	import { Taking } from '../files/taking.svelte';
 	import Icon from '../Icon.svelte';
-	import { t } from '../text';
+	import { t, told } from '../text';
 	import { when } from './when';
+
+	/** Bytes of a file that may be the site's own: a room takes none that is bigger. */
+	const OWN = 10_000_000;
 
 	let systems = $state<Listed[]>([]);
 	let busy = $state('');
 	let error = $state('');
 	let over = $state(false);
-	let picker: HTMLInputElement;
+	const taking = new Taking((words) => (error = told(words)));
 
 	api<Listed[]>('/api/systems').then(
 		(list) => (systems = list),
@@ -30,8 +37,18 @@
 		}
 	}
 
-	async function open(files: FileList | null | undefined) {
-		if (files?.[0]) await make({ file: await files[0].text() });
+	/** The site's own file opens at once. What must be turned into one is seen first. */
+	async function open(files: File[]) {
+		if (!files.length || busy) return;
+		error = '';
+		const text = files.length === 1 && files[0].size < OWN ? await files[0].text() : '';
+		if (isOwn(text)) await make({ file: text });
+		else await taking.take(files);
+	}
+
+	async function start(file: Brought['file']) {
+		const { id } = await api<{ id: string }>('/api/rooms', 'POST', { file: JSON.stringify(file) });
+		location.href = `/r/${id}`;
 	}
 </script>
 
@@ -44,7 +61,7 @@
 	ondrop={(e) => {
 		e.preventDefault();
 		over = false;
-		void open(e.dataTransfer?.files);
+		void open([...(e.dataTransfer?.files ?? [])]);
 	}}
 />
 
@@ -52,19 +69,9 @@
 	<div class="top">
 		<h2>{t('Start a room')}</h2>
 		<p>{t('You will be its GM. Send its link to your players.')}</p>
-		<button class="btn" disabled={!!busy} onclick={() => picker.click()}>
-			<Icon name="file" />{t('Open a system file')}
-		</button>
-		<input
-			bind:this={picker}
-			type="file"
-			accept=".json,application/json"
-			hidden
-			onchange={(e) => {
-				void open(e.currentTarget.files);
-				e.currentTarget.value = '';
-			}}
-		/>
+		<Pick disabled={!!busy || taking.reading} pick={open}>
+			<Icon name="file" />{taking.reading ? t('Reading…') : t('Open a file')}
+		</Pick>
 	</div>
 	{#if error}<p class="notice" role="alert">{error}</p>{/if}
 	<div class="shelf">
@@ -92,6 +99,12 @@
 	{#if over}<p class="drop names">{t('Drop the file to open its table')}</p>{/if}
 </main>
 
+{#if taking.bag}
+	{#key taking.bag}
+		<Bag bag={taking.bag} act={t('Open room')} take={start} close={() => taking.putAway()} />
+	{/key}
+{/if}
+
 <style>
 	h2 {
 		font-size: 24px;
@@ -115,7 +128,7 @@
 		margin: 0;
 		font-size: 17px;
 	}
-	.top .btn {
+	.top :global(.btn) {
 		align-self: center;
 	}
 	.top :global(svg) {
