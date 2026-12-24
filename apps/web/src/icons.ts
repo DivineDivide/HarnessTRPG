@@ -33,6 +33,7 @@ export const PATHS = {
 	forward: 'M12 20V5M6 11l6-6 6 6',
 	backward: 'M12 4v15M6 13l6 6 6-6',
 	behind: 'M5 21h14M12 3v13M6 10l6 6 6-6',
+	grip: 'M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01',
 	bind: 'M10 7H7a5 5 0 0 0 0 10h3M14 7h3a5 5 0 0 1 0 10h-3M8.500 12h7',
 	unbind: 'M10 7H7a5 5 0 0 0 0 10h3M14 7h3a5 5 0 0 1 0 10h-3M15 4L9 20',
 	letter: 'M5 8V5h14v3M12 5v14M9 19h6',

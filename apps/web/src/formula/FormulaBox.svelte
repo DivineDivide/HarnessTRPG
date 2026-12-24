@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { FormulaError, highlight, render, suggest } from 'engine/formula';
 	import { tick, untrack } from 'svelte';
-	import { namesIn, readTyped } from '../../worker/names';
+	import { namesIn, readTyped, rowNames } from '../../worker/names';
+	import type { ViewColumn } from '../../worker/protocol';
 	import type { SettingsProps } from '../settings';
 	import { t } from '../text';
 
@@ -14,7 +15,8 @@
 		part,
 		label,
 		placeholder,
-		wrong
+		wrong,
+		row = []
 	}: SettingsProps & {
 		/** Which of the field's texts it writes. */
 		part: 'formula' | 'showIf';
@@ -22,6 +24,8 @@
 		placeholder: string;
 		/** What is the matter with it as it stands. */
 		wrong?: string;
+		/** The table's columns, when it is worked out row by row. */
+		row?: readonly ViewColumn[];
 	} = $props();
 
 	const uid = $props.id();
@@ -34,7 +38,7 @@
 	let at = $state(0);
 
 	const things = $derived(game.conn.view?.things ?? []);
-	const names = $derived(namesIn(things, thing.id));
+	const names = $derived([...rowNames(row), ...namesIn(things, thing.id)]);
 	const stored = $derived(field[part] ?? '');
 	const written = (text: string) => text && `=${render(text, names)}`;
 	let text = $state(untrack(() => written(stored)));
@@ -58,7 +62,7 @@
 		typing = asking = false;
 		let next: string;
 		try {
-			next = readTyped(text, things, thing.id);
+			next = readTyped(text, things, thing.id, row);
 		} catch (e) {
 			if (!(e instanceof FormulaError)) throw e;
 			problem = t("That can't be read: {why}.", { why: e.message });

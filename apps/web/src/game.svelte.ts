@@ -1,6 +1,6 @@
 import { keepOn } from 'engine/board';
 import type { LiveMessage } from '../worker/live';
-import type { ClientMessage, ViewThing } from '../worker/protocol';
+import type { ClientMessage, Offers, ViewThing } from '../worker/protocol';
 import { say, type Words } from '../worker/say';
 import { GM, mapSize, type Kind } from '../worker/tree';
 import { Connection } from './connection.svelte';
@@ -71,6 +71,8 @@ export class Game {
 	made = $state('');
 	/** The latest thing to tell this person. Numbered, so the same words again are news again. */
 	notice = $state.raw<{ text: string; n: number } | null>(null);
+	/** What the table that was last searched may add from its source. */
+	offers = $state.raw<{ of: string; offers: Offers } | null>(null);
 	private notices = 0;
 	private readonly ears = new Set<(by: string, m: LiveMessage) => void>();
 
@@ -91,6 +93,7 @@ export class Game {
 			} else if (m.t === 'show') this.open(m.id);
 			else if (m.t === 'saved')
 				this.tell(say('Saved {name}. Start a room from it in the lobby.', { name: m.name }));
+			else if (m.t === 'offers') this.offers = m;
 			else if (m.t === 'live') {
 				this.together.hears(m.by, m.m);
 				this.ears.forEach((ear) => ear(m.by, m.m));
