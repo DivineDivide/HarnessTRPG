@@ -1,4 +1,5 @@
 // A system is a saved table: one JSON file of nested things, with no people in it.
+import type { Column, Row } from 'engine/doc';
 import { ImportError, validate } from 'engine/io';
 import { onSheet, type Box } from 'engine/layout';
 import {
@@ -13,9 +14,11 @@ import {
 	type Fixed,
 	type Tab
 } from './fields';
+import { onlyTable, wrongIn } from './kinds/table';
 import { isPicture } from './kinds/typed';
 import { cleanLabel, cleanName, cleanText, LIMITS, TableError } from './limits';
 import { DICE_RULES, type DiceRules } from './protocol';
+import { rowsOf } from './rows';
 import { say } from './say';
 import { asDoc, signed } from './sheet';
 import type { Spot } from './spots';
@@ -66,6 +69,16 @@ export interface Template {
 /** A formula in a file reads all the GM may if it starts with {GM}, or else what its owner may. */
 const unnamed = (stored: string) => (signed(stored).by === GM ? stored : signed(stored).text);
 
+const unsignedIn = <T extends { formula?: string; showIf?: string; from?: string }>(o: T): T => ({
+	...o,
+	...(o.formula && { formula: unnamed(o.formula) }),
+	...(o.showIf && { showIf: unnamed(o.showIf) }),
+	...(o.from && { from: unnamed(o.from) })
+});
+
+const unlinked = (r: Fixed<Row>) =>
+	r.link ? { ...r, link: { ...r.link, table: unnamed(r.link.table) } } : r;
+
 function writeOne(t: Thing): SystemThing & { fields?: SystemField[] } {
 	return {
 		id: t.id,
@@ -80,10 +93,9 @@ function writeOne(t: Thing): SystemThing & { fields?: SystemField[] } {
 		...(t.spot && { spot: t.spot as Spot }),
 		...(t.fields.length && {
 			fields: t.fields.map((f) => ({
-				...(f as FieldData),
-				...(f.formula && { formula: unnamed(f.formula) }),
-				...(f.showIf && { showIf: unnamed(f.showIf) }),
-				value: valueOf(f) as never
+				...unsignedIn(f as FieldData),
+				...(f.columns && { columns: f.columns.map((c) => unsignedIn(c as Column)) }),
+				value: (f.kind === 'table' ? rowsOf(f).map(unlinked) : valueOf(f)) as never
 			}))
 		})
 	};
@@ -192,14 +204,18 @@ export function fullField(o: Record<string, unknown>, where: string, refuse: Ref
 	const value = o.value ?? blankOf(kind);
 	if (!holdsFit(kind, value)) refuse(`${where} ${label}`, `holds no ${kind}`);
 	if (typeof value === 'string') cleanText(value);
-	const kept = SETTINGS.filter((k) => o[k] !== undefined).map((k) => [k, o[k]]);
+	const wrong = wrongIn(o.columns, kind === 'table' ? (value as Row[]) : []);
+	if (wrong) refuse(`${where} ${label}`, wrong);
+	const kept = SETTINGS.filter((k) => o[k] !== undefined && (kind !== 'table' || k !== 'from'));
+	const rows = kind === 'table' ? (value as Row[]) : undefined;
 	return {
 		id: (o.id as string) ?? newId(),
 		label,
 		kind,
-		...Object.fromEntries(kept),
+		...Object.fromEntries(kept.map((k) => [k, o[k]])),
 		...spotIn(o, `${where} ${label}`, refuse),
-		value: value as FieldData['value']
+		value: value as FieldData['value'],
+		...(rows && onlyTable(o.columns as Column[], rows, o.from as string))
 	};
 }
 

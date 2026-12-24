@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { globalId, newCharacter, newDoc, newId, type Character, type Field, type Row } from './doc';
 import { compile, names, rowNames } from './formula';
 import { compileRule, fire, sheetOf } from './rules';
-import { choicesOf, choose, follow, namesFor, rowFrom, sourceOf } from './source';
+import { choicesOf, choose, follow, fromSource, namesFor, rowFrom, sourceOf } from './source';
 import { apply } from './sync';
 
 function table(c: Character, label: string, names: string[], rows: string[][] = []): Field {
@@ -127,6 +127,27 @@ describe('rows drawn from another table', () => {
 		expect(rows()[0].link).toBeUndefined();
 		expect(rows()[0].cells[damage.id]).toBe('1d8');
 	});
+});
+
+it('leaves a formula column to each table', () => {
+	const src = {
+		...{ id: 'gm!weapons', name: 'GM: Weapons' },
+		columns: [
+			{ id: 'a', name: 'Name', kind: 'text' as const },
+			{ id: 'b', name: 'Total', kind: 'formula' as const, formula: '1' }
+		],
+		rows: []
+	};
+	const columns = [
+		{ id: 'n', name: 'Name', kind: 'text' as const },
+		{ id: 't', name: 'Total', kind: 'number' as const }
+	];
+	const row = { id: 'r', cells: { t: 5 } };
+	expect(choose(src, { id: 'x', cells: { a: 'Bow' } }, row, columns).cells).toEqual({
+		n: 'Bow',
+		t: 5
+	});
+	expect(columns.map((c) => fromSource(src, c))).toEqual([true, false]);
 });
 
 describe('a choice offering what its formula gives', () => {

@@ -43,6 +43,8 @@ export type Sheet = Pick<Character, 'fields' | 'values'> & {
 	other?: (character: string, field: string) => Sheet | undefined;
 	/** In place of working out a formula field here: its answer, by the rights of its own writer. */
 	answer?: (field: string) => Val;
+	/** As `answer`, for a table's cell; undefined reads it as it stands in the row. */
+	cell?: (table: string, column: Column, row: Row) => Val | undefined;
 };
 
 const E = (err: Code, why?: string): Err => ({ err, why });
@@ -1071,6 +1073,8 @@ function cell(table: Field, col: Column, r: Row, ctx: Ctx, prop?: string): Val {
 		(col.kind === 'resource' && (p === 'max' || p === 'cur')) ||
 		(col.kind === 'track' && (p === 'max' || p === 'boxes'));
 	if (!has) return E('#VALUE!', `${col.name} has no .${prop}`);
+	const told = ctx.sheet.cell?.(table.id, col, r);
+	if (told !== undefined) return told;
 	if (col.kind === 'formula') return runCell(table, col, r, ctx);
 	if (col.kind === 'button') return null;
 	if (col.kind === 'image') return E('#VALUE!', 'a picture has no value');
@@ -1200,11 +1204,11 @@ export function evaluate(n: Node, sheet: Sheet, roll?: Roll, rolled?: Rolled[], 
 	return ev(n, { sheet, stack: [], memo: new Map(), roll: counted, rolled, row, repeats });
 }
 
-/** What a stored formula comes to; blank while there is none. */
-export function work(sheet: Sheet, text: string | undefined): Val {
+/** What a stored formula comes to, in a table's row or on its own; blank while there is none. */
+export function work(sheet: Sheet, text: string | undefined, row?: InRow): Val {
 	if (!text?.trim()) return null;
 	try {
-		return evaluate(compiled(text), sheet);
+		return evaluate(compiled(text), sheet, undefined, undefined, row);
 	} catch (e) {
 		if (e instanceof FormulaError) return E('#ERROR!', e.message);
 		throw e;

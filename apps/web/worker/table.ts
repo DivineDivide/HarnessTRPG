@@ -7,6 +7,7 @@ import { Answers } from './formulas';
 import { ownWords } from './kinds/formula';
 import { TableError } from './limits';
 import type { ClientMessage, DiceRules, LogEntry, ServerMessage, View } from './protocol';
+import { caughtUp, keepUp } from './rows';
 import { say, type Words } from './say';
 import { readSystem, type SystemFile, type Template } from './system';
 import { handlers } from './topics';
@@ -105,6 +106,7 @@ export class Table {
 	/** What changed since the last `settle`, to store and to take back. */
 	changes(): { things: [string, Thing | undefined][]; about?: Fixed<About>; step: Step } {
 		const step = this.tree.step();
+		keepUp(this);
 		if (this.wasAbout) {
 			diff(this.wasAbout, this.nowAbout, ['about'], step.done);
 			diff(this.nowAbout, this.wasAbout, ['about'], step.undo);
@@ -221,7 +223,7 @@ export class Table {
 		const { tree } = this;
 		const v = this.viewer(person);
 		const things = tree.lift([...did, ...to]);
-		const ops = revert({ things, about: this.about }, did, to);
+		const ops = revert({ things, about: this.about }, caughtUp(this, things, did), to);
 		if (!ops.length) return false;
 		for (const op of ops) {
 			// Whoever handed the room over no longer says who its GMs are.

@@ -80,6 +80,8 @@ export type Column = {
 	showIf?: string;
 	/** Rules that change this column, run row by row. */
 	rules?: Rule[];
+	/** A row's source never fills it by its name; see the room's `drawsUnread`. */
+	own?: true;
 };
 
 export type Tab = { id: string; name: string };

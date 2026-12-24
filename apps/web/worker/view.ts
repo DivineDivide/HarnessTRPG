@@ -5,6 +5,8 @@ import { isErr, show } from 'engine/formula';
 import { fieldOf, holdsFit, SETTINGS, valueOf, type Field } from './fields';
 import { HIDDEN, WHY } from './formulas';
 import type { View, ViewField, ViewThing } from './protocol';
+import { tableView } from './rows';
+import { signed } from './sheet';
 import type { Table } from './table';
 import { spanOf, type Thing, type Viewer } from './tree';
 
@@ -79,14 +81,20 @@ function fieldView(table: Table, v: Viewer, t: Thing, f: Field, edit: boolean): 
 	// What it held as another kind is on nobody's screen, so it is not sent either.
 	if (!holdsFit(f.kind, f.value)) f = { ...f, value: valueOf(f) } as Field;
 	const { kind, choices, formula, showIf, columns } = f;
-	const settings = columns || SECRET.some((key) => key in f);
+	const settings = kind === 'table' || columns || SECRET.some((key) => key in f);
 	const options = kind === 'choice' && choices ? { options: choices } : undefined;
 	if (!settings) return [options ? { ...f, ...options } : f];
 
 	const on = !showIf || table.answers.on(t, f);
 	if (on !== true && !edit) return [];
-	const shown: Record<string, unknown> = { ...bare(f), ...options };
-	if (columns) shown.columns = columns.map(bare);
+	const known = <O>(o: O): O =>
+		JSON.parse(
+			JSON.stringify(o).replace(ELSEWHERE, (all, id, field) =>
+				v.gm || table.answers.reads(v, t, id, field) ? all : HIDDEN
+			)
+		);
+	const { columns: _, ...rest } = bare(f);
+	const shown: Record<string, unknown> = { ...rest, ...options };
 	if (kind === 'formula' || (kind === 'choice' && formula && edit)) {
 		const answer = table.answers.of(t, f);
 		if (kind === 'formula') shown.value = show(answer);
@@ -95,14 +103,12 @@ function fieldView(table: Table, v: Viewer, t: Thing, f: Field, edit: boolean): 
 	}
 	if (edit) {
 		const { from, rules } = f;
-		const known = JSON.stringify({ from, rules, columns }).replace(ELSEWHERE, (all, id, field) =>
-			v.gm || table.answers.reads(v, t, id, field) ? all : HIDDEN
-		);
-		Object.assign(shown, JSON.parse(known));
+		Object.assign(shown, known({ from: from && signed(from).text, rules }));
 		if (formula) shown.formula = table.answers.text(v, t, formula);
 		if (showIf) shown.showIf = table.answers.text(v, t, showIf);
 		if (on !== true) shown.off = true;
 		if (isErr(on)) shown.offWhy = WHY[on.err];
 	}
+	if (kind === 'table') Object.assign(shown, tableView(table, v, t, f, edit, known));
 	return [shown as unknown as ViewField];
 }

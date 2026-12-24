@@ -10,7 +10,7 @@
 	import { t } from '../text';
 	import { sizeFor, type Arranging } from './arranging.svelte';
 	import type { Items } from './items';
-	import { KIND_WORD, OFFERED } from './kinds';
+	import { KIND_WORD, OFFERED, READY_TABLES, type ReadyTable } from './kinds';
 
 	/** What the hands on a sheet can take: kinds of field, what has no place yet, and tools. */
 	let {
@@ -27,9 +27,17 @@
 		icon?: IconName;
 		/** What has no place yet, by its id; without one it is a kind of field to make. */
 		id?: string;
+		/** A ready-made table, by its name. */
+		ready?: ReadyTable;
 	}
 	const pieces = $derived<Piece[]>([
 		...OFFERED.map((kind) => ({ key: `+${kind}`, name: t(KIND_WORD[kind]), kind })),
+		...READY_TABLES.map((ready) => ({
+			key: `+${ready}`,
+			name: t(ready),
+			kind: 'table' as const,
+			ready
+		})),
 		...loose.fields.map((f) => ({ key: f.id, id: f.id, name: f.label, kind: f.kind })),
 		...loose.things.map((x) => ({
 			key: x.id,
@@ -53,7 +61,7 @@
 	];
 
 	const land = (p: Piece, at?: { x: number; y: number }) =>
-		p.id ? hands.put(p.id, p.kind, at) : hands.add(p.kind as FieldKind, at);
+		p.id ? hands.put(p.id, p.kind, at) : hands.add(p.kind as FieldKind, at, p.ready);
 
 	let dragged = false;
 	function take(e: PointerEvent, p: Piece) {

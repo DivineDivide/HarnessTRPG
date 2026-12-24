@@ -31,6 +31,8 @@ game's rules: people apply them.
     any other way is not saved, sent or undone.
   - `table.ts` answers what people send, and `view.ts` is what one person is sent. Neither
     needs Cloudflare to be tested.
+  - `rows.ts` is what each person is sent of a table field's rows, and how a row follows the
+    table it was taken from.
   - `room.ts` is the Durable Object around them: a row per thing, a row per change that also
     holds what takes it back, and the sockets. Each person gets only what changed for them.
   - `here.ts` is who has what open, kept with each socket. Pointers go from page to page over

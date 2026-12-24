@@ -17,7 +17,9 @@ import { blankOf, engineKind, type FieldKind, type Fixed } from '../../worker/fi
 import type { ViewThing } from '../../worker/protocol';
 import { say } from '../../worker/say';
 import type { Put } from '../../worker/topics/layout';
+import { newColumn, READY } from '../../worker/kinds/table';
 import { newId } from '../../worker/tree';
+import type { ReadyTable } from './kinds';
 import type { Game } from '../game.svelte';
 import { written } from '../shortcuts.svelte';
 import { t } from '../text';
@@ -215,13 +217,15 @@ export class Arranging {
 		return clamp({ ...from, ...size });
 	}
 
-	/** Adds a field of this kind. */
-	add(kind: FieldKind, at?: At): void {
+	/** Adds a field of this kind, or a table made ready. */
+	add(kind: FieldKind, at?: At, ready?: ReadyTable): void {
 		const { game, sheet, tab } = this.of();
 		const id = newId();
 		const box = { ...this.boxAt(sizeFor(kind), at), z: this.top };
-		const columns = [{ id: newId(), name: t('Name'), kind: 'text' as const }];
-		const field = { id, label: t(NEW[kind]), kind, value: blankOf(kind), tab, box };
+		const columns = ready
+			? READY[ready]().map((c) => ({ ...c, name: t(c.name) }))
+			: [newColumn(t('Name'), 'text')];
+		const field = { id, label: t(ready ?? NEW[kind]), kind, value: blankOf(kind), tab, box };
 		const fields = [{ ...field, ...(kind === 'table' && { columns }) }];
 		game.send({ t: 'addFields', id: sheet.id, fields });
 		this.picked = [id];

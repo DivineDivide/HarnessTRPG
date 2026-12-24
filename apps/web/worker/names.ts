@@ -1,7 +1,9 @@
 // What a person can name in a formula. The page's editor and the room both ask here, so what
 // is picked from a suggestion is what the room reads.
+import type { Column } from 'engine/doc';
 import { compile, FormulaError, parse, recast, rolls, type Name } from 'engine/formula';
 import { plainName } from 'engine/markdown';
+import type { Fixed } from './fields';
 import type { ViewThing } from './protocol';
 
 const same = (s: string) => s.trim().toLowerCase();
@@ -46,19 +48,29 @@ export function namesIn(things: readonly ViewThing[], self: string): Name[] {
 	];
 }
 
+/** A table's columns, as a formula worked out row by row names them. */
+export const rowNames = (columns: readonly Fixed<Column>[]): Name[] =>
+	columns.map((c) => ({ id: c.id, label: plain(c.name), kind: c.kind, row: true }));
+
 /** As in Excel. */
 export const FORMULA_MOST = 8192;
 
 /**
  * What someone typed on the thing `self`, its names as ids; blank for no formula. Throws
- * `FormulaError` saying what is wrong. The page asks it first, to say so beside the box.
+ * `FormulaError` saying what is wrong. In a table's `row`, its columns are names too. The page
+ * asks it first, to say so beside the box.
  */
-export function readTyped(typed: string, things: readonly ViewThing[], self: string): string {
+export function readTyped(
+	typed: string,
+	things: readonly ViewThing[],
+	self: string,
+	row: readonly Fixed<Column>[] = []
+): string {
 	if (/^\s*=?\s*$/.test(typed)) return '';
 	if (typed.length > FORMULA_MOST)
 		throw new FormulaError(`it is longer than ${FORMULA_MOST} letters`);
 	try {
-		const text = compile(typed, namesIn(things, self));
+		const text = compile(typed, [...rowNames(row), ...namesIn(things, self)]);
 		if (rolls(parse(text))) throw new FormulaError('only a Move rolls dice');
 		recast(text, (m) => {
 			const of = m.k === 'name' && m.of;
