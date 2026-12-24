@@ -7,7 +7,8 @@
 		"build": "vite build",
 		"check": "wrangler types >/dev/null && svelte-check --tsconfig ./tsconfig.json && tsc -p worker && tsc -p e2e",
 		"test": "vitest run --passWithNoTests --testTimeout=30000 --hookTimeout=30000",
-		"e2e": "playwright test"
+		"e2e": "playwright test",
+		"play": "node e2e/play.ts"
 	},
 	"dependencies": {
 		"bcdice": "^4.10.0",
