@@ -3,8 +3,9 @@
 	import type { Account } from '../../worker/site';
 	import { api, why } from '../accounts';
 	import Select from '../Select.svelte';
-	import { t } from '../text';
+	import { t, told } from '../text';
 	import RoomRow from './RoomRow.svelte';
+	import type { Words } from '../../worker/say';
 
 	let { me }: { me: Account } = $props();
 
@@ -15,7 +16,7 @@
 
 	let rooms = $state.raw<ListedRoom[] | null>(null);
 	let now = $state(Date.now());
-	let error = $state('');
+	let error = $state<Words>('');
 	let query = $state('');
 	let by = $state<By>('played');
 	let show = $state<'all' | 'mine' | 'shared' | 'everyone'>('all');
@@ -99,7 +100,7 @@
 {:else if rooms}
 	<p class="muted">{rooms.length ? t('No room matches.') : t('None yet.')}</p>
 {/if}
-{#if error}<p class="error" role="alert">{error}</p>{/if}
+{#if error}<p class="error" role="alert">{told(error)}</p>{/if}
 
 <style>
 	h2 {

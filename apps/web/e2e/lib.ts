@@ -20,6 +20,8 @@ export interface Screen {
 	h?: number;
 	mobile?: boolean;
 	dark?: boolean;
+	/** What their browser is set to, such as zh-TW. */
+	locale?: string;
 }
 
 /** One thing that must be true. When it isn't, the story goes on and the run fails. */
@@ -86,9 +88,10 @@ const NATIVE = `[
 ].map((e) => e.outerHTML.slice(0, 80))`;
 
 async function join(browser: Browser, info: TestInfo, name: string, screen: Screen) {
-	const { w = 1360, h = 800, mobile = false, dark = false } = screen;
+	const { w = 1360, h = 800, mobile = false, dark = false, locale = 'en-US' } = screen;
 	const context = await browser.newContext({
 		viewport: { width: w, height: h },
+		locale,
 		colorScheme: dark ? 'dark' : 'light',
 		isMobile: mobile,
 		hasTouch: mobile

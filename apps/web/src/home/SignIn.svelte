@@ -1,8 +1,10 @@
 <script lang="ts">
 	// The only part of the site that runs Google's script, or Cloudflare's to try a room.
+	import { Told } from 'engine/said';
 	import type { Site } from '../../worker/site';
 	import { account, api, script, why } from '../accounts';
-	import { t } from '../text';
+	import { t, told } from '../text';
+	import { say, type Words } from '../../worker/say';
 
 	let { site, joining = false }: { site: Site; joining?: boolean } = $props();
 
@@ -22,7 +24,7 @@
 
 	/** Their buttons would take the browser's language, beside a page in another. */
 	const locale = document.documentElement.lang;
-	let error = $state('');
+	let error = $state<Words>('');
 	let trying = $state(false);
 	let widget = $state<HTMLElement>();
 
@@ -60,7 +62,7 @@
 			if (!theirs.turnstile)
 				await script('https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit');
 			const token = await new Promise<string>((ok, no) => {
-				const failed = () => no(new Error(t('The check that you are a person did not run.')));
+				const failed = () => no(new Told(say('The check that you are a person did not run.')));
 				const id = theirs.turnstile.render(widget!, {
 					sitekey: site.trial,
 					language: locale,
@@ -93,7 +95,7 @@
 	</button>
 	<div bind:this={widget}></div>
 {/if}
-{#if error}<p class="error" role="alert">{error}</p>{/if}
+{#if error}<p class="error" role="alert">{told(error)}</p>{/if}
 
 <style>
 	h2 {

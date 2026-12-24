@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Where a visitor picks how the site looks. Until then it follows their computer.
 	import Icon from '../Icon.svelte';
+	import LanguagePick from '../LanguagePick.svelte';
 	import { LOOKS, savedLook, wear } from '../looks/looks';
 	import { t } from '../text';
 
@@ -37,8 +38,12 @@
 	{/each}
 </div>
 <p class="muted">{t('System follows your computer, light or dark.')}</p>
+<LanguagePick />
 
 <style>
+	p {
+		margin-bottom: 12px;
+	}
 	h2 {
 		margin-top: 36px;
 		padding-bottom: 6px;

@@ -1,12 +1,14 @@
+import { phrases } from '../../worker/say';
+
 /** Every look a visitor can pick. What each is made of stands in app.css, under its id. */
 export const LOOKS = [
-	{ id: 'system', name: 'System' },
-	{ id: 'light', name: 'Light' },
-	{ id: 'dark', name: 'Dark' },
-	{ id: 'grimoire', name: 'Grimoire' },
-	{ id: 'parchment', name: 'Parchment' },
-	{ id: 'neon', name: 'Neon' },
-	{ id: 'case', name: 'Case file' }
+	{ id: 'system', name: phrases('System') },
+	{ id: 'light', name: phrases('Light') },
+	{ id: 'dark', name: phrases('Dark') },
+	{ id: 'grimoire', name: phrases('Grimoire') },
+	{ id: 'parchment', name: phrases('Parchment') },
+	{ id: 'neon', name: phrases('Neon') },
+	{ id: 'case', name: phrases('Case file') }
 ] as const;
 export type LookId = (typeof LOOKS)[number]['id'];
 

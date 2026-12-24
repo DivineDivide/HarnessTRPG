@@ -8,6 +8,7 @@
 	import { follow } from './pointer';
 	import PointerLayer from './PointerLayer.svelte';
 	import { t } from './text';
+	import { phrases } from '../worker/say';
 
 	let { game, win, thing }: { game: Game; win: Win; thing: ViewThing } = $props();
 
@@ -23,7 +24,7 @@
 	const x = $derived(Math.max(90 - win.w, Math.min(win.x, desk.width - 90)));
 	const y = $derived(Math.max(0, Math.min(win.y, desk.height - MIN.title)));
 
-	const VIEWS = { map: 'Map', list: 'List', places: 'Places' };
+	const VIEWS = phrases({ map: 'Map', list: 'List', places: 'Places' });
 	const nested = $derived(game.holds(thing.id).some((x) => x.kind === 'scene'));
 	const view = $derived(win.places && nested ? 'places' : win.list ? 'list' : 'map');
 

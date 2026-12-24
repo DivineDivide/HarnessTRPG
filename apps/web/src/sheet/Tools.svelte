@@ -53,12 +53,12 @@
 	const fields = $derived(hands.group.filter((i) => i.field));
 	const bare = $derived(!!fields.length && fields.every((i) => i.field!.hideLabel));
 
-	const LAYERS: [Layer, IconName, string][] = [
+	const LAYERS: [Layer, IconName, string][] = $derived([
 		['front', 'front', t('To the front')],
 		['forward', 'forward', t('One forward')],
 		['backward', 'backward', t('One back')],
 		['back', 'behind', t('Behind all')]
-	];
+	]);
 
 	const land = (p: Piece, at?: { x: number; y: number }) =>
 		p.id ? hands.put(p.id, p.kind, at) : hands.add(p.kind as FieldKind, at, p.ready);

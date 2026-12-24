@@ -1,5 +1,6 @@
 // Who this page is, and how it asks the Worker for something.
-import { t, told } from './text';
+import { Told } from 'engine/said';
+import { say, type Words } from '../worker/say';
 
 /** Test accounts, which only the dev server believes. A built page has none and goes by its cookie. */
 export const ACCOUNTS = import.meta.hot ? ['alice', 'bob', 'carol', 'dave', 'erin'] : [];
@@ -45,13 +46,13 @@ export async function api<T>(path: string, method = 'GET', body?: object): Promi
 		})
 	}).catch(() => null);
 	const answer = await r?.json().catch(() => null);
-	if (!r || !answer) throw new Error(t('The server is not answering.'));
-	if (!r.ok) throw new Error(told(answer.said));
+	if (!r || !answer) throw new Told(say('The server is not answering.'));
+	if (!r.ok) throw new Told(answer.said);
 	return answer;
 }
 
 /** What to show of a refusal. */
-export const why = (e: unknown) => (e instanceof Error ? e.message : String(e));
+export const why = (e: unknown): Words => (e instanceof Told ? e.said : String(e));
 
 /** Runs another site's script, only once somebody needs it. */
 export const script = (src: string) =>
@@ -59,6 +60,6 @@ export const script = (src: string) =>
 		const el = document.createElement('script');
 		el.src = src;
 		el.onload = () => ok();
-		el.onerror = () => no(new Error(t('{site} is not answering.', { site: new URL(src).host })));
+		el.onerror = () => no(new Told(say('{site} is not answering.', { site: new URL(src).host })));
 		document.head.append(el);
 	});

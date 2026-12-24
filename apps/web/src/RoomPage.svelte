@@ -3,7 +3,8 @@
 	import { ACCOUNTS, account, api, label, why } from './accounts';
 	import SignIn from './home/SignIn.svelte';
 	import Room from './Room.svelte';
-	import { t } from './text';
+	import { t, told } from './text';
+	import type { Words } from '../worker/say';
 
 	let { id }: { id: string } = $props();
 
@@ -13,7 +14,7 @@
 	const unknown = ACCOUNTS.length > 0 && account.get() === null;
 	let picking = $state(unknown);
 	let site = $state<Site | null>(null);
-	let error = $state('');
+	let error = $state<Words>('');
 
 	async function ask() {
 		error = '';
@@ -55,7 +56,7 @@
 			{:else if site}
 				<SignIn {site} joining />
 			{:else}
-				<h1>{error}</h1>
+				<h1>{told(error)}</h1>
 				<button class="btn" onclick={ask}>{t('Try again')}</button>
 			{/if}
 			<a href="/">{t('Back to the lobby')}</a>
