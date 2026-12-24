@@ -23,28 +23,26 @@ import { GM, newId, refer, type Thing, type ThingData, type Viewer } from '../tr
 const NUMBER = /^-?\d+(\.\d+)?$/;
 
 /**
- * Its rules without those that name what this person may not know of: by an id, which they
- * are sent as #REF!, or by a hidden thing's name.
+ * Its rules without those that name what this person may not know of, which they are sent as
+ * #REF!. Words a rule quotes are on their page already: leaving out a rule for the hidden name in
+ * it would tell whoever wrote that name as a guess that they were right.
  */
-function known(rules: Rule[] | undefined, hidden: string[]): Rule[] | undefined {
-	const left = rules?.filter((r) => {
-		const text = JSON.stringify(r).toLowerCase();
-		return !text.includes(HIDDEN.toLowerCase()) && !hidden.some((name) => text.includes(name));
-	});
+function known(rules: Rule[] | undefined): Rule[] | undefined {
+	const left = rules?.filter((r) => !JSON.stringify(r).includes(HIDDEN));
 	return left?.length ? left : undefined;
 }
 
 /** A field as this person has it. One whose formula is not theirs to read is its answer. */
-function fieldFor(f: ViewField, hidden: string[]): SystemField {
+function fieldFor(f: ViewField): SystemField {
 	const { options: _, off: __, why: ___, offWhy: ____, rules, columns, value, ...rest } = f;
-	const own = known(rules as Rule[] | undefined, hidden);
+	const own = known(rules as Rule[] | undefined);
 	const out = { ...rest, ...(own && { rules: own }) } as SystemField;
 	if (f.kind === 'table') {
 		const rows = value as readonly ViewRow[];
 		const answered = (columns ?? []).filter((c) => c.kind === 'formula' && !c.formula);
 		out.columns = (columns ?? []).map((c): Column => {
 			const { offWhy: _, rules, ...rest } = c as Column & { offWhy?: string };
-			const own = known(rules, hidden);
+			const own = known(rules);
 			const kind = answered.some((a) => a.id === c.id) ? 'text' : rest.kind;
 			return { ...rest, kind, ...(own && { rules: own }) };
 		});
@@ -62,17 +60,16 @@ function fieldFor(f: ViewField, hidden: string[]): SystemField {
 function thingFor(
 	t: ViewThing,
 	holder: ViewThing | undefined,
-	inside: Map<string, ViewThing[]>,
-	hidden: string[]
+	inside: Map<string, ViewThing[]>
 ): SystemThing {
 	const { id, kind, name, x, y, tabs, spot, picture, size = 1 } = t;
-	const holds = (inside.get(id) ?? []).map((h) => thingFor(h, t, inside, hidden));
+	const holds = (inside.get(id) ?? []).map((h) => thingFor(h, t, inside));
 	// Of a closed thing there is what shows of it from outside.
 	const face: SystemField[] = [
 		...(picture ? [{ label: 'Picture', kind: 'image' as const, value: picture }] : []),
 		...(size > 1 ? [{ label: 'Size', kind: 'number' as const, value: size }] : [])
 	];
-	const fields = t.inside ? t.fields.map((f) => fieldFor(f, hidden)) : face;
+	const fields = t.inside ? t.fields.map(fieldFor) : face;
 	return {
 		id,
 		kind,
@@ -94,16 +91,10 @@ function writeFor(table: Table, v: Viewer, id: string): SystemThing {
 	const { things } = table.view(v.id);
 	const inside = new Map<string, ViewThing[]>();
 	for (const t of things) if (t.parent) inside.set(t.parent, [...(inside.get(t.parent) ?? []), t]);
-	const { tree } = table;
-	const hidden = tree
-		.all()
-		.filter((t) => !tree.sees(v, t))
-		.map((t) => t.name.toLowerCase());
 	return thingFor(
 		things.find((t) => t.id === id)!,
 		undefined,
-		inside,
-		hidden
+		inside
 	);
 }
 

@@ -36,8 +36,7 @@ function game() {
 						showIf: '{GM}@{cult!hp} > 1',
 						rules: [
 							{ id: 'a', when: { tick: 'room!turn' }, then: ['@fear += 1'] },
-							{ id: 'b', when: { tick: 'room!turn' }, then: ['@fear += @{cult!hp}'] },
-							{ id: 'c', when: { tick: 'room!turn' }, if: '"Cultist" = ""', then: ['@fear = 0'] }
+							{ id: 'b', when: { tick: 'room!turn' }, then: ['@fear += @{cult!hp}'] }
 						]
 					},
 					{ id: 'odds', label: 'Odds', kind: 'formula', formula: '{GM}@hp - @{cult!hp}' }
@@ -312,6 +311,22 @@ describe('what a person takes out', () => {
 			{ name: 'Chest' }
 		]);
 		expect(() => Table.create(file, { id: 'bob', name: 'Bob' })).not.toThrow();
+	});
+
+	it('tells nobody whether the name they guessed is one of something hidden', () => {
+		const g = game();
+		const guess = (name: string) => ({
+			id: name,
+			when: { tick: 'room!turn' },
+			if: `"${name}" = ""`,
+			then: ['@n = 0']
+		});
+		const n = { id: 'n', label: 'N', kind: 'number', value: 1 };
+		const rules = ['Cultist', 'Dragon'].map(guess);
+		g.add('bob', 'Rook', one({ fields: [{ ...n, rules }] as SystemThing['fields'] }));
+		const { thing } = g.taken('bob', 'Lamp') as { thing: SystemThing };
+		const [field] = thing.fields as { rules: { id: string }[] }[];
+		expect(field.rules.map((r) => r.id)).toEqual(['Cultist', 'Dragon']);
 	});
 
 	it('may be one thing, which finds its clock again in another room', () => {
