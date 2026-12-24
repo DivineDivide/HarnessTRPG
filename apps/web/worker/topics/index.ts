@@ -11,7 +11,6 @@ import { kinds } from './kinds';
 import { layout } from './layout';
 import { maps } from './maps';
 import { people } from './people';
-import { proposals } from './proposals';
 import { room } from './room';
 import { rules } from './rules';
 import { tables } from './tables';
@@ -31,6 +30,5 @@ export const handlers = {
 	...tables,
 	...clocks,
 	...rules,
-	...files,
-	...proposals
+	...files
 };
