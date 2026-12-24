@@ -4,7 +4,7 @@
 
 `npm run verify` runs them all, a line for each: format, types, build and unit tests at once,
 then the browser. Run it before a pull request; a line that fails names the command that runs
-it alone. CI runs all but the browser. `npm run dev` serves the site and its Worker on
+it alone. CI runs the same ones. `npm run dev` serves the site and its Worker on
 http://localhost:7480.
 
 The browser checks are the stories in `apps/web/e2e/checks`, on Playwright and the Chrome that
