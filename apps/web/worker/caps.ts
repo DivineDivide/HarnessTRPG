@@ -17,6 +17,9 @@ export const CAPS = {
 	people: 100,
 	sockets: 64,
 	socketsEach: 10,
+	/** Changes in one draft of a person's Claude, and letters of one that waits for a GM. */
+	draft: 1000,
+	asking: 200_000,
 	/** Messages one connection may send at once, and then in each second. */
 	burst: 500,
 	perSecond: 20,

@@ -1,7 +1,7 @@
 import { refuse, type Route } from '.';
 import { CAPS } from '../caps';
 import { database } from '../database';
-import { TEST_ACCOUNTS } from '../identity';
+import { claudeKey, TEST_ACCOUNTS, vouched } from '../identity';
 import { LIMITS } from '../limits';
 import { forget, listRooms, reserve, unreserve } from '../lobby';
 import type { ServerMessage } from '../protocol';
@@ -46,15 +46,16 @@ export async function make(
 const AWAY = {
 	401: { t: 'over', why: say('Sign in to join this room.'), signIn: true },
 	404: { t: 'over', why: say('There is no such room.') },
+	key: { t: 'over', why: say('This key opens no room any more. Make a new one in the room.') },
 	// Not over: its page asks again by itself, and there may be room by then.
 	429: { t: 'error', message: say('This room is full, or open in too many of your tabs.') }
-} satisfies Record<number, ServerMessage>;
+} satisfies Record<number | 'key', ServerMessage>;
 
 /** Said over a socket, since a page can't read why one was refused. */
-function turnAway(status: 401 | 404 | 429): Response {
+function turnAway(status: 401 | 404 | 429, why: keyof typeof AWAY = status): Response {
 	const [client, server] = Object.values(new WebSocketPair());
 	server.accept();
-	server.send(JSON.stringify(AWAY[status] satisfies ServerMessage));
+	server.send(JSON.stringify(AWAY[why] satisfies ServerMessage));
 	server.close(4000 + status);
 	return new Response(null, { status: 101, webSocket: client });
 }
@@ -62,14 +63,12 @@ function turnAway(status: 401 | 404 | 429): Response {
 async function join(request: Request, env: Env, id: string, who: Account | null) {
 	if (request.headers.get('Upgrade') !== 'websocket')
 		return refuse(say('Expected a WebSocket.'), 426);
-	if (!who) return turnAway(401);
-	const headers = new Headers(request.headers);
-	headers.set('x-person', who.id);
-	// A header holds plain letters only, and names come in every script.
-	headers.set('x-name', encodeURIComponent(who.name));
-	headers.set('x-guest', who.guest ? 'yes' : 'no');
-	const joined = await roomAt(env, id).fetch(new Request(request, { headers }));
+	const key = claudeKey(request);
+	if (!who && !key) return turnAway(401);
+	const joined = await roomAt(env, id).fetch(await vouched(request, who, key));
 	const { status } = joined;
+	// One answer for a wrong key and for no room, so that a key can't be used to look for rooms.
+	if (key && (status === 401 || status === 404)) return turnAway(status, 'key');
 	return status === 401 || status === 404 || status === 429 ? turnAway(status) : joined;
 }
 
@@ -84,6 +83,7 @@ export const rooms: Route = async (request, env, { path, who }) => {
 		if (part) {
 			if (method !== 'DELETE') return undefined;
 			await forget(await database(env), id, who.id);
+			await roomAt(env, id).leaves(who.id);
 			return json({});
 		}
 		const room = roomAt(env, id);

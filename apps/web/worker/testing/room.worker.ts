@@ -1,3 +1,4 @@
+import { claudeKey, vouched } from '../identity';
 import { GameRoom } from '../room';
 
 export { Meter } from '../meter';
@@ -31,7 +32,7 @@ export class WatchedRoom extends GameRoom {
 
 export default {
 	async fetch(request: Request, env: Env): Promise<Response> {
-		const [, room, what] = new URL(request.url).pathname.split('/');
+		const [, room, what] = new URL(request.url).pathname.replace('/api/rooms', '').split('/');
 		const stub = env.ROOMS.get(env.ROOMS.idFromName(room));
 		// Answered here, since asking the room would wake it.
 		if (what === 'watch') return Response.json(watched.get(room) ?? null);
@@ -45,11 +46,12 @@ export default {
 			await (stub as unknown as WatchedRoom).ring(Date.now() + 200);
 			return new Response();
 		}
-		const as = asked.get('as')!;
-		const headers = new Headers(request.headers);
-		headers.set('x-person', as);
-		headers.set('x-name', encodeURIComponent(as[0].toUpperCase() + as.slice(1)));
-		headers.set('x-guest', as.startsWith('guest') ? 'yes' : 'no');
-		return stub.fetch(new Request(request, { headers }));
+		const as = asked.get('as') ?? '';
+		const who = {
+			id: as,
+			name: as.charAt(0).toUpperCase() + as.slice(1),
+			...(as.startsWith('guest') && { guest: true as const })
+		};
+		return stub.fetch(await vouched(request, who, claudeKey(request)));
 	}
 };

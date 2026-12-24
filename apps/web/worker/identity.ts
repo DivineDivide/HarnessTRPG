@@ -34,6 +34,36 @@ const keyIn = (request: Request) =>
 		request.headers.get('Cookie') ?? ''
 	)?.[1];
 
+/** 32 random bytes as text, for a secret that lets someone in. */
+export const newKey = () => hex(crypto.getRandomValues(new Uint8Array(32)));
+
+/**
+ * The key a person's Claude opens a room's socket with; nothing else on the site takes one. No page
+ * of another site can use this way in: a browser lets no script give a socket a header, and it
+ * names the site a request comes from, with which a key counts for nothing.
+ */
+export function claudeKey(request: Request): string | undefined {
+	const { headers } = request;
+	if (headers.get('Origin') !== null || headers.get('Upgrade') !== 'websocket') return undefined;
+	if (!/^\/api\/rooms\/[a-z0-9]+\/ws$/.test(new URL(request.url).pathname)) return undefined;
+	return /^Bearer ([0-9a-f]{64})$/.exec(headers.get('Authorization') ?? '')?.[1];
+}
+
+/** The request as the room takes it, naming a person or the hash of a key, never both. */
+export async function vouched(request: Request, who: Account | null, key?: string) {
+	const headers = new Headers(request.headers);
+	for (const name of ['x-person', 'x-name', 'x-guest', 'x-key', 'Authorization', 'Cookie'])
+		headers.delete(name);
+	if (key) headers.set('x-key', await hash(key));
+	else if (who) {
+		headers.set('x-person', who.id);
+		// A header holds plain letters only, and names come in every script.
+		headers.set('x-name', encodeURIComponent(who.name));
+		headers.set('x-guest', who.guest ? 'yes' : 'no');
+	}
+	return new Request(request, { headers });
+}
+
 /** Who is asking, by the session their cookie names. */
 export async function whoAsks(request: Request, env: Env & Optional): Promise<Account | null> {
 	const as = TEST_ACCOUNTS && new URL(request.url).searchParams.get('as');
@@ -68,7 +98,7 @@ export async function startSession(
 	ends: number,
 	admin: string | null = null
 ): Promise<string> {
-	const key = hex(crypto.getRandomValues(new Uint8Array(32)));
+	const key = newKey();
 	const db = await database(env);
 	await db.batch([
 		db.prepare('DELETE FROM session WHERE ends <= ?').bind(Date.now()),

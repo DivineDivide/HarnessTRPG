@@ -135,6 +135,24 @@ export interface RoomView extends View {
 	here: Here[];
 	/** The windows of theirs in which the others may see their pointer. */
 	point: string[];
+	/** What waits for this GM, and what this person's own Claude asked for. */
+	asks: Ask[];
+	/** They have let their Claude in. */
+	claude?: true;
+}
+
+/** What a player's Claude would change, once a GM agrees. */
+export interface Ask {
+	id: string;
+	/** Whose Claude asks. */
+	who: string;
+	/** What they asked it for, as it says. */
+	asked: string;
+	/** What would change, in this reader's words. */
+	lines: Words[];
+	at: number;
+	/** What came of it, for whoever asked. */
+	came?: 'applied' | 'refused';
 }
 
 /** One log line, worded for the person it is sent to. */
@@ -151,8 +169,26 @@ export type ClientMessage = {
 	[T in keyof Handlers]: { t: T } & Parameters<Handlers[T]>[2];
 }[keyof Handlers];
 
+/** About a person's Claude, which is no part of the table and so no step to undo. */
+export type AboutClaude =
+	/** Makes a key in place of the old one, or ends it. */
+	| { t: 'claude'; on: boolean }
+	/** A GM's answer to what a player's Claude asks. */
+	| { t: 'settle'; id: string; apply: boolean }
+	/** Takes back what one's own Claude asked, or puts away what came of it. */
+	| { t: 'withdraw'; id: string };
+
+/** What a person's Claude sends: it changes the room by a whole draft, never by one message. */
+export type FromClaude = { mid: string } & (
+	| { t: 'try'; draft: string; list: ClientMessage[] }
+	| { t: 'land'; draft: string; list: ClientMessage[]; asked: string }
+	| { t: 'withdraw'; id: string }
+	/** Takes back the draft that landed under this name. */
+	| { t: 'undo'; draft: string }
+);
+
 /** What a page sends: a message, and an id of its own by which the room answers it. */
-export type Sent = (ClientMessage | { t: 'undo' } | { t: 'redo' }) & {
+export type Sent = (ClientMessage | AboutClaude | { t: 'undo' } | { t: 'redo' }) & {
 	mid: string;
 	/** Set when it is sent again after a lost connection, since it may have been done already. */
 	again?: true;
@@ -164,7 +200,13 @@ export type ServerMessage =
 	/** What changed in this person's view since the last message. */
 	| { t: 'change'; ops: Op[]; log: LogEntry[] }
 	/** To its sender, once a message is dealt with and what it changed is sent. */
-	| { t: 'ack'; mid: string; error?: Words }
+	| { t: 'ack'; mid: string; error?: Words; at?: number }
+	/** To a page that let its person's Claude in: the only time the key is said. */
+	| { t: 'key'; key: string }
+	/** To a Claude: what its draft would change of its person's view, and a line and reply for each. */
+	| { t: 'tried'; mid: string; ops: Op[]; lines: Words[]; replies: (ServerMessage | null)[] }
+	/** To a Claude: its draft is in the room, or waits for a GM. */
+	| { t: 'landed'; mid: string; waits: boolean }
 	| { t: 'online'; online: string[] }
 	/** What someone is doing right now, which nobody keeps. */
 	| { t: 'live'; by: string; m: LiveMessage }

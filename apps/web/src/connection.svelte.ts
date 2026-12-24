@@ -2,7 +2,14 @@ import type { RtcUp } from 'engine/cursor';
 import { apply } from 'engine/sync';
 import type { Seat } from '../worker/here';
 import type { LiveMessage } from '../worker/live';
-import type { ClientMessage, LogEntry, RoomView, Sent, ServerMessage } from '../worker/protocol';
+import type {
+	AboutClaude,
+	ClientMessage,
+	LogEntry,
+	RoomView,
+	Sent,
+	ServerMessage
+} from '../worker/protocol';
 import { say, type Words } from '../worker/say';
 import { asked } from './accounts';
 
@@ -15,7 +22,7 @@ const RETRY_MS = { first: 500, most: 10_000 };
 /** Gone is for good. Out is until this person signs in. */
 export type Status = 'joining' | 'open' | 'offline' | 'gone' | 'out';
 export type Line = LogEntry & { n: number };
-type Message = ClientMessage | { t: 'undo' } | { t: 'redo' };
+type Message = ClientMessage | AboutClaude | { t: 'undo' } | { t: 'redo' };
 
 /** The room's socket. It comes back by itself, and sends again what the room never answered. */
 export class Connection {

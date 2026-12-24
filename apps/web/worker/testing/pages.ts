@@ -6,7 +6,14 @@ import millCreek from '../../../../systems/mill-creek.json';
 import { fieldOf } from '../fields';
 import type { Seat } from '../here';
 import type { LiveMessage } from '../live';
-import type { ClientMessage, LogEntry, RoomView, ServerMessage } from '../protocol';
+import type {
+	AboutClaude,
+	ClientMessage,
+	FromClaude,
+	LogEntry,
+	RoomView,
+	ServerMessage
+} from '../protocol';
 import { read } from '../say';
 
 const server = createTestHarness({
@@ -22,6 +29,9 @@ export function start(): void {
 	}, 60_000);
 	afterAll(() => server.close());
 }
+
+/** The link that a person gives their Claude, as the page writes it. */
+export const linkTo = (room: string, key: string) => new URL(`/r/${room}#${key}`, url).href;
 
 /** The Worker's own bindings, to ask of the database or a room what no page can. */
 export const bindings = () => server.getWorker<Env>().getEnv();
@@ -88,7 +98,7 @@ export class Page {
 	}
 
 	/** Sends one message and waits for its answer: the refusal, if any. */
-	async send(m: ClientMessage | { t: 'undo' } | { t: 'redo' }, more: object = {}) {
+	async send(m: ClientMessage | AboutClaude | { t: 'undo' } | { t: 'redo' }, more: object = {}) {
 		const mid = `${this.as}-${++this.n}`;
 		this.ws.send(JSON.stringify({ mid, ...m, ...more }));
 		const sent = (more as { mid?: string }).mid ?? mid;
@@ -113,6 +123,68 @@ export class Page {
 	ping = () => this.ws.send('ping');
 	/** The connection drops, with no word to the room first. */
 	close = () => this.ws.close();
+}
+
+type Unsent<T> = T extends unknown ? Omit<T, 'mid'> : never;
+
+/** A person's Claude, let in by its key alone. */
+export class Claude {
+	view!: RoomView;
+	got: ServerMessage[] = [];
+	closed = 0;
+	private n = 0;
+	private constructor(private readonly ws: WebSocket) {}
+
+	/** Has this page make a key, and gives it. */
+	static async key(page: Page): Promise<string> {
+		const from = page.got.length;
+		expect(await page.send({ t: 'claude', on: true })).toBeUndefined();
+		return (page.got.slice(from).find((m) => m.t === 'key') as { key: string }).key;
+	}
+
+	static async open(room: string, key: string, more: Record<string, string> = {}): Promise<Claude> {
+		const at = new URL(`/api/rooms/${room}/ws`, url);
+		at.protocol = 'ws:';
+		const headers = { Authorization: `Bearer ${key}`, ...more };
+		// Node's own socket takes headers, which no browser's does.
+		const Socket = WebSocket as unknown as new (at: string, more: object) => WebSocket;
+		const c = new Claude(new Socket(at.href, { headers }));
+		c.ws.onclose = (e) => (c.closed = e.code);
+		c.ws.onmessage = (e) => {
+			const m = JSON.parse(e.data) as ServerMessage;
+			if (m.t === 'full') c.view = structuredClone(m.view);
+			else if (m.t === 'change') for (const op of m.ops) apply(c.view, op);
+			c.got.push(m);
+		};
+		await c.until(() => c.got.length > 0 || c.closed > 0);
+		return c;
+	}
+
+	async until(ok: () => boolean) {
+		for (let i = 0; !ok(); i++) {
+			if (i > 400) throw new Error('a Claude waited in vain');
+			await wait(5);
+		}
+	}
+
+	get open(): boolean {
+		return this.ws.readyState === WebSocket.OPEN;
+	}
+
+	/** Sends one message and gives the answer to it. */
+	async ask(m: Unsent<FromClaude> | object) {
+		const mid = `c-${++this.n}`;
+		this.ws.send(JSON.stringify({ ...m, mid }));
+		const answer = () => this.got.find((x) => 'mid' in x && x.mid === mid);
+		await this.until(() => !!answer() || this.closed > 0);
+		return answer() as Extract<ServerMessage, { mid: string }>;
+	}
+
+	/** The refusal, read. */
+	async refused(m: Unsent<FromClaude> | object) {
+		const a = await this.ask(m);
+		return a?.t === 'ack' && a.error ? read(a.error) : undefined;
+	}
 }
 
 let rooms = 0;

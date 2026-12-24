@@ -40,6 +40,9 @@ game's rules: people apply them.
     its thing knows of it, since it names the scene and not what is hidden there.
   - `room.ts` is the Durable Object around them: a row per thing, a row per change that also
     holds what takes it back, and the sockets. Each person gets only what changed for them.
+  - `claude.ts` lets a person's own Claude in. It works on a draft: a list of the page's own
+    messages, tried on a `twin` of the table by the same handlers, and landed as one step. It may
+    hold only what `DRAFTED` lists, so a new message is refused there until someone adds it.
   - `here.ts` is who has what open, kept with each socket. Pointers go from page to page over
     Cloudflare Realtime (`pointers.ts`), and only where everybody here may look.
   - `routes/` is the addresses under `/api/`; `identity.ts` says who is asking.
@@ -52,6 +55,9 @@ game's rules: people apply them.
   `Detail` and `Log` on the right. `game.svelte.ts` is what they share, `connection.svelte.ts`
   the socket, `desk.svelte.ts` one person's own windows, kept in their browser and never sent.
   `files/` reads files into a room and writes them out: a room only ever receives our own form.
+- **`apps/mcp`** is the server that a person's Claude runs on their own computer to join a room: one
+  file when it is packed, with nothing to install. `tools.ts` turns names into the room's messages,
+  and `show.ts` a view into text. It knows no rule on who may do what: the room answers that.
 - **`systems/*.json`** are the tables the site offers to start from, in the form a saved table
   has (`worker/system.ts`).
 

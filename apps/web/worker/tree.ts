@@ -100,10 +100,37 @@ export function spanOf(t: { fields: readonly Field[] }): number {
 	return across(f?.kind === 'number' ? valueOf(f) : 1);
 }
 
+let randomByte = () => crypto.getRandomValues(new Uint8Array(1))[0];
+
 /** Random, because ids in order would tell a player how many things are hidden from them. */
 export function newId(): string {
-	const bytes = crypto.getRandomValues(new Uint8Array(10));
-	return [...bytes].map((b) => (b % 36).toString(36)).join('');
+	return Array.from({ length: 10 }, () => (randomByte() % 36).toString(36)).join('');
+}
+
+/** Does `act` with ids that one seed always makes the same: a draft is tried again and again. */
+export function sameIds<T>(seed: string, act: () => T): T {
+	const [a, b, c, d] = [0, 1, 2, 3];
+	const s = new Int32Array([0x9e3779b9, 0x243f6a88, 0xb7e15162, 1]);
+	// The generator sfc32, which takes the seed in a letter at a time.
+	const next = () => {
+		const out = (s[a] + s[b] + s[d]) | 0;
+		s[d]++;
+		s[a] = s[b] ^ (s[b] >>> 9);
+		s[b] = s[c] + (s[c] << 3);
+		s[c] = ((s[c] << 21) | (s[c] >>> 11)) + out;
+		return out >>> 24;
+	};
+	for (const letter of `${seed}${' '.repeat(16)}`) {
+		s[a] ^= letter.codePointAt(0)!;
+		next();
+	}
+	const random = randomByte;
+	randomByte = next;
+	try {
+		return act();
+	} finally {
+		randomByte = random;
+	}
 }
 
 /**
@@ -128,6 +155,8 @@ export class Tree {
 	private readonly things = new Map<string, Thing>();
 	/** Each thing touched since the last `settle`, as it was; undefined was not there. */
 	private readonly was = new Map<string, Thing | undefined>();
+	/** What was changed, or copied to be, since the last `pause`. */
+	private readonly copied = new Set<string>();
 	private last = 0;
 	/** How many squares across a thing stands; a table answers for a Size that is a formula. */
 	span: (t: Thing) => number = spanOf;
@@ -183,21 +212,32 @@ export class Tree {
 	 */
 	edit(t: Thing): ThingData {
 		const now = this.get(t.id);
-		if (this.was.has(t.id)) return now as ThingData;
-		this.was.set(t.id, now);
+		if (this.copied.has(t.id)) return now as ThingData;
 		const copy = structuredClone(now) as ThingData;
-		this.things.set(t.id, copy);
+		this.put(copy);
 		return copy;
+	}
+
+	/** The changes so far stay part of one step, but the next is made to new copies, as if first. */
+	pause(): void {
+		this.copied.clear();
 	}
 
 	private put(t: ThingData): void {
 		if (!this.was.has(t.id)) this.was.set(t.id, this.things.get(t.id));
+		this.copied.add(t.id);
 		this.things.set(t.id, t);
 	}
 
 	private drop(id: string): void {
 		if (!this.was.has(id)) this.was.set(id, this.things.get(id));
+		this.copied.add(id);
 		this.things.delete(id);
+	}
+
+	/** Whether it is amid a change: what is worked out now may be old a line later. */
+	get changing(): boolean {
+		return this.copied.size > 0;
 	}
 
 	/** The things touched since the last `settle`, as they are now; undefined is gone. */
@@ -226,6 +266,7 @@ export class Tree {
 
 	/** Keeps the changes: the next step starts here. */
 	settle(): void {
+		this.copied.clear();
 		this.was.clear();
 	}
 
@@ -235,6 +276,7 @@ export class Tree {
 			if (was) this.things.set(id, was);
 			else this.things.delete(id);
 		}
+		this.copied.clear();
 		this.was.clear();
 	}
 
@@ -338,7 +380,7 @@ export class Tree {
 		} else if (at) {
 			Object.assign(t, this.kept(t, parent, at));
 		} else if (!same || t.x === undefined) {
-			Object.assign(t, this.freeCell(parent, this.span(t)));
+			Object.assign(t, this.freeCell(parent, t));
 		}
 		t.parent = parent.id;
 		if (same) return;
@@ -410,13 +452,16 @@ export class Tree {
 		if (on) for (const x of beside) if (over(x)) delete this.edit(x).marked;
 	}
 
-	private freeCell(scene: Thing, size: number): { x: number; y: number } {
+	/** A token that not everyone sees takes no square here, or the gap it leaves would show it. */
+	private freeCell(scene: Thing, moved: Thing): { x: number; y: number } {
 		const { columns, rows } = mapSize(scene);
+		const size = this.span(moved);
+		const secret = moved.seen?.length === 0;
 		const cells = (x: number, y: number, n: number) =>
 			Array.from({ length: n * n }, (_, i) => `${x + (i % n)},${y + Math.floor(i / n)}`);
 		const taken = new Set(
 			this.children(scene.id).flatMap((t) =>
-				t.x === undefined ? [] : cells(t.x, t.y!, this.span(t))
+				t.x === undefined || (t.seen && !secret) ? [] : cells(t.x, t.y!, this.span(t))
 			)
 		);
 		for (let y = 0; y <= rows - size; y++)

@@ -45,6 +45,21 @@ describe('Tree', () => {
 		expect(rope).not.toHaveProperty('x');
 	});
 
+	it('gives away no hidden thing by the square it puts another on', () => {
+		const { tree, mill, a, b, rope, add } = table();
+		tree.edit(a).seen = [];
+		tree.move(rope, mill);
+		expect([rope.x, rope.y], 'as if Alice weren’t there').toEqual([0, 0]);
+		tree.edit(b).seen = ['bob'];
+		const lamp = add('item', 'Lamp', mill);
+		expect([lamp.x, lamp.y], 'nor by one that some see').toEqual([1, 0]);
+		// What only the GM sees tells nobody anything, so it finds a square of its own.
+		const ghost = add('character', 'Ghost', a);
+		ghost.seen = [];
+		tree.move(ghost, mill);
+		expect([ghost.x, ghost.y]).toEqual([2, 0]);
+	});
+
 	it('stands a big thing whole on its map, on squares nobody has', () => {
 		const { tree, mill, a, b, add } = table();
 		a.fields.push({ id: 's', label: 'Size', kind: 'number', value: 2 });

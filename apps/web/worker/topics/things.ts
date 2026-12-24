@@ -24,14 +24,17 @@ const NEW: Record<Kind, string> = {
 };
 
 export const things = {
-	add(table: Table, v: Viewer, m: { parent: string; kind: Kind }): Result {
+	/** Without a name it is a new one of its kind, and its page asks for one. */
+	add(table: Table, v: Viewer, m: { parent: string; kind: Kind; name?: string }): Result {
 		const parent = table.edited(v, m.parent);
 		if (!KINDS.includes(m.kind) || m.kind === 'room')
 			throw new TableError(say('There is no such kind of thing.'));
-		const t = table.tree.add(m.kind, NEW[m.kind], parent);
-		const line = say('adds {what} to {where}', { what: A[t.kind], where: parent.name });
+		const named = m.name !== undefined;
+		const t = table.tree.add(m.kind, named ? cleanName(m.name) : NEW[m.kind], parent);
+		const what = named ? t.name : A[t.kind];
+		const line = say('adds {what} to {where}', { what, where: parent.name });
 		return {
-			reply: { t: 'made', id: t.id },
+			reply: { t: 'made', id: t.id, ...(named && { named }) },
 			log: table.tell(v, (r) => (table.tree.sees(r, t) ? line : undefined))
 		};
 	},

@@ -2,15 +2,25 @@ import { DurableObject } from 'cloudflare:workers';
 import { rtcIn } from 'engine/cursor';
 import { diff, type Op } from 'engine/sync';
 import { CAPS } from './caps';
+import { BY_CLAUDE, Claudes, distinct, DraftError, landing, run } from './claude';
 import { database } from './database';
 import type { Fixed } from './fields';
 import { hereFor, seatIn, type Seat } from './here';
+import { hash, newKey } from './identity';
 import { LIMITS, TableError } from './limits';
 import { live, type LiveMessage, type LiveRule } from './live';
 import { bury, keepCopy, take } from './lobby';
 import { Pace } from './pace';
 import { Pointers, type Rtc } from './pointers';
-import type { ClientMessage, LogEntry, RoomView, Sent, ServerMessage } from './protocol';
+import type {
+	AboutClaude,
+	ClientMessage,
+	FromClaude,
+	LogEntry,
+	RoomView,
+	Sent,
+	ServerMessage
+} from './protocol';
 import { say, type Words } from './say';
 import { Table, type About, type Kept, type NewEntry, type Result, type Turn } from './table';
 import { handOver } from './topics/people';
@@ -19,6 +29,8 @@ import type { Step, Thing } from './tree';
 const LOG_ON_JOIN = 200;
 /** How far back a message sent again is looked for: far more than a page holds unsent. */
 const RESENT_WITHIN = 5000;
+/** Letters of what a person asked their Claude for. */
+const ASKED_MOST = 500;
 /** Stored for a change too big to keep both ways, so that Undo stops there and says so. */
 const TOO_BIG = 'too big';
 const ENDS = 'ends';
@@ -43,6 +55,8 @@ interface Held {
 	who: string;
 	seat: Seat;
 	rtc?: Rtc;
+	/** No page but this person's Claude, who is never counted as here. */
+	claude?: true;
 }
 
 /**
@@ -62,15 +76,17 @@ export class GameRoom extends DurableObject<Env> {
 	private news: { played: number | null } | null = null;
 	private telling = false;
 	private readonly pointers: Pointers;
+	private readonly claudes: Claudes;
 
 	constructor(ctx: DurableObjectState, env: Env) {
 		super(ctx, env);
 		// Answered without waking the room, so keeping a connection open costs nothing.
 		ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
+		this.claudes = new Claudes(ctx.storage.kv);
 		this.table = this.load();
 		this.pointers = new Pointers({
 			env,
-			pages: () => this.sockets().map(([ws, { who, rtc }]) => ({ ws, who, rtc })),
+			pages: () => this.pages().map(([ws, { who, rtc }]) => ({ ws, who, rtc })),
 			keep: (ws, rtc) => this.hold(ws, { rtc }),
 			tell: (ws, m) => this.send(ws, { t: 'rtc', m }),
 			wake: (at) => this.wake(at)
@@ -187,13 +203,15 @@ export class GameRoom extends DurableObject<Env> {
 		this.table = null;
 		this.views.clear();
 		this.sizes.clear();
+		this.claudes.clear();
 		const were = this.sockets();
 		for (const [ws] of were) {
 			this.send(ws, { t: 'over', why });
 			this.shut(ws, 4404);
 		}
 		await this.ctx.storage.deleteAll();
-		await Promise.all(were.map(([ws, { who, rtc }]) => this.pointers.left({ ws, who, rtc })));
+		const pages = were.filter(([, { claude }]) => !claude);
+		await Promise.all(pages.map(([ws, { who, rtc }]) => this.pointers.left({ ws, who, rtc })));
 	}
 
 	/** Names the room for someone in the lobby, under the rules that hold inside it. */
@@ -268,13 +286,23 @@ export class GameRoom extends DurableObject<Env> {
 		}
 	}
 
-	/** A socket for one person, named by the Worker in x-person and x-name. */
+	/** Someone no longer keeps this room in their list, so their Claude has no more to do here. */
+	async leaves(person: string): Promise<void> {
+		if (!this.table || person === this.table.about.owner || !this.claudes.has(person)) return;
+		this.look();
+		this.letIn(person, null);
+		this.tellAll();
+	}
+
+	/** A socket for one person, named by the Worker in x-person and x-name, or for whose x-key it is. */
 	async fetch(request: Request): Promise<Response> {
+		const { table } = this;
+		if (!table) return new Response('no such room', { status: 404 });
+		const key = request.headers.get('x-key');
+		if (key) return this.fetchClaude(key);
 		const person = request.headers.get('x-person');
 		if (!person) return new Response('no person', { status: 400 });
 		const name = decodeURIComponent(request.headers.get('x-name') ?? person);
-		const { table } = this;
-		if (!table) return new Response('no such room', { status: 404 });
 		if (request.headers.get('x-guest') === 'yes' && !this.ends)
 			return new Response('sign in', { status: 401 });
 		if (this.isFull(person)) return new Response('full', { status: 429 });
@@ -296,6 +324,34 @@ export class GameRoom extends DurableObject<Env> {
 			void this.report(Date.now());
 		}
 		return new Response(null, { status: 101, webSocket: client });
+	}
+
+	/** A person's Claude hears what that person's pages hear, and nobody is told that it came. */
+	private fetchClaude(key: string): Response {
+		const person = this.claudes.whose(key);
+		if (!person) return new Response('no such key', { status: 401 });
+		if (this.isFull(person)) return new Response('full', { status: 429 });
+		const [client, server] = Object.values(new WebSocketPair());
+		this.ctx.acceptWebSocket(server);
+		const held: Held = { person, who: '', seat: { open: [] }, claude: true };
+		server.serializeAttachment(held);
+		this.look();
+		const view = this.views.get(person)!;
+		this.send(server, { t: 'full', view, log: this.recent(person), online: this.online() });
+		return new Response(null, { status: 101, webSocket: client });
+	}
+
+	/** Lets a person's Claude in by the key with this hash, or not at all. The old key ends at once. */
+	private letIn(person: string, hash: string | null): void {
+		this.claudes.let(person, hash);
+		const why = say('This key opens no room any more. Make a new one in the room.');
+		for (const [ws, held] of this.sockets()) {
+			if (!held.claude || held.person !== person) continue;
+			this.send(ws, { t: 'over', why });
+			this.shut(ws, 4401);
+		}
+		// Nobody is sent it any more, so it would be old when they come back.
+		if (!this.hearers().includes(person)) this.views.delete(person);
 	}
 
 	private isFull(person: string): boolean {
@@ -324,9 +380,11 @@ export class GameRoom extends DurableObject<Env> {
 
 	async webSocketMessage(ws: WebSocket, data: string | ArrayBuffer): Promise<void> {
 		if (!this.pace.allows(ws, data)) return this.leave(ws, 4429);
-		const person = (ws.deserializeAttachment() as Held | null)?.person;
+		const held = ws.deserializeAttachment() as Held | null;
 		const { table } = this;
-		if (!person || !table || typeof data !== 'string') return;
+		if (!held || !table || typeof data !== 'string') return;
+		if (held.claude) return this.hearClaude(ws, held.person, data);
+		const { person } = held;
 		let sent: Sent;
 		try {
 			sent = JSON.parse(data);
@@ -335,17 +393,25 @@ export class GameRoom extends DurableObject<Env> {
 			const rtc = rtcIn(sent);
 			if (rtc) return this.pointers.take(ws, rtc);
 			if (typeof sent.mid !== 'string' || sent.mid.length > 64) return;
+			if (sent.mid.startsWith(BY_CLAUDE)) return;
 		} catch {
 			return;
 		}
 		const { mid, again, ...m } = sent;
 		const answer = (error?: Words) => this.send(ws, { t: 'ack', mid, ...(error && { error }) });
 		if (again && this.did(mid)) return answer();
+		// Made before the change begins: another message could come in while this one waits.
+		const key = m.t === 'claude' && m.on ? newKey() : null;
+		const hashed = key && (await hash(key));
+		if (this.table !== table) return;
 		this.look();
 		let result: Result;
 		try {
 			if (m.t === 'undo' || m.t === 'redo') result = this.takeBack(person, m.t === 'redo');
-			else {
+			else if (m.t === 'claude' || m.t === 'settle' || m.t === 'withdraw') {
+				result = this.aboutClaude(person, m, hashed);
+				if (key) result.reply = { t: 'key', key };
+			} else {
 				result = table.handle(person, m as ClientMessage);
 				this.keep(result, person, mid);
 			}
@@ -360,10 +426,100 @@ export class GameRoom extends DurableObject<Env> {
 		if (result.reply) this.send(ws, result.reply);
 		answer();
 		if (result.show)
-			for (const [other, who] of this.sockets())
+			for (const [other, who] of this.pages())
 				if (other !== ws && table.sees(who.person, result.show, result.within))
 					this.send(other, { t: 'show', id: result.show });
 		if (result.save) await this.shelve(ws, person, result.save);
+	}
+
+	private aboutClaude(person: string, m: AboutClaude, key: string | null): Result {
+		const { claudes } = this;
+		if (m.t === 'claude') this.letIn(person, key);
+		else if (m.t === 'withdraw') claudes.drop(person, m.id);
+		else {
+			const table = this.table!;
+			table.gmOnly(table.viewer(person));
+			const { person: maker, draft } = claudes.find(m.id);
+			if (!m.apply) claudes.settle(maker, 'refused');
+			// Its maker's own rights, as they are now. The step is this GM's, who can undo what they agreed to.
+			else return this.land(maker, draft, person, () => claudes.settle(maker, 'applied'));
+		}
+		return {};
+	}
+
+	/** Does a whole draft of `person`'s as one step of `by`'s. */
+	private land(
+		person: string,
+		{ draft, list }: { draft: string; list: ClientMessage[] },
+		by: string,
+		landed = () => {}
+	): Result {
+		const { result } = run(this.table!, person, this.claudes.seed(person, draft), list);
+		this.keep(result, by, landing(person, draft));
+		landed();
+		return result;
+	}
+
+	private hearClaude(ws: WebSocket, person: string, data: string): void {
+		let m: FromClaude;
+		try {
+			m = JSON.parse(data);
+			if (typeof m.mid !== 'string' || m.mid.length > 64) return;
+		} catch {
+			return;
+		}
+		const { mid } = m;
+		const { claudes } = this;
+		const table = this.table!;
+		this.look();
+		try {
+			// Every change of a draft is worked out anew each time it is tried.
+			const list = 'list' in m && Array.isArray(m.list) ? m.list.length : 0;
+			if (!this.pace.allows(ws, '', Date.now(), list / CAPS.perSecond))
+				return void this.leave(ws, 4429);
+			if (m.t === 'try') {
+				const twin = table.twin();
+				const { lines, replies } = run(twin, person, claudes.seed(person, m.draft), m.list);
+				twin.settle();
+				const now = this.views.get(person)!;
+				const ops = diff(now, { ...now, ...twin.view(person) });
+				return this.send(ws, { t: 'tried', mid, ops, lines: lines(person), replies });
+			}
+			let result: Result = {};
+			let waits = false;
+			if (m.t === 'land') {
+				const { draft, list } = m;
+				const seed = claudes.seed(person, draft);
+				waits = !table.viewer(person).gm;
+				// Sent again after a lost answer, it is neither done twice nor asked twice.
+				if (this.did(landing(person, draft))) waits = false;
+				else if (claudes.asked(person, draft)) waits = true;
+				else if (!waits) result = this.land(person, { draft, list }, person);
+				else {
+					const { lines } = run(table.twin(), person, seed, list);
+					const gm = table.about.owner;
+					const asked = String(m.asked ?? '').trim();
+					const words = {
+						asked: asked.slice(0, ASKED_MOST),
+						gm: distinct(lines(gm)),
+						own: distinct(lines(person))
+					};
+					if (!words.gm.length) throw new TableError(say('That changes nothing.'));
+					claudes.ask(person, { id: draft, ...words }, { draft, list });
+				}
+			} else if (m.t === 'withdraw') claudes.drop(person, m.id);
+			else if (m.t === 'undo') {
+				claudes.seed(person, m.draft);
+				result = this.takeBack(person, false, landing(person, m.draft));
+			} else throw new TableError(say("A draft can't hold that."));
+			this.tellAll(result.log);
+			this.send(ws, m.t === 'land' ? { t: 'landed', mid, waits } : { t: 'ack', mid });
+		} catch (e) {
+			table.rollback();
+			if (!(e instanceof TableError)) console.error(e);
+			const error = e instanceof TableError ? e.said : say('Something went wrong.');
+			this.send(ws, { t: 'ack', mid, error, ...(e instanceof DraftError && { at: e.at }) });
+		}
 	}
 
 	private relay(ws: WebSocket, person: string, m: LiveMessage): void {
@@ -371,7 +527,7 @@ export class GameRoom extends DurableObject<Env> {
 		if (!Object.hasOwn(live, m.live)) return;
 		const hears = (live[m.live] as LiveRule<LiveMessage>)(table, table.viewer(person), m);
 		if (!hears) return;
-		for (const [other, who] of this.sockets())
+		for (const [other, who] of this.pages())
 			if (other !== ws && hears(table.viewer(who.person)))
 				this.send(other, { t: 'live', by: person, m });
 	}
@@ -453,19 +609,25 @@ export class GameRoom extends DurableObject<Env> {
 		this.sizes = sizes;
 	}
 
-	/** Undoes this person's last step, or with `again` redoes the last one they undid. */
-	private takeBack(person: string, again: boolean): Result {
+	/**
+	 * Undoes this person's last step, or with `again` redoes the last one they undid. With `landed`
+	 * it is a draft of theirs, whoever agreed to it: its message id says whose it was.
+	 */
+	private takeBack(person: string, again: boolean, landed?: string): Result {
 		const { sql } = this.ctx.storage;
 		const [row] = sql
 			.exec<StepRow>(
-				again
-					? // A new step after an undo leaves nothing to redo.
-						`SELECT id, line, step FROM log WHERE by = ?1 AND undone = 1 AND step IS NOT NULL AND id >
+				landed
+					? `SELECT id, line, step FROM log WHERE mid = ?1 AND step IS NOT NULL AND undone IS NULL
+						 AND id > (SELECT max(id) FROM log) - ${RESENT_WITHIN} ORDER BY id DESC LIMIT 1`
+					: again
+						? // A new step after an undo leaves nothing to redo.
+							`SELECT id, line, step FROM log WHERE by = ?1 AND undone = 1 AND step IS NOT NULL AND id >
 						 coalesce((SELECT max(id) FROM log WHERE by = ?1 AND step IS NOT NULL AND undone IS NULL), 0)
 						 ORDER BY id LIMIT 1`
-					: `SELECT id, line, step FROM log WHERE by = ?1 AND step IS NOT NULL AND undone IS NULL
+						: `SELECT id, line, step FROM log WHERE by = ?1 AND step IS NOT NULL AND undone IS NULL
 						 ORDER BY id DESC LIMIT 1`,
-				person
+				landed ?? person
 			)
 			.toArray();
 		if (!row)
@@ -484,7 +646,7 @@ export class GameRoom extends DurableObject<Env> {
 				: say('takes back: {what}', { what: w });
 		};
 		const log = was && {
-			who: was.who,
+			who: this.table!.signed(person),
 			text: Object.fromEntries(Object.entries(was.text).map(([p, w]) => [p, reworded(w)]))
 		};
 		const result: Result = log ? { log } : {};
@@ -526,8 +688,9 @@ export class GameRoom extends DurableObject<Env> {
 		this.shut(ws, code);
 		if (!held || !this.table) return;
 		this.tellAll();
+		if (!this.hearers().includes(held.person)) this.views.delete(held.person);
+		if (held.claude) return;
 		if (!this.online().includes(held.person)) {
-			this.views.delete(held.person);
 			this.tellOnline();
 			void this.report(Date.now());
 		}
@@ -554,20 +717,36 @@ export class GameRoom extends DurableObject<Env> {
 		});
 	}
 
+	private pages(leaving?: WebSocket): [WebSocket, Held][] {
+		return this.sockets(leaving).filter(([, { claude }]) => !claude);
+	}
+
 	private online(): string[] {
+		return [...new Set(this.pages().map(([, { person }]) => person))];
+	}
+
+	/** Everyone who is sent what changes: those here, and whoever's Claude is. */
+	private hearers(): string[] {
 		return [...new Set(this.sockets().map(([, { person }]) => person))];
 	}
 
 	private viewFor(person: string, leaving?: WebSocket): RoomView {
 		const table = this.table!;
-		const seats = this.sockets(leaving).map(([, h]): [string, Seat] => [h.person, h.seat]);
-		return { ...table.view(person), ...hereFor(table, table.viewer(person), seats) };
+		const seats = this.pages(leaving).map(([, h]): [string, Seat] => [h.person, h.seat]);
+		const v = table.viewer(person);
+		const { claudes } = this;
+		return {
+			...table.view(person),
+			...hereFor(table, v, seats),
+			asks: claudes.shown(v),
+			...(claudes.has(person) && { claude: true })
+		};
 	}
 
 	/** Before a change: what everyone here sees now, which is what they were last sent. */
 	private look(leaving?: WebSocket): void {
 		if (!this.table) return;
-		for (const person of this.online())
+		for (const person of this.hearers())
 			if (!this.views.has(person)) this.views.set(person, this.viewFor(person, leaving));
 	}
 
@@ -575,7 +754,7 @@ export class GameRoom extends DurableObject<Env> {
 	private tellAll(log?: NewEntry, skip?: WebSocket): void {
 		const at = Date.now();
 		const messages = new Map<string, ServerMessage | null>();
-		for (const person of this.online()) {
+		for (const person of this.hearers()) {
 			const view = this.viewFor(person);
 			const ops = diff(this.views.get(person), view);
 			this.views.set(person, view);

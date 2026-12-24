@@ -289,6 +289,25 @@ export function caughtUp(table: Table, things: Record<string, ThingData>, ops: O
 	});
 }
 
+/**
+ * A step without the cells that only followed a source amid it: nobody typed those, and they may
+ * be on a thing its maker can't change. A row that began or ceased to follow keeps all of its own.
+ */
+export function typedIn(table: Table, ops: Op[]): Op[] {
+	const row = (p: Op['p']) => p.slice(0, 6).join(' ');
+	const relinked = new Set(ops.filter(({ p }) => p[6] === 'link').map(({ p }) => row(p)));
+	return ops.filter(({ p }) => {
+		if (p.length !== 8 || p[4] !== 'value' || relinked.has(row(p))) return true;
+		const t = table.tree.find(p[1]);
+		const f = t?.fields.find((x) => x.id === p[3]);
+		if (!t || f?.kind !== 'table') return true;
+		const now = rowsOf(f).find((r) => r.id === p[5]);
+		const src = now?.link && sourcesOf(table.answers, t)(now);
+		const c = columnsOf(f).find((x) => x.id === p[7]);
+		return !(src && c && fromSource(src, unsigned(c)));
+	});
+}
+
 /** What a row is called: its name column's cell, as text. */
 export function rowName(answers: Answers, t: Thing, f: Field, r: Fixed<Row>): string {
 	const c = nameColumn({ columns: columnsOf(f) as Column[] });

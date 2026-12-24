@@ -8,7 +8,7 @@ import { ownWords } from './kinds/formula';
 import { TableError } from './limits';
 import { Buttons } from './play';
 import type { ClientMessage, DiceRules, LogEntry, ServerMessage, View } from './protocol';
-import { caughtUp, keepUp } from './rows';
+import { caughtUp, keepUp, typedIn } from './rows';
 import { say, type Words } from './say';
 import { deep, readSystem, type SystemFile, type Template } from './system';
 import { handlers } from './topics';
@@ -85,8 +85,11 @@ export class Table {
 	turnTo: (turn: Turn) => Step | undefined = () => undefined;
 	readonly tree: Tree;
 	private wasAbout: Fixed<About> | null = null;
+	private aboutCopied = false;
 	private worked: Answers | null = null;
 	private pressable: Buttons | null = null;
+	/** Whether rows have followed amid the changes since the last `settle`. */
+	private caught = false;
 
 	constructor(
 		private nowAbout: Fixed<About>,
@@ -112,28 +115,46 @@ export class Table {
 
 	/** What the room keeps beside its things, to change; as `Tree.edit` is for a thing. */
 	editAbout(): About {
-		if (!this.wasAbout) {
-			this.wasAbout = this.nowAbout;
-			this.nowAbout = structuredClone(this.nowAbout) as About;
-		}
+		this.wasAbout ??= this.nowAbout;
+		if (!this.aboutCopied) this.nowAbout = structuredClone(this.nowAbout) as About;
+		this.aboutCopied = true;
 		return this.nowAbout as About;
 	}
 
 	/** What its formulas come to, worked out once for all who look before the next change. */
 	get answers(): Answers {
-		if (this.wasAbout || this.tree.touched().length) return new Answers(this);
+		if (this.aboutCopied || this.tree.changing) return new Answers(this);
 		return (this.worked ??= new Answers(this));
 	}
 
 	/** What its Moves and buttons would do, worked out once as `answers` are. */
 	get buttons(): Buttons {
-		if (this.wasAbout || this.tree.touched().length) return new Buttons(this);
+		if (this.aboutCopied || this.tree.changing) return new Buttons(this);
 		return (this.pressable ??= new Buttons(this));
+	}
+
+	/** The same table to try things on: nothing done there is kept, sent or undone here. */
+	twin(): Table {
+		return new Table(this.nowAbout, this.tree.all());
+	}
+
+	/** Between the changes of one step: the next finds the table as it would after each by hand. */
+	pause(): void {
+		keepUp(this);
+		this.caught = true;
+		if (!this.aboutCopied && !this.tree.changing) return;
+		this.aboutCopied = false;
+		this.worked = this.pressable = null;
+		this.tree.pause();
 	}
 
 	/** What changed since the last `settle`, to store and to take back. */
 	changes(): { things: [string, Thing | undefined][]; about?: Fixed<About>; step: Step } {
 		const step = this.tree.step();
+		if (this.caught) {
+			step.done = typedIn(this, step.done);
+			step.undo = typedIn(this, step.undo);
+		}
 		keepUp(this);
 		if (this.wasAbout) {
 			diff(this.wasAbout, this.nowAbout, ['about'], step.done);
@@ -147,6 +168,7 @@ export class Table {
 	}
 
 	settle(): void {
+		this.caught = this.aboutCopied = false;
 		this.wasAbout = null;
 		this.worked = this.pressable = null;
 		this.tree.settle();
@@ -154,6 +176,9 @@ export class Table {
 
 	rollback(): void {
 		this.nowAbout = this.wasAbout ?? this.nowAbout;
+		// Answers kept amid a step are of what is undone here.
+		if (this.caught) this.worked = this.pressable = null;
+		this.caught = this.aboutCopied = false;
 		this.wasAbout = null;
 		this.tree.rollback();
 	}
@@ -175,6 +200,11 @@ export class Table {
 
 	nameOf(id: string): string {
 		return this.about.people.find((p) => p.id === id)?.name ?? id;
+	}
+
+	/** Their name as the log has it. */
+	signed(id: string): string {
+		return this.nameOf(id) + (this.viewer(id).gm ? ' (GM)' : '');
 	}
 
 	sees(person: string, id: string, within?: true): boolean {
@@ -228,7 +258,7 @@ export class Table {
 			if (JSON.stringify(own) !== JSON.stringify(other)) text[id] = own;
 		}
 		if (!Object.values(text).some(Boolean)) return undefined;
-		return { who: this.nameOf(v.id) + (v.gm ? ' (GM)' : ''), text, ...(roll && { roll }) };
+		return { who: this.signed(v.id), text, ...(roll && { roll }) };
 	}
 
 	/** The people who may, a newcomer among them. */
