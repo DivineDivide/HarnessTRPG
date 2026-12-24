@@ -6,7 +6,7 @@ import { fieldOf, holdsFit, SETTINGS, valueOf, type Field } from './fields';
 import { HIDDEN, WHY } from './formulas';
 import { rulesView } from './play';
 import type { View, ViewField, ViewThing } from './protocol';
-import { tableView } from './rows';
+import { optionsOf, tableView } from './rows';
 import { signed } from './sheet';
 import type { Table } from './table';
 import { diceOf } from './topics/dice';
@@ -91,7 +91,8 @@ function fieldView(table: Table, v: Viewer, t: Thing, f: Field, edit: boolean): 
 	if (!holdsFit(f.kind, f.value)) f = { ...f, value: valueOf(f) } as Field;
 	const { kind, choices, formula, showIf, columns } = f;
 	const settings = kind === 'table' || columns || SECRET.some((key) => key in f);
-	const options = kind === 'choice' && choices ? { options: choices } : undefined;
+	const drawn = kind === 'choice' && (f.from || formula);
+	const options = kind === 'choice' && choices && !drawn ? { options: choices } : undefined;
 	if (!settings) return [options ? { ...f, ...options } : f];
 
 	const on = !showIf || table.answers.on(t, f);
@@ -104,10 +105,10 @@ function fieldView(table: Table, v: Viewer, t: Thing, f: Field, edit: boolean): 
 		);
 	const { columns: _, ...rest } = bare(f);
 	const shown: Record<string, unknown> = { ...rest, ...options };
-	if (kind === 'formula' || (kind === 'choice' && formula && edit)) {
+	if (drawn && edit) shown.options = optionsOf(table.answers, t, f);
+	if (kind === 'formula' || (drawn && !f.from && edit)) {
 		const answer = table.answers.of(t, f);
 		if (kind === 'formula') shown.value = show(answer);
-		else shown.options = table.answers.options(t, f);
 		if (isErr(answer)) shown.why = WHY[answer.err];
 	}
 	if (edit) {

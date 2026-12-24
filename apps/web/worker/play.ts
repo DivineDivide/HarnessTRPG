@@ -16,7 +16,7 @@ import {
 	type Ran
 } from 'engine/rules';
 import type { Op } from 'engine/sync';
-import type { Field, Fixed } from './fields';
+import { labelOf, type Field, type Fixed } from './fields';
 import { Answers, HIDDEN, WHY } from './formulas';
 import { isEvent } from './given';
 import { blankCells, MOST_ROWS } from './kinds/table';
@@ -208,7 +208,8 @@ function tell(
 		const t = table.tree.get(on);
 		return called({ answers: a, t, f: t.fields.find((y) => y.id === field.id)!, r: x }, r);
 	};
-	const change = (r: Viewer, n: Change): Words => {
+	const change = (r: Viewer, given: Change): Words => {
+		const n = { ...given, field: { ...given.field, label: labelOf(given.field) } };
 		if (!n.row) return newsText(n);
 		const name = row(r, n.on, n.field, n.row, n.what === '-' ? was : now);
 		if (typeof name === 'string') return newsText(n, name);
@@ -223,8 +224,8 @@ function tell(
 		// What a closer reason names is for whoever may read all of the rule.
 		const reason = f!.code ? say(WHY[f!.code]) : open ? `${f!.why}.` : say("It can't be done.");
 		const where = column
-			? joined([field.label, row(r, on, field, at!.row, was), column.name], ', ')
-			: field.label;
+			? joined([labelOf(field), row(r, on, field, at!.row, was), column.name], ', ')
+			: labelOf(field);
 		return say('the rule on {field} failed. {why}', { field: where, why: reason });
 	};
 	/** A roll tells of what it was made by, so its dice are for whoever may read all of its rule. */
@@ -367,7 +368,7 @@ export class Buttons {
 				const holds = this.holdsFor(v, l, on);
 				if (typeof holds === 'object')
 					return say('The rule on {field} fails. {why}', {
-						field: `${t.name}: ${l.column?.name ?? l.field.label}`,
+						field: `${t.name}: ${l.column?.name ?? labelOf(l.field)}`,
 						why: say(WHY[holds.code ?? '#ERROR!'])
 					});
 				some ||= holds;

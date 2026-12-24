@@ -1,6 +1,8 @@
 <script lang="ts">
 	import type { SettingsProps } from '../../settings';
 	import { t } from '../../text';
+	import Select from '../../Select.svelte';
+	import { sourceChoices } from '../table/sources';
 	import { Typed } from '../typed.svelte';
 
 	let { game, thing, field }: SettingsProps = $props();
@@ -14,20 +16,31 @@
 </script>
 
 <div class="line">
-	<label for={uid}>{t('Its list')}</label>
-	<textarea
-		id={uid}
-		placeholder={t('One choice a line')}
-		bind:value={typed.draft}
-		onfocus={typed.begin}
-		onblur={typed.commit}></textarea>
+	<label for="{uid}-from">{t('Its list from')}</label>
+	<Select
+		id="{uid}-from"
+		value={field.from ?? ''}
+		options={sourceChoices(game, thing, field, field.from, t('Its own lines'))}
+		onpick={(from) => game.send({ t: 'drawFrom', id: thing.id, field: field.id, from })}
+	/>
 </div>
+{#if !field.from}
+	<div class="line lines">
+		<label for={uid}>{t('Its list')}</label>
+		<textarea
+			id={uid}
+			placeholder={t('One choice a line')}
+			bind:value={typed.draft}
+			onfocus={typed.begin}
+			onblur={typed.commit}></textarea>
+	</div>
+{/if}
 
 <style>
-	.line {
+	.lines {
 		align-items: start;
 	}
-	label {
+	.lines label {
 		padding-top: 4px;
 	}
 	textarea {

@@ -1,4 +1,4 @@
-import { blankOf, fieldOf, type Field, type FieldData, type FieldKind } from '../fields';
+import { blankOf, fieldOf, labelOf, type Field, type FieldData, type FieldKind } from '../fields';
 import { shownTo } from '../formulas';
 import { KIND, PICKABLE } from '../kinds';
 import { guess } from '../kinds/typed';
@@ -24,23 +24,29 @@ export function freeLabel(t: Thing, label: unknown, but?: string): string {
 	const clean = cleanLabel(label);
 	const other = fieldOf(t, clean);
 	if (other && other.id !== but)
-		throw new TableError(say('{thing} has a {field} already.', { thing: t.name, field: clean }));
+		throw new TableError(
+			say('{thing} has a {field} already.', { thing: t.name, field: labelOf({ label: clean }) })
+		);
 	return clean;
 }
 
 /**
- * A log line about what is inside a thing, for those who may look there. One with a {field}
- * goes only to those who are shown that field, and who were before if `saw` tells.
+ * A log line about the field of that id, for those who are shown it, and who were before if
+ * `saw` tells.
  */
 export function inside(
 	table: Table,
 	v: Viewer,
 	t: Thing,
+	id: string,
 	text: Words,
 	saw: (r: Viewer) => boolean = () => true
 ): Result {
-	const label = typeof text === 'object' ? text.v?.field : undefined;
-	const sees = shownTo(table, t, typeof label === 'string' ? fieldOf(t, label) : undefined);
+	const sees = shownTo(
+		table,
+		t,
+		t.fields.find((f) => f.id === id)
+	);
 	// Bob changing Bob needs saying once.
 	const line =
 		t.name === table.nameOf(v.id) ? text : say('{thing}: {text}', { thing: t.name, text });
@@ -65,9 +71,10 @@ export function change(
 		table,
 		v,
 		t,
+		f.id,
 		a === undefined || b === undefined || a === b
-			? say('{field} changed', { field: f.label })
-			: say('{field} {was} → {now}', { field: f.label, was: a, now: b }),
+			? say('{field} changed', { field: labelOf(f) })
+			: say('{field} {was} → {now}', { field: labelOf(f), was: a, now: b }),
 		saw
 	);
 }
@@ -115,9 +122,10 @@ export const fields = {
 			table,
 			v,
 			t,
+			f.id,
 			now === undefined
-				? say('{field} added', { field: label })
-				: say('{field} {now}', { field: label, now })
+				? say('{field} added', { field: labelOf(f) })
+				: say('{field} {now}', { field: labelOf(f), now })
 		);
 	},
 
@@ -126,7 +134,7 @@ export const fields = {
 		const saw = shownTo(table, thing, f);
 		const t = table.tree.edit(thing);
 		t.fields = t.fields.filter((x) => x.id !== f.id);
-		const line = say('{thing} has no {field} any more', { thing: t.name, field: f.label });
+		const line = say('{thing} has no {field} any more', { thing: t.name, field: labelOf(f) });
 		return { log: table.tell(v, (r) => (saw(r) ? line : undefined)) };
 	}
 };

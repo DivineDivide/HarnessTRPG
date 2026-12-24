@@ -2,7 +2,7 @@
 // change to a sheet nobody has arranged lays out the rest of it too, as one step.
 import { uniqueLabel } from 'engine/doc';
 import { onSheet, type Box } from 'engine/layout';
-import type { FieldData, Tab } from '../fields';
+import { labelOf, type FieldData, type Tab } from '../fields';
 import { cleanName, LIMITS, TableError } from '../limits';
 import { say, type Words } from '../say';
 import { laidOut, spotOn, type Spot } from '../spots';
@@ -136,7 +136,7 @@ export const layout = {
 		t.fields = t.fields.filter((f) => !ids.has(f.id));
 		for (const x of held) delete table.tree.edit(table.edited(v, x.id)).spot;
 		if (!fields.length) return {};
-		const names = fields.map((f) => f.label).join(', ');
+		const names = fields.map(labelOf).join(', ');
 		return toEditors(table, v, t, say('{fields} removed', { fields: names }));
 	},
 

@@ -1,7 +1,7 @@
 import type { Column } from 'engine/doc';
 import { FormulaError, isErr, show } from 'engine/formula';
 import type { KindRules, Typing } from '.';
-import type { Fixed } from '../fields';
+import { labelOf, type Fixed } from '../fields';
 import { TableError } from '../limits';
 import { FORMULA_MOST, readTyped, type Part } from '../names';
 import { say } from '../say';
@@ -64,7 +64,9 @@ export const formula: KindRules = {
 	fill(f, { table, thing }) {
 		const v = table.answers.of(thing, f);
 		if (isErr(v))
-			throw new TableError(say('{field} has no answer: {code}', { field: f.label, code: v.err }));
+			throw new TableError(
+				say('{field} has no answer: {code}', { field: labelOf(f), code: v.err })
+			);
 		return show(v);
 	}
 };

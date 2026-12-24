@@ -214,6 +214,13 @@ describe('the MCP server', () => {
 			columns: [{ column: 'Price', add: 'number' }],
 			rows: [{ take: 'Lamp' }]
 		});
+		await done(tool, 'edit_fields', {
+			thing: 'Alice',
+			fields: [{ field: 'Light', add: 'choice', from: 'Shop!Goods', value: 'Lamp' }]
+		});
+		expect(await done(tool, 'read', { thing: 'Alice' })).toContain(
+			'Light (choice): Lamp; offers the rows of Shop!Goods: Rope, Lamp'
+		);
 		expect(await refused(tool, 'edit_table', { ...kit, rows: [{ take: 'Boat' }] })).toMatch(
 			/no row Boat/
 		);

@@ -1,5 +1,5 @@
 import type { KindRules } from '.';
-import { valueOf } from '../fields';
+import { labelOf, valueOf } from '../fields';
 import { TableError } from '../limits';
 import { say } from '../say';
 import { readNumber } from './typed';
@@ -10,7 +10,7 @@ export const FIRST = 1;
 export const clock: KindRules = {
 	/** Its reading is also what its turns are found by, so it goes one at a time. */
 	typed(f) {
-		throw new TableError(say('{field} moves by Next and Back.', { field: f.label }));
+		throw new TableError(say('{field} moves by Next and Back.', { field: labelOf(f) }));
 	},
 	/** A whole number typed for a new one is where it starts. */
 	start(text) {

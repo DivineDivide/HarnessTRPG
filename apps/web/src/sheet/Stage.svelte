@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { byLayer, EDGE, hits, readingOrder, SNAP, type Corner } from 'engine/layout';
 	import { fit, HOME, opening, toSheet, zoomAt, type View } from 'engine/view';
-	import { untrack } from 'svelte';
+	import { setContext, untrack } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
 	import type { ViewThing } from '../../worker/protocol';
 	import type { Game } from '../game.svelte';
@@ -30,6 +30,8 @@
 		/** Whether the others have this sheet too, and not still the column. */
 		kept: boolean;
 	} = $props();
+	/** What stands in one of its boxes has that box's height and no more. */
+	setContext('boxed', true);
 
 	const CORNERS: Corner[] = ['nw', 'ne', 'sw', 'se'];
 

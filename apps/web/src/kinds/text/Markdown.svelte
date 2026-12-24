@@ -1,44 +1,60 @@
 <script lang="ts">
-	import { markdown, setPick } from 'engine/markdown';
-	import { mount, unmount } from 'svelte';
+	import { markdown, markdownLists, setPick, type Tables } from 'engine/markdown';
+	import { mount, unmount, untrack } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
 	import Select from '../../Select.svelte';
 
 	let {
 		text,
+		tables = () => undefined,
 		change
 	}: {
 		text: string;
+		/** The tables its lists may name. */
+		tables?: Tables;
 		/** Takes the text with something picked from a list in it. Without it nothing is picked. */
 		change?: (text: string) => void;
 	} = $props();
 
 	const uid = $props.id();
-	/** The engine escapes all that is typed. A list named after a table is shown as typed. */
-	const html = $derived(markdown(text, change && (() => undefined)).trim());
+	/** The engine escapes all that is typed. */
+	const drawn = $derived(
+		change ? markdownLists(text, tables) : { html: markdown(text, tables), offered: null }
+	);
+	const html = $derived(drawn.html.trim());
 	/** The list just picked from, which the text's redrawing would take the focus from. */
 	let picked = '';
 
-	/** The engine draws the browser's own lists. The site's take their place before they are seen. */
+	/** What stands at a place in the text; a list goes on following its table while it is there. */
+	const listAt = (id: string, at: number) => {
+		const here = $derived(drawn.offered?.get(at) ?? { blank: '', value: '', choices: [] });
+		const names = $derived([...new Set([...here.choices, here.value])].filter(Boolean));
+		return {
+			id,
+			get label() {
+				return here.blank === '…' ? here.choices.join(' / ') : here.blank;
+			},
+			get value() {
+				return here.value;
+			},
+			get options() {
+				return [
+					{ value: '', label: here.blank },
+					...names.map((name) => ({ value: name, label: name }))
+				];
+			},
+			onpick(value: string) {
+				picked = id;
+				change!(setPick(text, at, value));
+			}
+		};
+	};
+
+	/** The engine leaves a place for each list. */
 	const lists: Attachment<HTMLElement> = (el) => {
-		const mounted = [...el.querySelectorAll<HTMLSelectElement>('.pick > select')].map((own) => {
-			const at = Number(own.dataset.at);
-			const id = `${uid}-${at}`;
-			const choices = new Map([...own.options].map((o) => [o.value, o.text]));
-			const target = own.parentElement!;
-			own.remove();
-			return mount(Select, {
-				target,
-				props: {
-					id,
-					value: own.value,
-					options: [...choices].map(([value, label]) => ({ value, label })),
-					onpick: (value) => {
-						picked = id;
-						change!(setPick(text, at, value));
-					}
-				}
-			});
+		const mounted = [...el.querySelectorAll<HTMLElement>('.pick')].map((target) => {
+			const at = Number(target.dataset.at);
+			return untrack(() => mount(Select, { target, props: listAt(`${uid}-${at}`, at) }));
 		});
 		if (picked) document.getElementById(picked)?.focus();
 		picked = '';
@@ -98,6 +114,7 @@
 	}
 	.md :global(img) {
 		max-width: 100%;
+		max-height: var(--room, none);
 		vertical-align: middle;
 	}
 	.md :global(table) {

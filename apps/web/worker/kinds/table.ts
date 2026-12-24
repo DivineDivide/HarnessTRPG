@@ -129,11 +129,11 @@ const COLUMN = [
 	...['id', 'name', 'kind', 'choices', 'from', 'formula', 'bar', 'box', 'hideLabel', 'showIf'],
 	...['rules', 'own']
 ] as (keyof Column)[];
-const drawn = (from: unknown) =>
+export const drawn = (from: unknown) =>
 	typeof from === 'string' && /^(\{[^{}]*\})?[\w-]+![\w-]+$/.test(from);
 
 /** A table without what a page adds to show it: answers, and why something is as it is. */
-export function onlyTable(columns: readonly Column[] = [], rows: readonly Row[], from?: string) {
+export function onlyTable(columns: readonly Column[] = [], rows: readonly Row[]) {
 	const answers = new Set(columns.filter((c) => c.kind === 'formula').map((c) => c.id));
 	return {
 		columns: columns.map((c) => {
@@ -144,8 +144,7 @@ export function onlyTable(columns: readonly Column[] = [], rows: readonly Row[],
 			id,
 			cells: Object.fromEntries(Object.entries(cells).filter(([k]) => !answers.has(k))),
 			...(link && { link: { table: link.table, row: link.row } })
-		})),
-		...(drawn(from) && { from })
+		}))
 	};
 }
 

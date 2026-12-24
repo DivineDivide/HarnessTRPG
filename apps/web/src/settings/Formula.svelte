@@ -10,7 +10,7 @@
 	let { game, thing, field }: SettingsProps = $props();
 </script>
 
-{#if field.kind === 'choice'}
+{#if field.kind === 'choice' && !field.from}
 	<FormulaBox
 		{game}
 		{thing}

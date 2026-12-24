@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { markdown, markdownName, picksIn, plainName, setPick } from './markdown';
+import {
+	markdown,
+	markdownLists,
+	markdownName,
+	MOST_PICKS,
+	plainName,
+	setPick,
+	type Tables
+} from './markdown';
+
+const none: Tables = () => undefined;
+const placesIn = (text: string, tables = none) => [...markdownLists(text, tables).offered.keys()];
 
 describe('markdown', () => {
 	it('renders emphasis, lists and headings', () => {
@@ -32,52 +43,54 @@ describe('markdown', () => {
 	});
 
 	it("offers a table's rows by name, blank showing the table", () => {
-		const tables = (ref: string) => (ref === 'GM!Elements' ? ['Fire', 'Ice'] : undefined);
-		const html = markdown('Deals {GM!Elements} damage', tables);
-		expect(html).toContain('<select data-at="6" tabindex="-1" aria-label="Elements" class="none">');
-		expect(html).toContain(
-			'<option value="">Elements</option><option>Fire</option><option>Ice</option>'
+		const tables: Tables = (ref) =>
+			({ 'GM!Elements': ['Fire', 'Ice'], Arms: ['Bow'] })[ref as 'Arms'];
+		const { html, offered } = markdownLists('Deals {GM!Elements} by {Arms=Axe}', tables);
+		expect(html).toBe(
+			'<p>Deals <span class="pick" data-at="6"></span> by <span class="pick" data-at="23"></span></p>\n'
 		);
-		expect(markdown('{Nobody!Elements}', tables)).toBe('<p>{Nobody!Elements}</p>\n');
+		expect([...offered.values()]).toEqual([
+			{ blank: 'Elements', value: '', choices: ['Fire', 'Ice'] },
+			{ blank: 'Arms', value: 'Axe', choices: ['Bow'] }
+		]);
+		expect(markdown('{GM!Elements=Ice} {Arms=Axe}', tables)).toBe('<p>Ice Axe</p>\n');
 	});
 
-	it('offers typed choices, and keeps a choice they no longer have', () => {
-		const html = markdown('{near|far=far} {a|b=c}', () => undefined);
-		expect(html).toContain('<option>near</option><option selected>far</option>');
-		expect(html).toContain('<option>a</option><option>b</option><option selected>c</option>');
+	it('leaves braces that name no table as they were typed', () => {
+		const text = '{Nobody!Elements} {Arms} {**bold**} {a=b}';
+		const typed = '<p>{Nobody!Elements} {Arms} {<strong>bold</strong>} {a=b}</p>\n';
+		expect(markdownLists(text, none).html).toBe(typed);
+		expect(markdown(text)).toBe(typed);
+	});
+
+	it('offers typed choices', () => {
+		const { offered } = markdownLists('{near| far=far}', none);
+		expect(offered.get(0)).toEqual({ blank: '…', value: 'far', choices: ['near', 'far'] });
 	});
 
 	it('finds each pick in the source, past code and markers', () => {
 		const text = '`{a|b}` and {a|b}\n\n> {a|b}\n- x\n- {a|b=a} {a|b}';
-		const at = [...markdown(text, () => undefined).matchAll(/data-at="(\d+)"/g)].map((m) => +m[1]);
-		expect(at).toEqual([12, 21, 33, 41]);
+		expect(placesIn(text)).toEqual([12, 21, 33, 41]);
 		expect(setPick(text, 41, 'b').slice(41)).toBe('{a|b=b}');
 	});
 
 	it('tells apart the same pick in two cells of a table row', () => {
-		const tables = () => ['Fire', 'Ice'];
-		const text = '| A | B |\n| - | - |\n| {GM!E} | {GM!E} |';
-		const at = [...markdown(text, tables).matchAll(/data-at="(\d+)"/g)].map((m) => +m[1]);
-		const first = text.indexOf('{GM!E}');
-		expect(at).toEqual([first, text.indexOf('{GM!E}', first + 1)]);
-		expect(setPick(text, at[1], 'Ice')).toBe('| A | B |\n| - | - |\n| {GM!E} | {GM!E=Ice} |');
+		const text = '| A | B |\n| - | - |\n| {Arms} | {Arms} |';
+		const at = placesIn(text, () => ['Bow', 'Axe']);
+		const first = text.indexOf('{Arms}');
+		expect(at).toEqual([first, text.indexOf('{Arms}', first + 1)]);
+		expect(setPick(text, at[1], 'Axe')).toBe('| A | B |\n| - | - |\n| {Arms} | {Arms=Axe} |');
 	});
 
 	it('finds a pick past lines that end in \\r\\n', () => {
 		const text = 'Weapons:\r\nDeals {a|b}';
-		const [at] = [...markdown(text, () => undefined).matchAll(/data-at="(\d+)"/g)].map(
-			(m) => +m[1]
-		);
-		expect(setPick(text, at, 'b')).toBe('Weapons:\nDeals {a|b=b}');
+		expect(setPick(text, placesIn(text)[0], 'b')).toBe('Weapons:\nDeals {a|b=b}');
 	});
 
-	it('lists the picks it draws, with what each offers', () => {
-		const tables = (ref: string) => (ref === 'GM!Elements' ? ['Fire', 'Ice'] : undefined);
-		expect(picksIn('`{a|b}` {GM!Elements=Ice} {near| far} {Nobody!X}', tables)).toEqual([
-			{ text: '{GM!Elements=Ice}', from: 'GM!Elements', value: 'Ice', choices: ['Fire', 'Ice'] },
-			{ text: '{near| far}', from: undefined, value: '', choices: ['near', 'far'] },
-			{ text: '{Nobody!X}', from: 'Nobody!X', value: '', choices: undefined }
-		]);
+	it('draws so many lists and leaves the rest as typed', () => {
+		const { html, offered } = markdownLists('{a|b}\n'.repeat(3000), none);
+		expect(offered.size).toBe(MOST_PICKS);
+		expect(html.match(/\{a\|b\}/g)).toHaveLength(3000 - MOST_PICKS);
 	});
 
 	it('writes a choice into the text, and clears it', () => {
@@ -127,7 +140,7 @@ describe('markdown', () => {
 			'```x" onclick="alert(1)\ny\n```'
 		];
 		for (const text of typed)
-			for (const html of [markdown(text), markdown(text, () => undefined)]) {
+			for (const html of [markdown(text), markdownLists(text, none).html]) {
 				const tags = html.replace(/"[^"]*"/g, '""').match(/<[^>]*>/g)!;
 				expect(tags.join(' ')).not.toMatch(/\son\w+|<script|<b/);
 			}

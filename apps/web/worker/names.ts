@@ -10,8 +10,7 @@ import {
 	rolls,
 	type Name
 } from 'engine/formula';
-import { plainName } from 'engine/markdown';
-import type { Fixed } from './fields';
+import { labelOf, type Fixed } from './fields';
 import { givenOf } from './given';
 import type { ViewThing } from './protocol';
 
@@ -51,7 +50,7 @@ export function namesIn(things: readonly ViewThing[], self: string): Name[] {
 	const names = (t: ViewThing, more: (field: string) => Pick<Name, 'id' | 'of'>): Name[] =>
 		t.fields.map((f) => ({
 			// Bold or slanted, it is written without its marks.
-			label: plain(/[*_~`\\]/.test(f.label) ? plainName(f.label) : f.label),
+			label: plain(labelOf(f)),
 			kind: f.kind,
 			columns: f.columns as Name['columns'],
 			...more(f.id)

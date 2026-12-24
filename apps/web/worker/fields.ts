@@ -9,6 +9,7 @@ import {
 	type Tab
 } from 'engine/doc';
 import type { Box } from 'engine/layout';
+import { plainName } from 'engine/markdown';
 
 export type { Box, Resource, Row, Tab };
 
@@ -86,6 +87,10 @@ export const blankOf = <K extends FieldKind>(kind: K) =>
 /** Its value, or a blank one when what it holds is left over from another kind. */
 export const valueOf = <K extends FieldKind>(f: { kind: K; value: unknown }): Values[K] =>
 	(holdsFit(f.kind, f.value) ? f.value : blankOf(f.kind)) as Values[K];
+
+/** What a field is called where nothing is bold or slanted: without the marks for it. */
+export const labelOf = ({ label }: { label: string }): string =>
+	(/[*_~`\\]/.test(label) && plainName(label)) || label;
 
 /** Finds a field whatever its capitals, so {firearms} reads Firearms. */
 export const fieldOf = <F extends { label: string }>(
