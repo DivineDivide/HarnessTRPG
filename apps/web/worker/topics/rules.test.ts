@@ -516,27 +516,31 @@ describe('a file', () => {
 		expect(json).not.toMatch(/"(presses|does|dead|deaf)"/);
 	});
 
-	it('of the older sheet plays its rules here', () => {
+	it('of the older sheet plays its rules here, to the same numbers', () => {
 		const older = fromDoc(parse(JSON.stringify(showcase)), 'Showcase');
 		const table = Table.create(older.file, { id: 'gina', name: 'Gina' });
+		table.join('alice', 'Alice');
 		table.roller = () => 4;
 		const find = (name: string) => table.view('gina').things.find((t) => t.name === name)!;
-		const hp = () => (fieldOf(find('Mira'), 'HP')!.value as Resource).cur;
-		const left = () =>
-			Object.values((fieldOf(find('Mira'), 'Statuses')!.value as ViewRow[])[0].cells);
-		const was = [hp(), left()];
-		const turn = fieldOf(find('Showcase'), 'Turn')!;
-		table.handle('gina', { t: 'next', id: find('Showcase').id, field: turn.id, at: 1 } as never);
-		table.settle();
-		expect([hp(), left()]).not.toEqual(was);
-		const after = hp();
-		const potion = table
-			.view('gina')
-			.things.find((t) => t.name === 'Drink potion' && t.parent === find('Mira').id)!;
-		expect(potion.does!.dead).toBeUndefined();
-		table.handle('gina', { t: 'press', id: potion.id } as never);
-		table.settle();
-		expect(hp()).toBeGreaterThan(after);
+		const send = (as: string, m: object) => {
+			const { log } = table.handle(as, m as ClientMessage);
+			const step = JSON.parse(JSON.stringify(table.changes().step)) as Kept;
+			table.settle();
+			return { step, line: log && read(readEntry(log, as) ?? '') };
+		};
+		const mira = find('Mira').id;
+		send('gina', { t: 'owner', id: mira, owner: 'alice' });
+		const potion = table.view('alice').things.find((t) => t.name === 'Drink potion')!;
+		expect(send('alice', { t: 'press', id: potion.id }).line).toBe(
+			'Drink potion · Mira: HP 7/12 → 11/12, Inventory Healing potion: Qty 2 → 1 (1d6=4)'
+		);
+		const clock = { id: find('Showcase').id, field: fieldOf(find('Showcase'), 'Turn')!.id };
+		const before = JSON.stringify(find('Mira').fields);
+		const { step, line } = send('gina', { t: 'next', ...clock, at: 1 });
+		expect(line).toBe('Turn 1 → 2 · Mira: HP 11/12 → 10/12, Statuses Poison: Left 3 → 2');
+		table.turnTo = () => step;
+		send('gina', { t: 'back', ...clock, at: 2 });
+		expect(JSON.stringify(find('Mira').fields)).toBe(before);
 	});
 });
 

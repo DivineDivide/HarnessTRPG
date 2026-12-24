@@ -316,6 +316,57 @@ function full(): Doc {
 	};
 }
 
+describe('the rules of an older sheet', () => {
+	const tab = { tab: 'main', box };
+	const button = { id: 'use', name: 'Use', kind: 'button' };
+	const older = old({
+		version: 3,
+		clocks: [],
+		templates: [],
+		characters: [
+			{
+				...{ id: 'gm', name: 'Keeper', hidden: true, tabs: [{ id: 'main', name: 'Main' }] },
+				fields: [
+					{ id: 'gold', label: 'Gold', kind: 'number', ...tab },
+					{ id: 'loot', label: 'Loot', kind: 'table', columns: [button], ...tab }
+				],
+				values: { gold: 6, loot: [{ id: 'axe', cells: {} }] }
+			},
+			{
+				...{ id: 'bo', name: 'Bo', tabs: [{ id: 'main', name: 'Main' }] },
+				fields: [
+					{
+						...{ id: 'luck', label: 'Luck', kind: 'number', ...tab },
+						rules: [
+							{
+								id: 'a',
+								when: { press: 'gm!use' },
+								if: '@{gm!gold} > 5',
+								then: ['', '@luck += @{gm!gold}']
+							}
+						]
+					}
+				],
+				values: { luck: 1 }
+			}
+		]
+	});
+
+	it('read what the GM may, and hear a button in a row of another sheet', () => {
+		const { table, find, value } = open(older);
+		table.join('bob', 'Bob');
+		const send = (m: object) => {
+			table.handle('gina', m as never);
+			table.settle();
+		};
+		send({ t: 'owner', id: find('Bo').id, owner: 'bob' });
+		const [{ id: field, columns }] = find('Keeper').fields.filter((f) => f.label === 'Loot');
+		send({ t: 'press', id: find('Keeper').id, field, row: 'axe', column: columns![0].id });
+		expect(value('Bo', 'Luck')).toBe(7);
+		expect(JSON.stringify(table.view('bob'))).not.toContain('Keeper');
+	});
+});
+
 describe('all an older sheet could hold', () => {
 	const older = old(full());
 	const kept = new Map([...older.pictures.keys()].map((word) => [word, '/api/pictures/a.png']));

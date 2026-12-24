@@ -112,8 +112,8 @@ class Moving {
 		return rules?.map(({ id, when, then, if: only }) => ({
 			id: this.word(id),
 			when: this.when(on, when),
-			...(only && { if: this.text(on, where, only) }),
-			then: then.map((line) => this.text(on, where, line))
+			...(only?.trim() && { if: byGm(this.text(on, where, only)) }),
+			then: then.filter((l) => l.trim()).map((l) => byGm(this.text(on, where, l)))
 		}));
 	}
 
@@ -122,9 +122,10 @@ class Moving {
 			const clock = this.doc.clocks.some((k) => k.id === when.tick);
 			return clock ? { tick: `${this.room}!${this.word(when.tick)}` } : when;
 		}
-		const move = this.moves.get(when.press.includes('!') ? when.press : `${on.id}!${when.press}`);
+		const { press } = when;
+		const move = this.moves.get(press.includes('!') ? press : `${on.id}!${press}`);
 		// A button in a table's column is pressed there, by its own id.
-		return move ? { press: `${move}!` } : { press: this.word(when.press) };
+		return { press: move ? `${move}!` : this.ref(on, press, false) };
 	}
 
 	/** A picture written into the file gives its place to a word, until the site keeps it. */
