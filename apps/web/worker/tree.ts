@@ -105,12 +105,17 @@ export function newId(): string {
 }
 
 /**
- * A field whose references to things in `ids` name their new ids instead. A reference to a
- * thing is always written with a ! after it, so the words people typed are left alone.
+ * A field whose references to things in `ids` name their new ids instead, and those to one
+ * field, `id!field` there, that one's. A reference to a thing is always written with a ! after
+ * it, so the words people typed are left alone.
  */
 export function refer(f: Field, ids: ReadonlyMap<string, string>): FieldData {
 	const swap = (s: string) =>
-		s.replace(/([\w-]+)!/g, (all, id: string) => (ids.has(id) ? `${ids.get(id)}!` : all));
+		s.replace(
+			/([\w-]+)!([\w-]*)/g,
+			(all, id: string, field: string) =>
+				ids.get(all) ?? (ids.has(id) ? `${ids.get(id)}!${field}` : all)
+		);
 	const { label, value, ...rest } = structuredClone(f) as FieldData;
 	const rows = f.kind === 'table' ? (valueOf({ kind: 'table', value }) ?? []) : undefined;
 	for (const r of rows ?? []) if (r.link) r.link.table = swap(r.link.table);

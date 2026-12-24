@@ -155,7 +155,8 @@ export type ServerMessage =
 	| { t: 'live'; by: string; m: LiveMessage }
 	/** About this page's connection for pointers. */
 	| { t: 'rtc'; m: RtcDown }
-	| { t: 'made'; id: string }
+	/** `named` came with its name, so nobody is about to type one. */
+	| { t: 'made'; id: string; named?: true }
 	/** What a table may add from its source, for the search that asked. */
 	| { t: 'offers'; of: string; offers: Offers }
 	| { t: 'show'; id: string }

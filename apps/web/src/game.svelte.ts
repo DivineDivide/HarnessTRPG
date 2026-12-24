@@ -88,8 +88,10 @@ export class Game {
 		this.conn.onMessage = (m) => {
 			this.tokens.hears(m);
 			if (m.t === 'made') {
-				this.desk.selected = this.made = m.id;
-				if (this.desk.narrow) this.desk.right = true;
+				this.desk.selected = m.id;
+				if (m.named) this.open(m.id);
+				else this.made = m.id;
+				if (this.desk.narrow) this.desk.right = !m.named;
 			} else if (m.t === 'show') this.open(m.id);
 			else if (m.t === 'saved')
 				this.tell(say('Saved {name}. Start a room from it in the lobby.', { name: m.name }));

@@ -11,7 +11,8 @@ export const LIMITS = {
 	name: 80,
 	label: 40,
 	text: 20_000,
-	fields: 60,
+	/** An Excel card has a field for each skill, and one for each number it is worked out from. */
+	fields: 200,
 	things: 1000,
 	/** Bytes of one stored row: a thing, or a change with what takes it back. */
 	row: 1_900_000,

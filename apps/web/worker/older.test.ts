@@ -1,0 +1,433 @@
+import type { Column, Doc, Field, Row } from 'engine/doc';
+import { recast } from 'engine/formula';
+import { parse } from 'engine/io';
+import { describe, expect, it } from 'vitest';
+import { fieldOf, valueOf } from './fields';
+import { droppedBy, fromDoc, withPictures, type Older } from './older';
+import { read, type Words } from './say';
+import { signed } from './sheet';
+import { Table } from './table';
+import showcase from './testing/showcase.json';
+import type { Thing } from './tree';
+
+const open = (older: Older) => {
+	const table = Table.create(older.file, { id: 'gina', name: 'Gina' });
+	const all = () => table.tree.all();
+	const find = (name: string) => all().find((t) => t.name === name)!;
+	return {
+		table,
+		find,
+		held: (name: string) => table.tree.children(find(name).id),
+		value: (name: string, label: string) => valueOf(fieldOf(find(name), label)!),
+		answer: (name: string, label: string) =>
+			fieldOf(
+				table.view('gina').things.find((t) => t.name === name)!,
+				label
+			)!.value
+	};
+};
+const said = (left: Words[]) => left.map((w) => read(w));
+const old = (doc: unknown) => fromDoc(parse(JSON.stringify(doc)), 'Old');
+
+/** What a room's formulas, conditions, sources, followed rows and rules name that isn't there. */
+function loose(things: Thing[]): string[] {
+	const by = new Map(things.map((t) => [t.id, t]));
+	const out: string[] = [];
+	const check = (t: Thing, columns: readonly { id: string }[], id: string) => {
+		const [thing, field] = id.split('!');
+		if (field === undefined) {
+			if (![...t.fields, ...columns].some((f) => f.id === thing)) out.push(`${t.name}: ${id}`);
+		} else if (field === '' ? by.get(thing)?.kind !== 'move' : !on(by.get(thing), field))
+			out.push(`${t.name}: ${id}`);
+	};
+	const on = (t: Thing | undefined, id: string) => t?.fields.some((f) => f.id === id);
+	for (const t of things)
+		for (const f of t.fields)
+			for (const o of [f, ...(f.columns ?? [])]) {
+				const names = (text: string) =>
+					recast(signed(text).text, (m) => {
+						if (m.k === 'ref') check(t, f.columns ?? [], m.id);
+						return undefined;
+					});
+				for (const text of [o.formula, o.showIf]) if (text) names(text);
+				if (o.from) check(t, [], signed(o.from).text);
+				for (const r of o.rules ?? []) {
+					for (const text of [r.if ?? '', ...r.then]) names(text);
+					check(t, f.columns ?? [], 'tick' in r.when ? r.when.tick : r.when.press);
+				}
+				if (f.kind === 'table')
+					for (const r of valueOf(f) as Row[]) if (r.link) check(t, [], signed(r.link.table).text);
+			}
+	return out;
+}
+
+describe('the showcase of the older sheet', () => {
+	const older = fromDoc(parse(JSON.stringify(showcase)), 'Showcase');
+	const room = open(older);
+
+	it('plays on where it stood', () => {
+		expect(room.value('Mira', 'HP')).toEqual({ cur: 7, max: 12 });
+		expect(room.answer('Mira', 'Defense')).toBe('12');
+		const [turn] = room.find('Showcase').fields;
+		expect(turn).toMatchObject({ label: 'Turn', kind: 'clock', value: 1 });
+		expect(room.value('Mira', 'Inventory')).toHaveLength(3);
+		expect(room.table.about.templates!.map((t) => t.thing.name)).toEqual(['Basic']);
+	});
+
+	it('has a Move of its own on each sheet, where the button stood', () => {
+		const moves = ['Mira', 'Bram'].map((n) => room.held(n).find((t) => t.name === 'Drink potion')!);
+		expect(moves.map((m) => m.kind)).toEqual(['move', 'move']);
+		expect(moves[0].id).not.toBe(moves[1].id);
+		const button = showcase.characters[0].fields.find((f) => f.kind === 'button')!;
+		expect(moves[0].spot).toEqual({ tab: button.tab, box: button.box });
+		const press = (name: string) =>
+			fieldOf(room.find(name), 'HP')!.rules!.flatMap((r) =>
+				'press' in r.when ? r.when.press : []
+			);
+		expect([press('Mira'), press('Bram')]).toEqual(moves.map((m) => [`${m.id}!`]));
+	});
+
+	it('names nothing that is not there, and leaves nothing behind', () => {
+		expect(loose(room.table.tree.all())).toEqual([]);
+		const rules = room.table.tree.all().flatMap((t) => t.fields.flatMap((f) => f.rules ?? []));
+		expect(rules).toHaveLength(4);
+		expect(said(older.left)).toEqual([]);
+	});
+});
+
+const box = { x: 0, y: 0, w: 240, h: 88 };
+
+describe('older versions', () => {
+	it('opens a version 1 file', () => {
+		const older = old({
+			version: 1,
+			clocks: [{ id: 'k', name: '回合', now: 3 }],
+			templates: [
+				{
+					id: 't',
+					name: '唯心空洞',
+					fields: [
+						{ id: 'look', label: '外貌描述', kind: 'text' },
+						{ id: 'hp', label: 'HP', kind: 'resource', box: { x: 0, y: 1, w: 4, h: 1 } }
+					]
+				}
+			],
+			characters: [
+				{
+					id: 'c',
+					name: '以諾',
+					template: 't',
+					values: { look: '黑發藍瞳', hp: { cur: 3, max: 5 } },
+					statuses: [{ id: 's', name: '慈悲', clock: 'k', since: 2, lasts: 2 }]
+				}
+			]
+		});
+		const room = open(older);
+		expect(room.value('以諾', 'HP')).toEqual({ cur: 3, max: 5 });
+		expect(room.value('以諾', '外貌描述')).toBe('黑發藍瞳');
+		expect(room.value('以諾', 'Statuses')).toHaveLength(1);
+		expect(room.value('Old', '回合')).toBe(3);
+		expect(loose(room.table.tree.all())).toEqual([]);
+	});
+
+	it('opens a version 2 file, and says what of it was dropped', () => {
+		const v2 = {
+			version: 2,
+			clocks: [
+				{ id: 'turn', name: 'Turn', now: 7 },
+				{
+					id: 'round',
+					name: 'Round',
+					now: 1,
+					rules: [{ id: 'r', when: { tick: 'turn' }, then: [] }]
+				}
+			],
+			templates: [],
+			characters: [
+				{
+					id: 'ash',
+					name: 'Ash',
+					tabs: [{ id: 'main', name: 'Main' }],
+					fields: [
+						{ id: 'hp', label: 'HP', kind: 'number', tab: 'main', box },
+						{ id: 'left', label: 'Left', kind: 'formula', formula: '@turn - @hp', tab: 'main', box }
+					],
+					values: { hp: 5 },
+					statuses: [{ id: '1', name: 'Poisoned', clock: 'turn', since: 5, lasts: 3 }]
+				}
+			],
+			presets: [{ id: 'p', name: 'Poison', clock: 'turn', rules: [] }]
+		};
+		const room = open(old(v2));
+		expect(room.answer('Ash', 'Left')).toBe('2');
+		const [row] = room.value('Ash', 'Statuses') as Row[];
+		expect(Object.values(row.cells)).toEqual(['Poisoned', 1]);
+		expect(loose(room.table.tree.all())).toEqual([]);
+		expect(said(droppedBy(v2))).toEqual(['The ready-made statuses.', 'The rules on clocks.']);
+		expect(droppedBy(showcase)).toEqual([]);
+	});
+});
+
+const PNG = 'data:image/png;base64,iVBORw0KGgo=';
+
+/** A file with one of all that an older sheet could hold. */
+function full(): Doc {
+	const tabs = [{ id: 'main', name: 'Main' }];
+	const at = { tab: 'main', box };
+	const text: Column = { id: 'name', name: 'Name', kind: 'text' };
+	const number = (id: string, name: string): Column => ({ id, name, kind: 'number' });
+	const place = (id: string): Field[] => [
+		{ id: `${id}x`, label: 'X', kind: 'number', ...at },
+		{ id: `${id}y`, label: 'Y', kind: 'number', ...at }
+	];
+	return {
+		version: 3,
+		clocks: [{ id: 'turn', name: 'Turn', now: 2 }],
+		log: [{ id: 'l', at: 1, text: 'Mira is hit' }],
+		templates: [
+			{
+				id: 'hero',
+				name: 'Hero',
+				tabs,
+				fields: [
+					{ id: 'go', label: 'Go', kind: 'button', ...at },
+					{
+						id: 'luck',
+						label: 'Luck',
+						kind: 'number',
+						...at,
+						rules: [
+							{ id: 'a', when: { press: 'go' }, then: ['@luck += 1'] },
+							{ id: 'b', when: { tick: 'turn' }, then: ['@luck -= 1'] }
+						]
+					},
+					{ id: 'list', label: 'Talents', kind: 'entries', ...at }
+				]
+			}
+		],
+		characters: [
+			{
+				id: 'mira',
+				name: 'Mira',
+				tabs,
+				fields: [
+					...place('m'),
+					{ id: 'odd id', label: 'Aim', kind: 'number', ...at },
+					{ id: 'face', label: 'Picture', kind: 'image', ...at },
+					{ id: 'hit', label: 'Hit', kind: 'button', ...at, showIf: '@{odd id} > 1' },
+					{ id: 'sum', label: 'Sum', kind: 'formula', formula: '@{odd id} + @{gm!gold}', ...at },
+					{ id: 'arm', label: 'Arm', kind: 'choice', from: 'gm!loot', ...at },
+					{ id: 'aim2', label: 'Aim', kind: 'text', ...at },
+					{ id: 'none', label: '', kind: 'text', ...at },
+					{ id: 'cur', label: '{Curly}', kind: 'text', ...at },
+					{
+						id: 'talents',
+						label: 'Talents',
+						kind: 'entries',
+						tab: 'main',
+						box: { x: 0, y: 160, w: 240, h: 240 }
+					},
+					{ id: 'long', label: 'Long', kind: 'text', ...at },
+					{ id: 'many', label: 'Many', kind: 'formula', formula: 'COUNTA(@talents)', ...at },
+					{
+						id: 'bag',
+						label: 'Bag',
+						kind: 'table',
+						from: 'gm!loot',
+						...at,
+						columns: [text, { id: 'pic', name: 'Look', kind: 'image' }]
+					}
+				],
+				values: {
+					mx: 3,
+					my: 2,
+					'odd id': 4,
+					face: PNG,
+					arm: 'Axe',
+					long: 'x'.repeat(20_001),
+					talents: [
+						{ name: 'Sharp', text: 'Sees much' },
+						{ name: '', text: 'No name' }
+					],
+					bag: [
+						{ id: 'r', cells: { name: 'Axe', pic: PNG }, link: { table: 'gm!loot', row: 'axe' } }
+					]
+				}
+			},
+			{
+				id: 'gm',
+				name: 'Keeper',
+				hidden: true,
+				tabs,
+				fields: [
+					{ id: 'gold', label: 'Gold', kind: 'number', ...at },
+					{
+						id: 'loot',
+						label: 'Loot',
+						kind: 'table',
+						...at,
+						columns: [text, number('w', 'Weight')]
+					},
+					{
+						id: 'mobs',
+						label: 'Mobs',
+						kind: 'table',
+						...at,
+						columns: [text, number('ax', 'X'), number('ay', 'Y'), number('s', 'Size')]
+					},
+					{
+						id: 'board',
+						label: 'Fight',
+						kind: 'board',
+						across: 'X',
+						down: 'Y',
+						span: 'Size',
+						from: 'gm!mobs',
+						picture: PNG,
+						tab: 'main',
+						box: { x: 0, y: 0, w: 480, h: 480 }
+					},
+					{ id: 'places', label: 'Places', kind: 'table', ...at, columns: [text] },
+					{
+						id: 'map',
+						label: 'Town',
+						kind: 'map',
+						from: 'gm!places',
+						parents: { inn: '', room: 'inn' },
+						...at
+					}
+				],
+				values: {
+					gold: 6,
+					loot: [{ id: 'axe', cells: { name: 'Axe', w: 2 } }],
+					mobs: [
+						{ id: 'ogre', cells: { name: 'Ogre', ax: 5, ay: 5, s: 2 } },
+						{ id: 'rat', cells: { name: 'Rat' } }
+					],
+					places: [
+						{ id: 'inn', cells: { name: 'Inn' } },
+						{ id: 'room', cells: { name: 'Room 3' } },
+						{ id: 'well', cells: { name: 'Well' } }
+					],
+					map: 'room'
+				}
+			}
+		]
+	};
+}
+
+describe('all an older sheet could hold', () => {
+	const older = old(full());
+	const kept = new Map([...older.pictures.keys()].map((word) => [word, '/api/pictures/a.png']));
+	const room = open({ ...older, file: withPictures(older.file, kept) });
+
+	it('keeps what is hidden the GM’s', () => {
+		room.table.join('bob', 'Bob');
+		expect(room.find('Keeper')).toMatchObject({ seen: [], owner: 'GM' });
+		expect(JSON.stringify(room.table.view('bob'))).not.toMatch(/Keeper|Fight|Town|Ogre/);
+	});
+
+	it('goes on meaning the same', () => {
+		// The list of talents itself is no more, which is said.
+		expect(loose(room.table.tree.all())).toEqual(['Mira: talents']);
+		expect(room.answer('Mira', 'Sum')).toBe('10');
+		const arm = fieldOf(
+			room.table.view('gina').things.find((t) => t.name === 'Mira')!,
+			'Arm'
+		)!;
+		expect(arm.options).toEqual(['Axe']);
+		const [hero] = room.table.about.templates!;
+		const luck = (hero.thing.fields as Field[]).find((f) => f.label === 'Luck')!;
+		const turn = room.find('Old');
+		expect(luck.rules!.map((r) => r.when)).toEqual([
+			{ press: `${hero.thing.holds![0].id}!` },
+			{ tick: `${turn.id}!${turn.fields[0].id}` }
+		]);
+	});
+
+	it('follows the row that was taken from another table', () => {
+		const { table } = room;
+		const loot = fieldOf(room.find('Keeper'), 'Loot')!;
+		const at = { id: room.find('Keeper').id, field: loot.id };
+		table.handle('gina', {
+			t: 'cell',
+			...at,
+			row: 'axe',
+			column: 'name',
+			text: 'Hatchet'
+		} as never);
+		table.changes();
+		table.settle();
+		expect((room.value('Mira', 'Bag') as Row[])[0].cells.name).toBe('Hatchet');
+	});
+
+	it('sets a board as a scene, with what stood on it in its square', () => {
+		expect(room.held('Fight').map((t) => [t.name, t.kind, t.x, t.y])).toEqual([
+			['Mira', 'character', 2, 1],
+			['Ogre', 'item', 4, 4],
+			['Rat', 'item', undefined, undefined]
+		]);
+		expect(room.value('Ogre', 'Size')).toBe(2);
+		expect(room.value('Fight', 'Columns')).toBe(10);
+		expect(room.value('Fight', 'Picture')).toBe('/api/pictures/a.png');
+	});
+
+	it('sets a map as scenes inside scenes', () => {
+		expect(room.held('Town').map((t) => [t.name, t.kind, t.x === undefined])).toEqual([
+			['Inn', 'scene', false],
+			['Well', 'scene', true]
+		]);
+		expect(room.held('Inn').map((t) => t.name)).toEqual(['Room 3']);
+	});
+
+	it('makes a note of each entry, where the list stood', () => {
+		const notes = room.held('Mira').filter((t) => t.kind === 'note');
+		expect(notes.map((t) => [t.name, valueOf(t.fields[0])])).toEqual([
+			['Sharp', 'Sees much'],
+			['Talents', 'No name']
+		]);
+		expect(notes.map((t) => t.spot!.box)).toEqual([
+			{ x: 0, y: 160, w: 240, h: 112 },
+			{ x: 0, y: 280, w: 240, h: 112 }
+		]);
+	});
+
+	it('takes its pictures out, each once', () => {
+		expect([...older.pictures.values()]).toEqual([PNG]);
+		expect(JSON.stringify(older.file)).not.toContain('data:');
+		expect(room.value('Mira', 'Picture')).toBe('/api/pictures/a.png');
+		expect((room.value('Mira', 'Bag') as Row[])[0].cells.pic).toBe('/api/pictures/a.png');
+	});
+
+	it('says what stays behind, and why', () => {
+		expect(said(older.left).sort()).toMatchInlineSnapshot(`
+			[
+			  "Aim on Mira is called Aim 2 here.",
+			  "Fight on Keeper: the numbers X, Y no longer say where a token stands.",
+			  "Hit on Mira: a Move always shows, so its condition is on its dice.",
+			  "Long on Mira: all past its first 20000 letters.",
+			  "Many on Mira names Talents, which stays behind.",
+			  "Talents on Mira: each entry is a note now, and the list’s own name stays behind.",
+			  "Talents on the template Hero: it has no place on one here.",
+			  "The log.",
+			  "Town on Keeper: where the group stood on it.",
+			  "{Curly} on Mira is called (Curly) here.",
+			]
+		`);
+	});
+});
+
+describe('a sheet past what a thing holds', () => {
+	it('leaves the last fields and says which, and what names them', () => {
+		const doc = full();
+		const [mira] = doc.characters;
+		const at = { tab: 'main', box };
+		for (let i = 0; i < 200; i++)
+			mira.fields.push({ id: `f${i}`, label: `Skill ${i}`, kind: 'number', ...at });
+		mira.fields[4] = { ...mira.fields[4], showIf: '@f199 > 1' };
+		const { file, left } = old(doc);
+		expect(() => open({ file, left, pictures: new Map() })).not.toThrow();
+		expect(said(left)).toContain('Skill 199 on Mira: a thing holds at most 200 fields.');
+		expect(said(left)).toContain('Hit on Mira names Skill 199, which stays behind.');
+	});
+});

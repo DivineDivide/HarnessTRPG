@@ -1,0 +1,568 @@
+{
+	"version": 3,
+	"clocks": [
+		{
+			"id": "31c5d64f-2f00-4dde-95c3-694551c23673",
+			"name": "Turn",
+			"now": 1
+		}
+	],
+	"templates": [
+		{
+			"id": "a1f416e7-862a-4281-bee5-20d58a1c944a",
+			"name": "Basic",
+			"tabs": [
+				{
+					"id": "133108bb-160c-4a7a-9f05-80249b29c782",
+					"name": "Main"
+				}
+			],
+			"fields": [
+				{
+					"id": "ddb48050-25b8-453a-9f2a-8794bb15f175",
+					"label": "HP",
+					"kind": "resource",
+					"tab": "133108bb-160c-4a7a-9f05-80249b29c782",
+					"box": {
+						"x": 0,
+						"y": 0,
+						"w": 240,
+						"h": 88
+					}
+				},
+				{
+					"id": "22386e40-61cb-4387-bdcd-7b55e5206d20",
+					"label": "Notes",
+					"kind": "text",
+					"tab": "133108bb-160c-4a7a-9f05-80249b29c782",
+					"box": {
+						"x": 0,
+						"y": 104,
+						"w": 480,
+						"h": 160
+					}
+				},
+				{
+					"id": "18a98f27-5c13-4717-abe4-5ef4dc3da167",
+					"label": "Statuses",
+					"kind": "table",
+					"tab": "133108bb-160c-4a7a-9f05-80249b29c782",
+					"box": {
+						"x": 0,
+						"y": 280,
+						"w": 480,
+						"h": 160
+					},
+					"columns": [
+						{
+							"id": "0c7d9ffa-6917-4cbb-972f-bc515cb1ccfb",
+							"name": "Name",
+							"kind": "text"
+						},
+						{
+							"id": "ef15db82-e8fe-4730-9e95-889d63d32223",
+							"name": "Stacks",
+							"kind": "number"
+						},
+						{
+							"id": "dc9b0753-41c3-4f1a-9961-21276e5d3157",
+							"name": "Left",
+							"kind": "number",
+							"rules": [
+								{
+									"id": "d2d1458f-8ee3-4d79-9df6-9d6badca34cc",
+									"when": {
+										"tick": "31c5d64f-2f00-4dde-95c3-694551c23673"
+									},
+									"if": "@dc9b0753-41c3-4f1a-9961-21276e5d3157 > 0",
+									"then": ["@dc9b0753-41c3-4f1a-9961-21276e5d3157 -= 1"]
+								}
+							]
+						}
+					]
+				}
+			]
+		}
+	],
+	"characters": [
+		{
+			"id": "bb25e648-51a3-42d6-8f56-eea7fc4e82c8",
+			"name": "Mira",
+			"tabs": [
+				{
+					"id": "0607fb89-ec59-4604-8bbf-d8d70dddc9da",
+					"name": "Start here"
+				},
+				{
+					"id": "133108bb-160c-4a7a-9f05-80249b29c782",
+					"name": "Sheet"
+				}
+			],
+			"fields": [
+				{
+					"id": "ddb48050-25b8-453a-9f2a-8794bb15f175",
+					"label": "HP",
+					"kind": "resource",
+					"tab": "133108bb-160c-4a7a-9f05-80249b29c782",
+					"box": {
+						"x": -416,
+						"y": -208,
+						"w": 256,
+						"h": 80
+					},
+					"bar": true,
+					"rules": [
+						{
+							"id": "a3744f8b-0def-4fe0-bb7d-817ff893403f",
+							"when": {
+								"tick": "31c5d64f-2f00-4dde-95c3-694551c23673"
+							},
+							"if": "SUMIF(@18a98f27-5c13-4717-abe4-5ef4dc3da167[0c7d9ffa-6917-4cbb-972f-bc515cb1ccfb], \"Poison\", @18a98f27-5c13-4717-abe4-5ef4dc3da167[dc9b0753-41c3-4f1a-9961-21276e5d3157]) > 0",
+							"then": ["@ddb48050-25b8-453a-9f2a-8794bb15f175 -= 1"]
+						},
+						{
+							"id": "8d402d69-2160-4e5c-b7bf-726a53d3380b",
+							"when": {
+								"press": "ec0935ff-57ef-41f0-aa18-940b988fe527"
+							},
+							"if": "SUMIF(@af57ee21-b43b-4bbe-b819-ec83249ac815[7e91f6ab-34de-490c-819b-95381767022b], \"Healing potion\", @af57ee21-b43b-4bbe-b819-ec83249ac815[4d8ee0f5-be9c-4717-8eb2-6009bd0cb156]) > 0",
+							"then": ["@ddb48050-25b8-453a-9f2a-8794bb15f175 += 1d6"]
+						}
+					]
+				},
+				{
+					"id": "18a98f27-5c13-4717-abe4-5ef4dc3da167",
+					"label": "Statuses",
+					"kind": "table",
+					"tab": "133108bb-160c-4a7a-9f05-80249b29c782",
+					"box": {
+						"x": -416,
+						"y": -16,
+						"w": 544,
+						"h": 128
+					},
+					"columns": [
+						{
+							"id": "0c7d9ffa-6917-4cbb-972f-bc515cb1ccfb",
+							"name": "Name",
+							"kind": "text"
+						},
+						{
+							"id": "ef15db82-e8fe-4730-9e95-889d63d32223",
+							"name": "Stacks",
+							"kind": "number"
+						},
+						{
+							"id": "dc9b0753-41c3-4f1a-9961-21276e5d3157",
+							"name": "Left",
+							"kind": "number",
+							"rules": [
+								{
+									"id": "d2d1458f-8ee3-4d79-9df6-9d6badca34cc",
+									"when": {
+										"tick": "31c5d64f-2f00-4dde-95c3-694551c23673"
+									},
+									"if": "@dc9b0753-41c3-4f1a-9961-21276e5d3157 > 0",
+									"then": ["@dc9b0753-41c3-4f1a-9961-21276e5d3157 -= 1"]
+								}
+							]
+						}
+					]
+				},
+				{
+					"id": "33b7a6fc-fd87-4eec-945a-1015171a0b14",
+					"label": "Start here",
+					"kind": "text",
+					"tab": "0607fb89-ec59-4604-8bbf-d8d70dddc9da",
+					"box": {
+						"x": -352,
+						"y": -144,
+						"w": 704,
+						"h": 288
+					},
+					"hideLabel": true
+				},
+				{
+					"id": "ec0935ff-57ef-41f0-aa18-940b988fe527",
+					"label": "Drink potion",
+					"kind": "button",
+					"tab": "133108bb-160c-4a7a-9f05-80249b29c782",
+					"box": {
+						"x": -416,
+						"y": -96,
+						"w": 256,
+						"h": 48
+					}
+				},
+				{
+					"id": "cc7f21ba-2155-4225-bf10-629e996130e2",
+					"label": "Might",
+					"kind": "number",
+					"tab": "133108bb-160c-4a7a-9f05-80249b29c782",
+					"box": {
+						"x": -144,
+						"y": -208,
+						"w": 128,
+						"h": 80
+					}
+				},
+				{
+					"id": "c2b45812-0ca7-4030-901f-1a8e4add1d9a",
+					"label": "Wits",
+					"kind": "number",
+					"tab": "133108bb-160c-4a7a-9f05-80249b29c782",
+					"box": {
+						"x": 0,
+						"y": -208,
+						"w": 128,
+						"h": 80
+					}
+				},
+				{
+					"id": "39a1b6a3-5bad-4d10-8a3f-dc846690f1ce",
+					"label": "Defense",
+					"kind": "formula",
+					"tab": "133108bb-160c-4a7a-9f05-80249b29c782",
+					"box": {
+						"x": -144,
+						"y": -112,
+						"w": 272,
+						"h": 80
+					},
+					"formula": "10 + @cc7f21ba-2155-4225-bf10-629e996130e2"
+				},
+				{
+					"id": "af57ee21-b43b-4bbe-b819-ec83249ac815",
+					"label": "Inventory",
+					"kind": "table",
+					"tab": "133108bb-160c-4a7a-9f05-80249b29c782",
+					"box": {
+						"x": 160,
+						"y": -208,
+						"w": 288,
+						"h": 480
+					},
+					"columns": [
+						{
+							"id": "7e91f6ab-34de-490c-819b-95381767022b",
+							"name": "Name",
+							"kind": "text",
+							"box": {
+								"x": 0,
+								"y": 0,
+								"w": 160,
+								"h": 64
+							}
+						},
+						{
+							"id": "4d8ee0f5-be9c-4717-8eb2-6009bd0cb156",
+							"name": "Qty",
+							"kind": "number",
+							"box": {
+								"x": 160,
+								"y": 0,
+								"w": 80,
+								"h": 64
+							},
+							"rules": [
+								{
+									"id": "675eb7af-841c-4511-86a3-16632ebb8ec7",
+									"when": {
+										"press": "ec0935ff-57ef-41f0-aa18-940b988fe527"
+									},
+									"if": "AND(@7e91f6ab-34de-490c-819b-95381767022b = \"Healing potion\", @4d8ee0f5-be9c-4717-8eb2-6009bd0cb156 > 0)",
+									"then": ["@4d8ee0f5-be9c-4717-8eb2-6009bd0cb156 -= 1"]
+								}
+							]
+						},
+						{
+							"id": "9073ce56-d391-415a-8e01-c29930ce14ae",
+							"name": "Note",
+							"kind": "text",
+							"box": {
+								"x": 0,
+								"y": 64,
+								"w": 240,
+								"h": 64
+							}
+						}
+					],
+					"cards": true
+				}
+			],
+			"values": {
+				"ddb48050-25b8-453a-9f2a-8794bb15f175": {
+					"cur": 7,
+					"max": 12
+				},
+				"18a98f27-5c13-4717-abe4-5ef4dc3da167": [
+					{
+						"id": "6072d48e-ebb0-4023-8233-93d6da512f31",
+						"cells": {
+							"0c7d9ffa-6917-4cbb-972f-bc515cb1ccfb": "Poison",
+							"ef15db82-e8fe-4730-9e95-889d63d32223": 1,
+							"dc9b0753-41c3-4f1a-9961-21276e5d3157": 3
+						}
+					}
+				],
+				"33b7a6fc-fd87-4eec-945a-1015171a0b14": "## Try these, in any order\n\n1. Press **Next** on the Turn clock above. Mira's Poison counts down, and costs her 1 HP each turn until it runs out. **Back** puts the turn back.\n2. On the **Sheet** tab, press **Drink potion**. The room rolls 1d6 for HP and uses up a Healing potion, and everyone sees the same roll. ⌘Z takes it back.\n3. Open this page's link in a second window, or send it to a friend, and change something in one. The other follows at once.\n4. Open the chat, bottom right, and ask for a change, such as *Give Bram a Luck track of 3 boxes*. It drafts the change for you to apply. This room has 5 prompts.\n5. Press **Edit layout** to move fields, or drag new ones in from the left.\n\nThis room deletes itself a day after it was made. **Export** keeps a copy.",
+				"ec0935ff-57ef-41f0-aa18-940b988fe527": "",
+				"cc7f21ba-2155-4225-bf10-629e996130e2": 2,
+				"c2b45812-0ca7-4030-901f-1a8e4add1d9a": 4,
+				"39a1b6a3-5bad-4d10-8a3f-dc846690f1ce": "",
+				"af57ee21-b43b-4bbe-b819-ec83249ac815": [
+					{
+						"id": "b7146750-fa13-4f87-b124-a67b8980174a",
+						"cells": {
+							"7e91f6ab-34de-490c-819b-95381767022b": "Healing potion",
+							"4d8ee0f5-be9c-4717-8eb2-6009bd0cb156": 2,
+							"9073ce56-d391-415a-8e01-c29930ce14ae": "1d6 HP"
+						}
+					},
+					{
+						"id": "92e9b85f-d3a8-4be1-ad6b-dce7e08ac9ec",
+						"cells": {
+							"7e91f6ab-34de-490c-819b-95381767022b": "Lantern",
+							"4d8ee0f5-be9c-4717-8eb2-6009bd0cb156": 1,
+							"9073ce56-d391-415a-8e01-c29930ce14ae": "Burns till dawn"
+						}
+					},
+					{
+						"id": "dd94912a-6fd6-46e7-817f-c400b31b30a0",
+						"cells": {
+							"7e91f6ab-34de-490c-819b-95381767022b": "Rope",
+							"4d8ee0f5-be9c-4717-8eb2-6009bd0cb156": 1,
+							"9073ce56-d391-415a-8e01-c29930ce14ae": "Fifty feet"
+						}
+					}
+				]
+			}
+		},
+		{
+			"id": "e24ba744-62db-4894-927d-e8cdef73b6c8",
+			"name": "Bram",
+			"tabs": [
+				{
+					"id": "133108bb-160c-4a7a-9f05-80249b29c782",
+					"name": "Sheet"
+				}
+			],
+			"fields": [
+				{
+					"id": "ddb48050-25b8-453a-9f2a-8794bb15f175",
+					"label": "HP",
+					"kind": "resource",
+					"tab": "133108bb-160c-4a7a-9f05-80249b29c782",
+					"box": {
+						"x": -416,
+						"y": -208,
+						"w": 256,
+						"h": 80
+					},
+					"bar": true,
+					"rules": [
+						{
+							"id": "a3744f8b-0def-4fe0-bb7d-817ff893403f",
+							"when": {
+								"tick": "31c5d64f-2f00-4dde-95c3-694551c23673"
+							},
+							"if": "SUMIF(@18a98f27-5c13-4717-abe4-5ef4dc3da167[0c7d9ffa-6917-4cbb-972f-bc515cb1ccfb], \"Poison\", @18a98f27-5c13-4717-abe4-5ef4dc3da167[dc9b0753-41c3-4f1a-9961-21276e5d3157]) > 0",
+							"then": ["@ddb48050-25b8-453a-9f2a-8794bb15f175 -= 1"]
+						},
+						{
+							"id": "8d402d69-2160-4e5c-b7bf-726a53d3380b",
+							"when": {
+								"press": "ec0935ff-57ef-41f0-aa18-940b988fe527"
+							},
+							"if": "SUMIF(@af57ee21-b43b-4bbe-b819-ec83249ac815[7e91f6ab-34de-490c-819b-95381767022b], \"Healing potion\", @af57ee21-b43b-4bbe-b819-ec83249ac815[4d8ee0f5-be9c-4717-8eb2-6009bd0cb156]) > 0",
+							"then": ["@ddb48050-25b8-453a-9f2a-8794bb15f175 += 1d6"]
+						}
+					]
+				},
+				{
+					"id": "18a98f27-5c13-4717-abe4-5ef4dc3da167",
+					"label": "Statuses",
+					"kind": "table",
+					"tab": "133108bb-160c-4a7a-9f05-80249b29c782",
+					"box": {
+						"x": -416,
+						"y": -16,
+						"w": 544,
+						"h": 128
+					},
+					"columns": [
+						{
+							"id": "0c7d9ffa-6917-4cbb-972f-bc515cb1ccfb",
+							"name": "Name",
+							"kind": "text"
+						},
+						{
+							"id": "ef15db82-e8fe-4730-9e95-889d63d32223",
+							"name": "Stacks",
+							"kind": "number"
+						},
+						{
+							"id": "dc9b0753-41c3-4f1a-9961-21276e5d3157",
+							"name": "Left",
+							"kind": "number",
+							"rules": [
+								{
+									"id": "d2d1458f-8ee3-4d79-9df6-9d6badca34cc",
+									"when": {
+										"tick": "31c5d64f-2f00-4dde-95c3-694551c23673"
+									},
+									"if": "@dc9b0753-41c3-4f1a-9961-21276e5d3157 > 0",
+									"then": ["@dc9b0753-41c3-4f1a-9961-21276e5d3157 -= 1"]
+								}
+							]
+						}
+					]
+				},
+				{
+					"id": "ec0935ff-57ef-41f0-aa18-940b988fe527",
+					"label": "Drink potion",
+					"kind": "button",
+					"tab": "133108bb-160c-4a7a-9f05-80249b29c782",
+					"box": {
+						"x": -416,
+						"y": -96,
+						"w": 256,
+						"h": 48
+					}
+				},
+				{
+					"id": "cc7f21ba-2155-4225-bf10-629e996130e2",
+					"label": "Might",
+					"kind": "number",
+					"tab": "133108bb-160c-4a7a-9f05-80249b29c782",
+					"box": {
+						"x": -144,
+						"y": -208,
+						"w": 128,
+						"h": 80
+					}
+				},
+				{
+					"id": "c2b45812-0ca7-4030-901f-1a8e4add1d9a",
+					"label": "Wits",
+					"kind": "number",
+					"tab": "133108bb-160c-4a7a-9f05-80249b29c782",
+					"box": {
+						"x": 0,
+						"y": -208,
+						"w": 128,
+						"h": 80
+					}
+				},
+				{
+					"id": "39a1b6a3-5bad-4d10-8a3f-dc846690f1ce",
+					"label": "Defense",
+					"kind": "formula",
+					"tab": "133108bb-160c-4a7a-9f05-80249b29c782",
+					"box": {
+						"x": -144,
+						"y": -112,
+						"w": 272,
+						"h": 80
+					},
+					"formula": "10 + @cc7f21ba-2155-4225-bf10-629e996130e2"
+				},
+				{
+					"id": "af57ee21-b43b-4bbe-b819-ec83249ac815",
+					"label": "Inventory",
+					"kind": "table",
+					"tab": "133108bb-160c-4a7a-9f05-80249b29c782",
+					"box": {
+						"x": 160,
+						"y": -208,
+						"w": 288,
+						"h": 480
+					},
+					"columns": [
+						{
+							"id": "7e91f6ab-34de-490c-819b-95381767022b",
+							"name": "Name",
+							"kind": "text",
+							"box": {
+								"x": 0,
+								"y": 0,
+								"w": 160,
+								"h": 64
+							}
+						},
+						{
+							"id": "4d8ee0f5-be9c-4717-8eb2-6009bd0cb156",
+							"name": "Qty",
+							"kind": "number",
+							"box": {
+								"x": 160,
+								"y": 0,
+								"w": 80,
+								"h": 64
+							},
+							"rules": [
+								{
+									"id": "675eb7af-841c-4511-86a3-16632ebb8ec7",
+									"when": {
+										"press": "ec0935ff-57ef-41f0-aa18-940b988fe527"
+									},
+									"if": "AND(@7e91f6ab-34de-490c-819b-95381767022b = \"Healing potion\", @4d8ee0f5-be9c-4717-8eb2-6009bd0cb156 > 0)",
+									"then": ["@4d8ee0f5-be9c-4717-8eb2-6009bd0cb156 -= 1"]
+								}
+							]
+						},
+						{
+							"id": "9073ce56-d391-415a-8e01-c29930ce14ae",
+							"name": "Note",
+							"kind": "text",
+							"box": {
+								"x": 0,
+								"y": 64,
+								"w": 240,
+								"h": 64
+							}
+						}
+					],
+					"cards": true
+				}
+			],
+			"values": {
+				"ddb48050-25b8-453a-9f2a-8794bb15f175": {
+					"cur": 10,
+					"max": 10
+				},
+				"18a98f27-5c13-4717-abe4-5ef4dc3da167": [],
+				"ec0935ff-57ef-41f0-aa18-940b988fe527": "",
+				"cc7f21ba-2155-4225-bf10-629e996130e2": 4,
+				"c2b45812-0ca7-4030-901f-1a8e4add1d9a": 1,
+				"39a1b6a3-5bad-4d10-8a3f-dc846690f1ce": "",
+				"af57ee21-b43b-4bbe-b819-ec83249ac815": [
+					{
+						"id": "b7146750-fa13-4f87-b124-a67b8980174a",
+						"cells": {
+							"7e91f6ab-34de-490c-819b-95381767022b": "Healing potion",
+							"4d8ee0f5-be9c-4717-8eb2-6009bd0cb156": 2,
+							"9073ce56-d391-415a-8e01-c29930ce14ae": "1d6 HP"
+						}
+					},
+					{
+						"id": "1bf8139e-9963-42b0-85a0-db5af6656d35",
+						"cells": {
+							"7e91f6ab-34de-490c-819b-95381767022b": "Shield",
+							"4d8ee0f5-be9c-4717-8eb2-6009bd0cb156": 1,
+							"9073ce56-d391-415a-8e01-c29930ce14ae": "Dented, still good"
+						}
+					},
+					{
+						"id": "58f283c9-dfdb-47a5-b917-417e451e3442",
+						"cells": {
+							"7e91f6ab-34de-490c-819b-95381767022b": "Rations",
+							"4d8ee0f5-be9c-4717-8eb2-6009bd0cb156": 3,
+							"9073ce56-d391-415a-8e01-c29930ce14ae": "Hard bread"
+						}
+					}
+				]
+			}
+		}
+	]
+}
