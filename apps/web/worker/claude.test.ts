@@ -1,5 +1,6 @@
 import { apply } from 'engine/sync';
 import { describe, expect, it } from 'vitest';
+import { CAPS } from './caps';
 import { run } from './claude';
 import { fieldOf } from './fields';
 import type { ClientMessage, View } from './protocol';
@@ -113,6 +114,23 @@ describe('a draft', () => {
 		expect(fieldOf(thing('Bo'), 'Might')!.value).toBe(4);
 	});
 
+	it('leaves no answer behind when it is refused', () => {
+		const { table, thing, at, by } = game();
+		by('bob', { t: 'addField', id: thing('Bo').id, label: 'Twice', text: '=Might * 2' });
+		const twice = () =>
+			fieldOf(
+				table.view('bob').things.find((t) => t.name === 'Bo')!,
+				'Twice'
+			)!;
+		expect(twice().value).toBe('8');
+		const might = { t: 'field', ...at('Bo', 'Might'), text: '50' };
+		// One that can't be read is looked at among the names there are, and so among the answers.
+		const wrong = { t: 'addField', id: thing('Bo').id, label: 'X', text: '=(', kind: 'formula' };
+		expect(refusal(() => run(table, 'bob', 's', list(might, wrong))).at).toBe(1);
+		table.rollback();
+		expect(twice().value).toBe('8');
+	});
+
 	it('holds only what is listed, and only so much', () => {
 		const { table, thing, at } = game();
 		const id = thing('Bo').id;
@@ -135,9 +153,9 @@ describe('a draft', () => {
 			expect(refusal(() => run(table, 'gina', 's', [m])).message, JSON.stringify(m)).toBe(
 				"A draft can't hold that."
 			);
-		const many = Array(301).fill({ t: 'field', ...at('Bo', 'Might'), text: '+1' });
+		const many = Array(CAPS.draft + 1).fill({ t: 'field', ...at('Bo', 'Might'), text: '+1' });
 		for (const wrong of [[], many, 'x', undefined])
-			expect(refusal(() => run(table, 'gina', 's', wrong)).message).toMatch(/1 to 300/);
+			expect(refusal(() => run(table, 'gina', 's', wrong)).message).toMatch(/1 to 1000/);
 		const huge = { t: 'field', ...at('Bo', 'Might'), text: 'x'.repeat(20_001) };
 		expect(refusal(() => run(table, 'gina', 's', [huge])).message).toMatch(/20000 letters/);
 	});

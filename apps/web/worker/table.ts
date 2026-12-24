@@ -123,13 +123,13 @@ export class Table {
 
 	/** What its formulas come to, worked out once for all who look before the next change. */
 	get answers(): Answers {
-		if (this.wasAbout || this.tree.touched().length) return new Answers(this);
+		if (this.aboutCopied || this.tree.changing) return new Answers(this);
 		return (this.worked ??= new Answers(this));
 	}
 
 	/** What its Moves and buttons would do, worked out once as `answers` are. */
 	get buttons(): Buttons {
-		if (this.wasAbout || this.tree.touched().length) return new Buttons(this);
+		if (this.aboutCopied || this.tree.changing) return new Buttons(this);
 		return (this.pressable ??= new Buttons(this));
 	}
 
@@ -142,7 +142,9 @@ export class Table {
 	pause(): void {
 		keepUp(this);
 		this.caught = true;
+		if (!this.aboutCopied && !this.tree.changing) return;
 		this.aboutCopied = false;
+		this.worked = this.pressable = null;
 		this.tree.pause();
 	}
 
@@ -174,6 +176,8 @@ export class Table {
 
 	rollback(): void {
 		this.nowAbout = this.wasAbout ?? this.nowAbout;
+		// Answers kept amid a step are of what is undone here.
+		if (this.caught) this.worked = this.pressable = null;
 		this.caught = this.aboutCopied = false;
 		this.wasAbout = null;
 		this.tree.rollback();

@@ -155,7 +155,7 @@ export class Tree {
 	private readonly things = new Map<string, Thing>();
 	/** Each thing touched since the last `settle`, as it was; undefined was not there. */
 	private readonly was = new Map<string, Thing | undefined>();
-	/** What `edit` has copied since the last `pause`. */
+	/** What was changed, or copied to be, since the last `pause`. */
 	private readonly copied = new Set<string>();
 	private last = 0;
 	/** How many squares across a thing stands; a table answers for a Size that is a formula. */
@@ -231,7 +231,13 @@ export class Tree {
 
 	private drop(id: string): void {
 		if (!this.was.has(id)) this.was.set(id, this.things.get(id));
+		this.copied.add(id);
 		this.things.delete(id);
+	}
+
+	/** Whether it is amid a change: what is worked out now may be old a line later. */
+	get changing(): boolean {
+		return this.copied.size > 0;
 	}
 
 	/** The things touched since the last `settle`, as they are now; undefined is gone. */
