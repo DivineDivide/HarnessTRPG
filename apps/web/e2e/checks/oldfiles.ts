@@ -154,6 +154,33 @@ test('an old sheet opens as a room, and a workbook joins it', async ({ person },
 	await g.click('.side button|Copy as picture');
 	ok('or saved where the browser refuses', (await saved).suggestedFilename() === 'Mira.png');
 
+	// Its button and its clock play the old rules.
+	const latest = async () => (await g.log())[0] ?? '';
+	const [cur, qty] = ['(\\d+)', 'Inventory Healing potion: Qty 2 → 1'];
+	await g.click('.window [aria-label="Use Drink potion"]');
+	const drunk = async () =>
+		new RegExp(`Drink potion · Mira: HP 7/12 → ${cur}/12, ${qty} \\(1d6=(\\d)\\)$`).exec(
+			await latest()
+		);
+	await soon(
+		'Drink potion heals what it rolled, for one potion',
+		async () => {
+			const m = await drunk();
+			return !!m && Number(m[1]) === 7 + Number(m[2]);
+		},
+		latest
+	);
+	const healed = Number((await drunk())![1]);
+	await g.click('.clocks [aria-label="Turn: Next"]');
+	await soon(
+		'and Next takes a point and a turn of the poison',
+		async () =>
+			(await latest()).endsWith(
+				`Turn 1 → 2 · Mira: HP ${healed}/12 → ${healed - 1}/12, Statuses Poison: Left 3 → 2`
+			),
+		latest
+	);
+
 	// A workbook, dropped on the open room.
 	const before = await names(g);
 	await drop(g, '.playground', await workbook());
