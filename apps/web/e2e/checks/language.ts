@@ -246,7 +246,7 @@ test('one room, read in two languages', async ({ person }) => {
 const english = (names: string[] = []) => `(() => {
 	const seen = new Set();
 	const names = ${J(names)}.sort((a, b) => b.length - a.length);
-	const own = /Harness|TRPG|GM|Claude|Discord|Excel|English|Language|IF(?=\\()|JSON|SVG|KB|https?:\\S*|\\d*[dD]\\d+\\S*|\\.r[ah]?\\b|\\b(Alice|Bob|Carol)\\b|Shift|Alt|Ctrl|Esc|Enter|Delete|Backspace/g;
+	const own = /Harness|TRPG|GM|Claude|Discord|Excel|English|Language|IF(?=\\()|JSON|SVG|KB|https?:\\S*|\\d*[dD]\\d+\\S*|\\.r[ah]?\\b|\\b(Alice|Bob|Carol|Dave|Erin)\\b|Shift|Alt|Ctrl|Esc|Enter|Delete|Backspace/g;
 	const add = (text) => {
 		const left = names.reduce((x, n) => x.replaceAll(n, ''), text ?? '').replace(own, '');
 		if (/[A-Za-z]{2}/.test(left)) seen.add(text.replace(/\\s+/g, ' ').trim());
