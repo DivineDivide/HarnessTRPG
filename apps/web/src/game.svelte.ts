@@ -11,6 +11,7 @@ import { squaresOf, Tokens, type Spot } from './scene/tokens.svelte';
 import { sheetSize } from './sheet/items';
 import { t, told } from './text';
 import { Together } from './together.svelte';
+import { indexOf } from './kinds/text/lists';
 
 interface Landing {
 	/** A thing's id, or the playground. */
@@ -60,6 +61,8 @@ export class Game {
 	/** A file someone is about to add. */
 	readonly taking = new Taking((words) => this.tell(words));
 	things = $derived.by(() => new Map(this.conn.view?.things.map((x) => [x.id, x])));
+	/** Every table this person was sent, by what a text calls it. */
+	tables = $derived(indexOf(this.things.values()));
 	private readonly inside = $derived.by(() => {
 		const out = new Map<string, ViewThing[]>();
 		for (const x of this.things.values())

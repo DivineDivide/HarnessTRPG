@@ -3,6 +3,9 @@ import { Server } from '../../../mcp/testing/claude';
 import { byHand, cellar, heard, leaked, SECRET } from '../cellar';
 import { BASE, ok, soon, test, type Person } from '../lib';
 
+// One after the other, since Vite builds the server for one at a time.
+test.describe.configure({ mode: 'default' });
+
 const room = (p: Person) => p.click('.tree .thing|Cellar');
 const button = (text: string) => `.detail button|${text}`;
 const asking = `.ask[aria-label]`;

@@ -12,6 +12,8 @@
 	import Icon from '../../Icon.svelte';
 	import { t } from '../../text';
 	import type { ValueProps } from '..';
+	import Pager from '../Pager.svelte';
+	import { boxAround, roomBelow, zoomOf } from '../room';
 	import Cell from './Cell.svelte';
 	import Handle from './Handle.svelte';
 	import Pick from './Pick.svelte';
@@ -63,16 +65,12 @@
 
 	const rowBoxes = () => [...(view?.querySelectorAll<HTMLElement>('[data-row]') ?? [])];
 
-	/** The height its rows can have where it stands, in the sheet's own px whatever the zoom. */
+	/** The height its rows can have where it stands. */
 	function roomFor(el: HTMLElement): number {
-		let box = el.parentElement;
-		while (box && !/auto|scroll/.test(getComputedStyle(box).overflowY)) box = box.parentElement;
+		const box = boxAround(el);
 		if (!box) return innerHeight / 2;
-		const zoom = el.getBoundingClientRect().width / el.offsetWidth || 1;
-		const top = (rowBoxes()[0] ?? el).getBoundingClientRect().top - box.getBoundingClientRect().top;
-		const above = top / zoom + box.scrollTop;
-		const under = (foot?.offsetHeight ?? 0) + parseFloat(getComputedStyle(box).paddingBottom) + 4;
-		const room = box.clientHeight - above - under;
+		const under = foot?.offsetHeight ?? 0;
+		const room = roomBelow(box, el, under, rowBoxes()[0]);
 		return room < LOW ? Math.max(LOW, box.clientHeight - under - LOW / 2) : room;
 	}
 
@@ -81,7 +79,7 @@
 		measuring = true;
 		await tick();
 		if (view) {
-			const zoom = view.getBoundingClientRect().width / view.offsetWidth || 1;
+			const zoom = zoomOf(view);
 			const spans = rowBoxes().map((el) => {
 				const { top, bottom } = el.getBoundingClientRect();
 				return { top: top / zoom, bottom: bottom / zoom };
@@ -108,8 +106,7 @@
 			last = now;
 		});
 		watch.observe(view);
-		let box = view.parentElement;
-		while (box && !/auto|scroll/.test(getComputedStyle(box).overflowY)) box = box.parentElement;
+		const box = boxAround(view);
 		if (box) watch.observe(box);
 		return () => watch.disconnect();
 	});
@@ -329,27 +326,7 @@
 				</button>
 			{/if}
 			{#if field.pages && starts.length > 1}
-				<span class="pages" role="group" aria-label={t('Pages of {field}', { field: label })}>
-					<button
-						type="button"
-						class="quiet"
-						disabled={at === 0}
-						aria-label={t('Page before')}
-						onclick={() => flip(-1)}
-					>
-						<span class="turned"><Icon name="fold" /></span>
-					</button>
-					<span aria-live="polite">{t('{n} of {all}', { n: at + 1, all: starts.length })}</span>
-					<button
-						type="button"
-						class="quiet"
-						disabled={at === starts.length - 1}
-						aria-label={t('Next page')}
-						onclick={() => flip(1)}
-					>
-						<Icon name="fold" />
-					</button>
-				</span>
+				<Pager {label} {at} count={starts.length} {flip} />
 			{/if}
 			{#if edit}
 				<form onsubmit={add} data-field="">
@@ -528,15 +505,5 @@
 	form input {
 		flex: 1;
 		min-width: 0;
-	}
-	.pages {
-		display: flex;
-		align-items: center;
-		gap: 2px;
-		color: var(--muted);
-	}
-	.turned {
-		display: grid;
-		rotate: 180deg;
 	}
 </style>

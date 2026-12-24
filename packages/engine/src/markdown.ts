@@ -38,14 +38,22 @@ md.block.ruler.before(
 	{ alt: ['paragraph'] }
 );
 
-// A pick: `{Character!Table}` offers that table's rows by name, `{a|b|c}` its own choices,
-// and the choice is kept in the text, as `{a|b|c=b}`. Braces without `!` or `|` are text.
-const PICK = /^\{([^{}=\n]*[!|][^{}=\n]*)(?:=([^{}\n]*))?\}/;
+// A pick: `{Character!Table}` offers that table's rows by name, `{Table}` one on the same
+// sheet, `{a|b|c}` its own choices, and the choice is kept in the text, as `{a|b|c=b}`. Braces
+// without `!` or `|` are text unless they name such a table.
+const PICK = /^\{([^{}=\n]+)(?:=([^{}\n]*))?\}/;
 
-type Env = { tables?: (ref: string) => string[] | undefined };
+/** A table's rows by name, or none when that names no table. */
+export type Tables = (ref: string) => readonly string[] | undefined;
+/** Where someone can choose: what each of the text's `.pick`s offers, by its `data-at`. */
+export type Offered = { blank: string; value: string; choices: readonly string[] };
+type Env = { tables?: Tables; offered?: Map<number, Offered> };
 type Pick = { ref: string; value: string; pos: number; at: number };
 
-const choicesOf = (ref: string, tables?: Env['tables']): string[] | undefined =>
+/** Lists drawn in one text: any after them stay as typed, or one text could stall the page. */
+export const MOST_PICKS = 200;
+
+const choicesOf = (ref: string, tables?: Tables): readonly string[] | undefined =>
 	ref.includes('|')
 		? ref
 				.split('|')
@@ -57,10 +65,12 @@ md.inline.ruler.after('text', 'pick', (state, silent) => {
 	if (state.src.charCodeAt(state.pos) !== 0x7b) return false;
 	const m = PICK.exec(state.src.slice(state.pos));
 	if (!m) return false;
+	const ref = m[1].trim();
+	if (!/[!|]/.test(ref) && !(state.env as Env).tables?.(ref)) return false;
 	if (!silent) {
 		const t = state.push('pick', '', 0);
 		t.content = m[0];
-		t.meta = { ref: m[1].trim(), value: (m[2] ?? '').trim(), pos: state.pos, at: -1 } as Pick;
+		t.meta = { ref, value: (m[2] ?? '').trim(), pos: state.pos, at: -1 } as Pick;
 	}
 	state.pos += m[0].length;
 	return true;
@@ -73,10 +83,11 @@ md.inline.ruler.after('text', 'pick', (state, silent) => {
 md.core.ruler.after('inline', 'pick_at', (state) => {
 	let line = 0;
 	let earlier = '';
+	let found = 0;
 	for (const block of state.tokens) {
 		if (block.map) [line, earlier] = [block.map[0], ''];
 		for (const t of block.children ?? []) {
-			if (t.type !== 'pick') continue;
+			if (t.type !== 'pick' || ++found > MOST_PICKS) continue;
 			const pick = t.meta as Pick;
 			let at = -1;
 			for (let i = 0; i < line; i++) at = state.src.indexOf('\n', at + 1);
@@ -92,24 +103,33 @@ md.core.ruler.after('inline', 'pick_at', (state) => {
 
 md.renderer.rules.pick = (tokens, i, _options, env) => {
 	const { ref, value, at } = tokens[i].meta as Pick;
-	const tables = (env as Env | undefined)?.tables;
-	const esc = md.utils.escapeHtml;
-	const typed = ref.includes('|');
-	const options = choicesOf(ref, tables);
-	if (!tables || !options || at < 0) return esc(value || tokens[i].content);
+	const { tables, offered } = env as Env;
+	const choices = offered && at >= 0 ? choicesOf(ref, tables) : undefined;
+	if (!choices) return md.utils.escapeHtml(value || tokens[i].content);
 	// Blank shows what to choose: the table's name, or for typed choices only that there are some.
-	const blank = typed ? '…' : ref.slice(ref.indexOf('!') + 1).trim();
-	const all = value && !options.includes(value) ? [...options, value] : options;
-	return (
-		`<span class="pick"><select data-at="${at}" tabindex="-1" aria-label="${esc(typed ? options.join(' / ') : blank)}"${value ? '' : ' class="none"'}>` +
-		`<option value="">${esc(blank)}</option>` +
-		all.map((o) => `<option${o === value ? ' selected' : ''}>${esc(o)}</option>`).join('') +
-		'</select></span>'
-	);
+	const blank = ref.includes('|') ? '…' : ref.slice(ref.indexOf('!') + 1).trim();
+	offered!.set(at, { blank, value, choices });
+	return `<span class="pick" data-at="${at}"></span>`;
 };
 
-/** `text` as HTML. Given `tables`, which names a table's rows, its picks are dropdowns. */
-export const markdown = (text: string, tables?: Env['tables']) => md.render(text, { tables });
+/** Asks for each table once, however often a text names it. */
+function once(tables: Tables): Tables {
+	const known = new Map<string, ReturnType<Tables>>();
+	return (ref) => {
+		if (!known.has(ref)) known.set(ref, tables(ref));
+		return known.get(ref);
+	};
+}
+
+/** `text` as HTML, each of its lists as what is picked in it. */
+export const markdown = (text: string, tables?: Tables) =>
+	md.render(text, { tables: tables && once(tables) });
+
+/** The same with a place for each list, to be filled with what is `offered` there. */
+export function markdownLists(text: string, tables: Tables) {
+	const offered = new Map<number, Offered>();
+	return { html: md.render(text, { tables: once(tables), offered }), offered };
+}
 
 // A name is itself pressed, so it holds no link, and no picture, list or heading either.
 const inName = markdownit('zero').enable(['emphasis', 'strikethrough', 'backticks', 'escape']);
@@ -124,26 +144,6 @@ export const plainName = (name: string) =>
 		.flatMap((block) => block.children ?? [])
 		.map((t) => t.content)
 		.join('');
-
-/**
- * Each pick in `text` that `markdown` draws, with its table's name (`from`) unless its choices
- * are typed, and what it offers: none at all when `tables` names no such table.
- */
-export function picksIn(text: string, tables: Env['tables']) {
-	return md
-		.parse(text, {})
-		.flatMap((block) => block.children ?? [])
-		.filter((t) => t.type === 'pick')
-		.map((t) => {
-			const { ref, value } = t.meta as Pick;
-			return {
-				text: t.content,
-				from: ref.includes('|') ? undefined : ref,
-				value,
-				choices: choicesOf(ref, tables)
-			};
-		});
-}
 
 /**
  * `text` with the pick starting at `at` holding `value`, or unchanged if none starts there.

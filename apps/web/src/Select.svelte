@@ -16,12 +16,15 @@
 
 	let {
 		id,
+		label,
 		options,
 		value,
 		onpick
 	}: {
 		/** The button's, for its label. */
 		id: string;
+		/** What it is called where no label stands beside it. */
+		label?: string;
 		options: Option[];
 		value: string | undefined;
 		onpick: (value: string) => void;
@@ -102,6 +105,7 @@
 	class="select"
 	class:open
 	role="combobox"
+	aria-label={label}
 	aria-haspopup="listbox"
 	aria-expanded={open}
 	aria-controls="{id}-list"

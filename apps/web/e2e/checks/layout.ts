@@ -414,18 +414,12 @@ test('arranging a sheet', async ({ person }) => {
 		)
 	);
 	await soon(
-		'a long text scrolls in its box',
+		'a long text flips pages in its box',
 		async () =>
-			(await a.js(
-				`(e=>e.scrollHeight>e.clientHeight)(document.querySelector('${box('Alice', 'story')} .content'))`
-			)) ||
+			(await a.has(`${box('Alice', 'story')} .pages`)) ||
 			(await p
 				.click(`${W('Alice')} .tab|Main`)
-				.then(() =>
-					p.js(
-						`(e=>e.scrollHeight>e.clientHeight)(document.querySelector('${box('Alice', 'story')} .content'))`
-					)
-				))
+				.then(() => p.has(`${box('Alice', 'story')} .pages`)))
 	);
 	await a.shot('a-play');
 

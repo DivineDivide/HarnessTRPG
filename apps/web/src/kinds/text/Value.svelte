@@ -1,13 +1,17 @@
 <script lang="ts">
 	import { plainName } from 'engine/markdown';
+	import { getContext } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
 	import { valueOf } from '../../../worker/fields';
 	import { t } from '../../text';
 	import type { ValueProps } from '..';
+	import Pager from '../Pager.svelte';
 	import Shown from '../Shown.svelte';
 	import { Typed } from '../typed.svelte';
 	import TypedInput from '../TypedInput.svelte';
+	import { tablesFor } from './lists';
 	import Markdown from './Markdown.svelte';
+	import { Pages } from './pages.svelte';
 
 	let { game, thing, field, id, bare = false }: ValueProps = $props();
 	const now = $derived(valueOf(field) as string);
@@ -18,6 +22,10 @@
 	/** What a Move rolls is shown as typed: Markdown would take the *s of 2d6*3+1d4*2. */
 	const dice = $derived(thing.kind === 'move' && field.label.toLowerCase() === 'dice');
 	const name = $derived(plainName(field.label));
+	const tables = $derived(tablesFor(() => game.tables, thing.id));
+	/** In a box on a sheet it flips pages. Elsewhere it is as tall as it is. */
+	const boxed = getContext<boolean>('boxed');
+	const pages = new Pages();
 	let writing = $state(false);
 
 	const atEnd: Attachment<HTMLTextAreaElement> = (el) => {
@@ -33,6 +41,7 @@
 	}
 
 	function key(e: KeyboardEvent) {
+		pages.keys(e);
 		if (e.target !== e.currentTarget || e.key !== 'Enter') return;
 		e.preventDefault();
 		writing = true;
@@ -44,12 +53,17 @@
 	}
 </script>
 
+{#snippet written(text: string, change?: (text: string) => void)}
+	<div class="flow" {@attach boxed && pages.on}><Markdown {text} {tables} {change} /></div>
+{/snippet}
+
 {#if dice && thing.edit}
 	<TypedInput {typed} {id} />
 {:else if dice}
 	<Shown {id} text={now} />
 {:else if !thing.edit}
-	<div {id} class="value" class:page={bare}><Markdown text={now} /></div>
+	<div {id} class="value" class:page={bare}>{@render written(now)}</div>
+	{@render pager()}
 {:else if writing}
 	<textarea
 		{id}
@@ -75,17 +89,29 @@
 		aria-multiline="true"
 		aria-label={name}
 		tabindex="0"
-		data-tip={t('Press to write. **bold**, *slanted*, - for a list, {fire|frost} for a choice.')}
+		data-tip={t(
+			'Press to write. **bold**, *slanted*, - for a list, {fire|frost} or {Weapons} for a choice.'
+		)}
 		onclick={press}
 		onkeydown={key}
 	>
 		{#if typed.draft}
-			<Markdown text={typed.draft} change={pick} />
+			{@render written(typed.draft, pick)}
 		{:else}
 			<span class="muted">{t('Write here')}</span>
 		{/if}
 	</div>
+	{@render pager()}
 {/if}
+
+{#snippet pager()}
+	{#if pages.count > 1}
+		<!-- svelte-ignore a11y_no_static_element_interactions -->
+		<div class="foot" onkeydown={pages.keys}>
+			<Pager label={name} at={pages.at} count={pages.count} flip={pages.flip} />
+		</div>
+	{/if}
+{/snippet}
 
 <style>
 	.value,
@@ -93,6 +119,23 @@
 		flex: 4 1 0;
 		min-height: var(--hit);
 		padding: calc((var(--hit) - 1lh) / 2) 6px;
+	}
+	.flow:global([data-paged]) {
+		height: var(--room);
+		columns: 1;
+		column-gap: var(--gap);
+		column-fill: auto;
+		overflow: hidden;
+	}
+	/* What scrolls by itself is never broken, so its end would be cut off. */
+	.flow:global([data-paged] pre) {
+		overflow: visible;
+		white-space: pre-wrap;
+	}
+	.foot {
+		flex: 0 0 100%;
+		height: 28px;
+		overflow: hidden;
 	}
 	.write {
 		border-bottom: 1px solid var(--hair);
