@@ -130,6 +130,9 @@ export const TOOLS = [
 							),
 							show_if: SHOW_IF,
 							choices: list({ type: 'string' }, 'What a choice offers'),
+							from: str(
+								'For a choice: the table whose rows it offers instead, as Thing!Table; "" for none'
+							),
 							boxes: num('How many boxes a track has'),
 							bar: bool('Whether a resource shows as a bar'),
 							remove: bool('Takes it away, with its value')
@@ -530,9 +533,13 @@ async function editFields(e: Edit, a: Args): Promise<ViewThing[]> {
 		const now = find.field(e.view, again(e, t), label);
 		const choices = c.choices === undefined ? undefined : texts(c.choices, 'choices');
 		const showIf = opt(c, 'show_if');
+		const from = opt(c, 'from');
 		const boxes = count(c, 'boxes');
 		await e.send(
 			...(choices ? [{ t: 'choices' as const, ...on, text: choices.join('\n') }] : []),
+			...(from === undefined
+				? []
+				: [{ t: 'drawFrom' as const, ...on, from: source(e.view, t, from) }]),
 			...(formula !== undefined && !(add === 'formula')
 				? [{ t: 'formula' as const, ...on, part: 'formula' as const, text: formula }]
 				: []),

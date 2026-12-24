@@ -119,9 +119,16 @@ function rowText(f: ViewField, r: ViewRow, i: number, whole: boolean): string {
 export function fieldText(v: RoomView, t: ViewThing, f: ViewField, whole = false): string {
 	const names = namesOn(v, t);
 	const tab = t.tabs?.find((x) => x.id === f.tab);
+	const drawn = !!(f.from || f.formula);
 	const more = [
-		f.kind === 'choice' && f.choices?.length && `offers ${f.choices.join(', ')}`,
-		f.kind === 'choice' && f.formula && `offers what ${formulaText(f.formula, names)} gives`,
+		f.kind === 'choice' &&
+			f.from &&
+			`offers the rows of ${stored(v, t, f.from)}: ${cut((f.options ?? []).join(', '), whole)}`,
+		f.kind === 'choice' && !drawn && f.choices?.length && `offers ${f.choices.join(', ')}`,
+		f.kind === 'choice' &&
+			!f.from &&
+			f.formula &&
+			`offers what ${formulaText(f.formula, names)} gives`,
 		f.showIf && `shown if ${formulaText(f.showIf, names)}${f.off ? ', and is hidden now' : ''}`,
 		f.offWhy && `its condition can't be told: ${f.offWhy}`,
 		f.pages && 'flips pages',

@@ -14,7 +14,7 @@ import {
 	type Fixed,
 	type Tab
 } from './fields';
-import { onlyTable, wrongIn, wrongRules } from './kinds/table';
+import { drawn, onlyTable, wrongIn, wrongRules } from './kinds/table';
 import { isPicture } from './kinds/typed';
 import { cleanLabel, cleanName, cleanText, LIMITS, TableError } from './limits';
 import { DICE_RULES, type DiceRules } from './protocol';
@@ -229,7 +229,7 @@ export function fullField(o: Record<string, unknown>, where: string, refuse: Ref
 	if (typeof value === 'string') cleanText(value);
 	const wrong = wrongIn(o.columns, kind === 'table' ? (value as Row[]) : []) ?? wrongRules(o.rules);
 	if (wrong) refuse(`${where} ${label}`, wrong);
-	const kept = SETTINGS.filter((k) => o[k] !== undefined && (kind !== 'table' || k !== 'from'));
+	const kept = SETTINGS.filter((k) => o[k] !== undefined && (k !== 'from' || drawn(o.from)));
 	const rows = kind === 'table' ? (value as Row[]) : undefined;
 	return {
 		id: (o.id as string) ?? newId(),
@@ -238,7 +238,7 @@ export function fullField(o: Record<string, unknown>, where: string, refuse: Ref
 		...Object.fromEntries(kept.map((k) => [k, o[k]])),
 		...spotIn(o, `${where} ${label}`, refuse),
 		value: value as FieldData['value'],
-		...(rows && onlyTable(o.columns as Column[], rows, o.from as string))
+		...(rows && onlyTable(o.columns as Column[], rows))
 	};
 }
 

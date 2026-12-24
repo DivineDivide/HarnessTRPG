@@ -19,7 +19,7 @@ import {
 import { recast, refText } from 'engine/formula';
 import { SNAP } from 'engine/layout';
 import { mapSource, treeOf, type Spot as MapSpot } from 'engine/map';
-import { nameColumn, sourceOf } from 'engine/source';
+import { sourceOf } from 'engine/source';
 import { EVENTS, type Given } from './given';
 import { KIND_NAME } from './kinds';
 import { MOST_COLUMNS, MOST_ROWS } from './kinds/table';
@@ -242,15 +242,6 @@ class Moving {
 		);
 	}
 
-	/** A table that a choice offers the names of is, here, a formula that lists them. */
-	private offered(on: Layout, f: Field): string | undefined {
-		const src = sourceOf(this.doc, f.from);
-		const key = src && nameColumn(src);
-		if (!key) return undefined;
-		const from = f.from!.startsWith(`${on.id}!`) ? f.from!.slice(on.id.length + 1) : f.from!;
-		return this.text(on, f.label, `${refText(from)}[${key.id}]`);
-	}
-
 	/** A field as it is here; `value` is unset on a template. */
 	private field(on: Layout, f: Field, label: string, value: unknown): SystemField {
 		const { choices, pages, cards, hideLabel, bar, formula, showIf, from, rules } = f;
@@ -264,11 +255,8 @@ class Moving {
 					thing: on.name
 				})
 			);
-		const list =
-			f.kind === 'choice' && from
-				? this.offered(on, f)
-				: formula && this.text(on, f.label, formula);
-		const drawn = f.kind === 'table' && from && this.source(on, f.label, from);
+		const draws = f.kind === 'table' || (f.kind === 'choice' && !!sourceOf(this.doc, from));
+		const drawn = draws && from && this.source(on, f.label, from);
 		const held = () => {
 			if (f.kind === 'table') return this.rows(on, f, value as Row[], columns ?? []);
 			if (f.kind === 'image') return this.picture(on, value as string);
@@ -286,7 +274,7 @@ class Moving {
 			...((hideLabel || !f.label.trim()) && { hideLabel: true as const }),
 			// Here a bar is what one takes away, and there it was what one added.
 			...(f.kind === 'resource' ? { bar: !!bar } : bar && { bar }),
-			...(list && { formula: byGm(list) }),
+			...(formula && { formula: byGm(this.text(on, f.label, formula)) }),
 			...(showIf && { showIf: byGm(this.text(on, f.label, showIf)) }),
 			...(drawn && { from: byGm(drawn) }),
 			...(columns && { columns: columns.map((c) => this.column(on, f, c)) }),

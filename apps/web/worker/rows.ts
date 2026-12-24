@@ -12,7 +12,7 @@ import {
 	type Source
 } from 'engine/source';
 import { get, type Op } from 'engine/sync';
-import { valueOf, type Field, type Fixed } from './fields';
+import { labelOf, valueOf, type Field, type Fixed } from './fields';
 import { WHY, type Answers } from './formulas';
 import { blankCells, held } from './kinds/table';
 import { rulesView } from './play';
@@ -44,7 +44,28 @@ export function sourceFor(answers: Answers, t: Thing, stored: string): Source | 
 		return { id: r.id, cells: Object.fromEntries(cells) } as Row;
 	});
 	const id = signed(stored).text;
-	return { id, name: `${from.name}: ${f.label}`, columns: columns as Column[], rows };
+	return { id, name: `${from.name}: ${labelOf(f)}`, columns: columns as Column[], rows };
+}
+
+/** What each table's rows are called, worked out once however many choices offer them. */
+const namesIn = new WeakMap<Answers, Map<string, readonly string[]>>();
+
+/** What a choice offers when it isn't typed lines: a table's rows by name, else a formula's. */
+export function optionsOf(answers: Answers, t: Thing, f: Field): readonly string[] {
+	if (!f.from) return answers.options(t, f);
+	if (!answers.source(t, f.from)) return [];
+	if (!namesIn.has(answers)) namesIn.set(answers, new Map());
+	const known = namesIn.get(answers)!;
+	const { text: id } = signed(f.from);
+	let names = known.get(id);
+	if (!names) {
+		const src = sourceFor(answers, t, f.from)!;
+		const key = nameColumn(src);
+		const named = { ...src, columns: key ? [key] : [] };
+		const all = src.rows.map((r) => itemText(named, r).title.trim());
+		known.set(id, (names = [...new Set(all.filter(Boolean))]));
+	}
+	return names;
 }
 
 const reads = (answers: Answers, v: Viewer, t: Thing, id: string) => {

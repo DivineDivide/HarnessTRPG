@@ -4,7 +4,14 @@ import { lay, room, spot } from 'engine/cards';
 import { blank, fits, tagsIn, uniqueLabel, type Cell, type Column, type Row } from 'engine/doc';
 import { onSheet, type Box } from 'engine/layout';
 import { nameColumn, type Source } from 'engine/source';
-import { valueOf, type Field, type FieldData, type FieldKind, type Fixed } from '../fields';
+import {
+	labelOf,
+	valueOf,
+	type Field,
+	type FieldData,
+	type FieldKind,
+	type Fixed
+} from '../fields';
 import type { Answers } from '../formulas';
 import { KIND, type Typing } from '../kinds';
 import { written } from '../kinds/formula';
@@ -114,7 +121,7 @@ const tellRow = (
 	c?: Fixed<Column>
 ) =>
 	tell(table, v, now.t, (r) =>
-		[was, now].every((s) => shows(s, r, c)) ? line(called(was, r), now.f.label) : undefined
+		[was, now].every((s) => shows(s, r, c)) ? line(called(was, r), labelOf(now.f)) : undefined
 	);
 
 /** A line on how a table is set up. A column with a condition is news to its editors alone. */
@@ -309,7 +316,7 @@ function editColumn(
 }
 
 const changed = (field: Field) => (c: Fixed<Column>) =>
-	say('{field}: {column} changed', { field: field.label, column: c.name });
+	say('{field}: {column} changed', { field: labelOf(field), column: c.name });
 
 export const tables = {
 	/** A new row at the end, called this when it is called anything. */
@@ -374,7 +381,7 @@ export const tables = {
 			if (!text.trim() && now.kind === 'number') return '';
 			const to = KIND[now.kind].typed(now, text, { table, v, thing });
 			if (to.kind && to.kind !== now.kind)
-				throw new TableError(say('{field} is a number: type 7, or -7.', { field: now.label }));
+				throw new TableError(say('{field} is a number: type 7, or -7.', { field: labelOf(now) }));
 			return to.value;
 		});
 	},
@@ -432,13 +439,13 @@ export const tables = {
 		const [thing, was] = fieldOfKind(table, v, m, 'table');
 		if (!Object.hasOwn(READY, m.ready)) throw gone();
 		if (rowsOf(was).length)
-			throw new TableError(say('{field} has rows already.', { field: was.label }));
+			throw new TableError(say('{field} has rows already.', { field: labelOf(was) }));
 		const f = editTable(table, thing, was);
 		f.columns = READY[m.ready as keyof typeof READY](roomClock(table, v, thing), (text) =>
 			sign(v, text)
 		);
 		if (drawsUnread(table.answers, v, thing, was)) for (const c of f.columns) c.own = true;
-		return tellSet(table, v, thing, was, say('{field} changed', { field: was.label }));
+		return tellSet(table, v, thing, was, say('{field} changed', { field: labelOf(was) }));
 	},
 
 	addColumn(table: Table, v: Viewer, m: On & { name: string; kind: ColumnKind }): Result {
@@ -454,7 +461,7 @@ export const tables = {
 		if (f.cards) c.box = spot(f.columns, kind, f.box ? room(f as { box: Box }).w : 0);
 		f.columns.push(c);
 		for (const r of f.value) Object.assign(r.cells, blankCells([c]));
-		const line = say('{field}: {column} added', { field: was.label, column: c.name });
+		const line = say('{field}: {column} added', { field: labelOf(was), column: c.name });
 		return tellSet(table, v, thing, was, line);
 	},
 
@@ -472,7 +479,8 @@ export const tables = {
 				if (own) c.own = true;
 				else delete c.own;
 			},
-			(c, was) => say('{field}: {was} is now {now}', { field: f.label, was: was.name, now: c.name })
+			(c, was) =>
+				say('{field}: {was} is now {now}', { field: labelOf(f), was: was.name, now: c.name })
 		);
 	},
 
@@ -590,7 +598,9 @@ export const tables = {
 
 	/** Where a table's + takes rows from, or a choice column's list; blank for nowhere. */
 	drawFrom(table: Table, v: Viewer, m: On & { column?: string; from: string }): Result {
-		const [thing, was] = fieldOfKind(table, v, m, 'table');
+		const [thing, was] = fieldOn(table, v, m.id, m.field);
+		const list = was.kind === 'choice' && m.column === undefined;
+		if (!list) fieldOfKind(table, v, m, 'table');
 		const from = sourceSent(table, thing, was, m.from);
 		const set = (o: { from?: string }) => {
 			if (from) o.from = from;
@@ -607,10 +617,10 @@ export const tables = {
 				},
 				changed(was)
 			);
-		const f = editTable(table, thing, was);
+		const f = list ? editField(table.tree.edit(thing), was.id) : editTable(table, thing, was);
 		set(f);
 		if (JSON.stringify(f) === JSON.stringify(was)) return {};
-		return tellSet(table, v, thing, was, say('{field} changed', { field: was.label }), true);
+		return tellSet(table, v, thing, was, say('{field} changed', { field: labelOf(was) }), true);
 	},
 
 	/** Rows as cards, first laid out in rows as wide as its place. Only looks, so nothing is logged. */
