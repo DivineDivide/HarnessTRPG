@@ -22,6 +22,8 @@ export default class Lines implements Reporter {
 		this.passed += checks.length - bad.length;
 		this.failed += bad.length;
 		const name = basename(test.location.file, '.ts').padEnd(9);
+		const skip = test.annotations.find((a) => a.type === 'skip');
+		if (skip) return console.log(`– ${name} not run: ${skip.description}`);
 		const count = bad.length ? `${checks.length - bad.length} of ${checks.length}` : checks.length;
 		console.log(`${good ? '✓' : '✗'} ${name} ${count} checks, ${seconds(result.duration)}`);
 		if (process.env.LIST) for (const s of checks) console.log(`    ${s.title}`);

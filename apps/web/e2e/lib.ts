@@ -4,6 +4,9 @@ import { test as base, expect, type Browser, type TestInfo } from '@playwright/t
 /** The site this run started, with a database nobody else uses. */
 export const BASE = process.env.E2E_SITE!;
 
+/** Why nobody can try a room without an account on this machine, if so. */
+export const NO_VISITORS = process.env.E2E_NO_VISITORS;
+
 /** How long anything may take: all the time in the world, for a computer that is busy. */
 const PATIENCE = 10_000;
 

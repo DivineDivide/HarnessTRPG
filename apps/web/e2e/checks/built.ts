@@ -2,7 +2,7 @@
 // Nobody can sign in to Google here, so people are put straight into its database.
 import { createHash, generateKeyPairSync, randomBytes, sign } from 'node:crypto';
 import { readdirSync } from 'node:fs';
-import { ok, soon, test as base, wait, type Screen } from '../lib';
+import { NO_VISITORS, ok, soon, test as base, wait, type Screen } from '../lib';
 import { built as serve } from '../site';
 
 type How = { cookie?: string; origin?: string | null };
@@ -318,33 +318,43 @@ test('what the built site refuses', async ({ built }) => {
 	ok('no room to try without the check', (await go({ body: {} })).status === 403);
 	ok('nor from another site', (await go({ origin: 'https://evil.example' })).status === 403);
 	ok('nor for someone signed in', (await go(bob)).status === 400);
-	const t = await go();
-	const guest = { cookie: t.set.split(';')[0] };
-	ok(
-		'a visitor gets a room and a cookie for a day',
-		t.status === 200 &&
-			/HttpOnly; Secure; SameSite=Lax/.test(t.set) &&
-			+/Max-Age=(\d+)/.exec(t.set)![1] <= 86400,
-		t
-	);
-	const s = await quiet(`/api/rooms/${t.body.id}/ws`, guest);
-	ok('and is its GM', s.got[0]?.t === 'full' && s.got[0].view.me.gm, s.got[0]?.t);
-	const other = await quiet(`/api/rooms/${twenty[0]}/ws`, guest);
-	ok('but enters no other room', other.got.length === 1 && other.got[0].signIn === true, other.got);
-	ok(
-		'nor makes one that stays',
-		(await ask('/api/rooms', { ...guest, method: 'POST', body: { system: 'empty' } })).status ===
-			403
-	);
-	await go(guest);
-	await go(guest);
-	const four = await go(guest);
-	ok('the fourth in a day is refused', four.status === 429, four);
-	ok(
-		'no address is stored',
-		!/127\.0|::1|localhost/.test(JSON.stringify(db.prepare('SELECT * FROM trial').all())),
-		db.prepare('SELECT * FROM trial').all()
-	);
+	if (NO_VISITORS)
+		test
+			.info()
+			.annotations.push({ type: 'not run', description: `6 checks of a visitor: ${NO_VISITORS}` });
+	else {
+		const t = await go();
+		const guest = { cookie: t.set.split(';')[0] };
+		ok(
+			'a visitor gets a room and a cookie for a day',
+			t.status === 200 &&
+				/HttpOnly; Secure; SameSite=Lax/.test(t.set) &&
+				+/Max-Age=(\d+)/.exec(t.set)![1] <= 86400,
+			t
+		);
+		const s = await quiet(`/api/rooms/${t.body.id}/ws`, guest);
+		ok('and is its GM', s.got[0]?.t === 'full' && s.got[0].view.me.gm, s.got[0]?.t);
+		const other = await quiet(`/api/rooms/${twenty[0]}/ws`, guest);
+		ok(
+			'but enters no other room',
+			other.got.length === 1 && other.got[0].signIn === true,
+			other.got
+		);
+		ok(
+			'nor makes one that stays',
+			(await ask('/api/rooms', { ...guest, method: 'POST', body: { system: 'empty' } })).status ===
+				403
+		);
+		await go(guest);
+		await go(guest);
+		const four = await go(guest);
+		ok('the fourth in a day is refused', four.status === 429, four);
+		ok(
+			'no address is stored',
+			!/127\.0|::1|localhost/.test(JSON.stringify(db.prepare('SELECT * FROM trial').all())),
+			db.prepare('SELECT * FROM trial').all()
+		);
+	}
 
 	// Signing out.
 	const out = await ask('/api/sign-out', { ...gina, method: 'POST' });

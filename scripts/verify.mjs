@@ -43,12 +43,11 @@ async function run(name) {
 	console.log(
 		[label, took.padStart(6), count && !code ? ` ${count} ${what}` : ''].join(' ').trimEnd()
 	);
+	const lines = out.replace(/\x1b\[[\d;]*m/g, '').split('\n');
+	if (!code)
+		for (const line of lines) if (line.includes('not run: ')) console.log(`    ${line.trim()}`);
 	if (code) {
-		const said = out
-			.replace(/\x1b\[[\d;]*m/g, '')
-			.split('\n')
-			.filter((line) => !NOISE.test(line))
-			.slice(-LINES);
+		const said = lines.filter((line) => !NOISE.test(line)).slice(-LINES);
 		console.log(`${said.map((line) => `    ${line}`).join('\n')}\n    again: ${again}`);
 	}
 	return !code;

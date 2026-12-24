@@ -1,6 +1,7 @@
 // The site for one run: its own port and an empty database, gone when the run ends.
 import { appendFileSync, copyFileSync, cpSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { symlinkSync, writeFileSync } from 'node:fs';
+import { connect } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createBuilder, createServer, preview } from 'vite';
@@ -13,6 +14,20 @@ TURNSTILE_SITE_KEY=1x00000000000000000000AA
 TURNSTILE_SECRET=1x0000000000000000000000000000000AA
 ADMIN_EMAILS=admin@example.com
 `;
+
+/**
+ * Whether the room can ask Cloudflare if a visitor is a person. Its runtime goes there directly,
+ * and a machine that only lets a proxy out, as a cloud session's does, can't.
+ */
+const asksCloudflare = () =>
+	new Promise<boolean>((done) => {
+		const socket = connect(443, 'challenges.cloudflare.com');
+		const end = (yes: boolean) => () => {
+			socket.destroy();
+			done(yes);
+		};
+		socket.setTimeout(5000, end(false)).on('connect', end(true)).on('error', end(false));
+	});
 
 /** `vite dev`, for every check but the built site's. */
 export default async function start() {
@@ -28,6 +43,9 @@ export default async function start() {
 	process.env.NODE_OPTIONS = '--disable-warning=ExperimentalWarning';
 	process.env.E2E_DIR = dir;
 	process.env.STATE = join(dir, 'state');
+	// GitHub can, so there a check that fails is never called one that didn't run.
+	if (!process.env.GITHUB_ACTIONS && !(await asksCloudflare()))
+		process.env.E2E_NO_VISITORS = "the room can't reach challenges.cloudflare.com from here";
 	process.env.CLOUDFLARE_VITE_WRANGLER_CONFIG_PATH = join(dir, 'wrangler.jsonc');
 	const site = await createServer({
 		root: WEB,
