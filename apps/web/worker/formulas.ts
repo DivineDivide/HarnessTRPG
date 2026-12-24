@@ -13,11 +13,13 @@ import {
 	type Sheet,
 	type Val
 } from 'engine/formula';
-import { tagsIn, type Column, type Row } from 'engine/doc';
-import { valueOf, type Field, type Fixed } from './fields';
+import { across } from 'engine/board';
+import { tagsIn, type Column, type Field as EngineField, type Row } from 'engine/doc';
+import { fieldOf, valueOf, type Field, type Fixed } from './fields';
+import { givenOf, SQUARE, type Given } from './given';
 import { asCharacter, signed } from './sheet';
 import type { Table } from './table';
-import { GM, type Thing, type Viewer } from './tree';
+import { GM, spanOf, type Thing, type Viewer } from './tree';
 
 /** Formulas that read one another, one after the next: past this they would overflow the room. */
 const DEEPEST = 250;
@@ -25,7 +27,7 @@ const DEEPEST = 250;
 /** By code alone, since a closer reason could name what its reader may not see. */
 export const WHY: Record<Code, string> = {
 	'#DIV/0!': 'It divides by zero.',
-	'#N/A': 'It found nothing that fits.',
+	'#N/A': 'It found nothing that fits, or asks for the square of something that is on no map.',
 	'#NAME?': 'It uses a name that nothing here has.',
 	'#NULL!': 'It reads nothing.',
 	'#NUM!': 'Its number is too big, or it takes too many steps.',
@@ -38,6 +40,10 @@ export const WHY: Record<Code, string> = {
 const hides = (f: Field, column: string) => f.columns?.some((c) => c.id === column && c.showIf);
 
 const NOBODY: Viewer = { id: '', gm: false };
+const NOWHERE = { x: 0, y: 0, w: 0, h: 0 };
+/** Whether that id is a name every thing has, and not a field of its own. */
+const isGiven = (s: Sheet, id: string): id is Given =>
+	!!(s.fields.find((f) => f.id === id) as { given?: true } | undefined)?.given;
 /** What stands in a formula for something its reader may not know of. */
 export const HIDDEN = '#REF!';
 
@@ -46,6 +52,7 @@ export class Answers {
 	private readonly known = new Map<string, Val>();
 	private readonly sheets = new Map<string, Sheet>();
 	private readonly unseen = new Map<string, string[]>();
+	private readonly looking = new Map<string, Viewer[]>();
 	private deep = 0;
 
 	/** With `asked`, only what is asked for is worked out, as between two lines of a rule. */
@@ -119,9 +126,25 @@ export class Answers {
 		return this.table.tree.edits(v, t) || this.onCell(t, f, c, r) === true;
 	}
 
-	/** What part of a rule says, and the thing as it reads it: by its writer's rights, as a formula. */
-	part(t: Thing, stored: string): { text: string; sheet: Sheet } {
-		return { text: signed(stored).text, sheet: this.sheet(t, stored) };
+	/**
+	 * What part of a rule says, and the thing as it reads it: by its writer's rights, as a formula.
+	 * `presser` set it off.
+	 */
+	part(t: Thing, stored: string, presser: Viewer): { text: string; sheet: Sheet } {
+		return { text: signed(stored).text, sheet: this.sheet(t, stored, presser) };
+	}
+
+	/** Whether what is stored on a thing may know its square, as to move it. */
+	knowsSquare(t: Thing, stored: string): boolean {
+		const { tree } = this.table;
+		return !!tree.square(t) && this.allows(t, [signed(stored).by], (v) => tree.onMap(v, t));
+	}
+
+	/** How many squares across it stands: its Size, also one worked out. */
+	span(t: Thing): number {
+		const f = fieldOf(t, 'Size');
+		const v = f?.kind === 'formula' && this.of(t, f);
+		return typeof v === 'number' ? across(v) : spanOf(t);
 	}
 
 	/** Whether what these people wrote on a thing may be let know something that `may` tells of. */
@@ -167,6 +190,8 @@ export class Answers {
 
 	/** Whether they are shown what a rule names by its id alone: a field here, or its row's cell. */
 	private shown(v: Viewer, t: Thing, id: string): boolean {
+		// Off a map and on one they can't see must be alike to them.
+		if (Object.hasOwn(SQUARE, id)) return this.table.tree.onMap(v, t);
 		if (id.includes('!') || this.table.tree.edits(v, t)) return true;
 		const f = t.fields.find((x) => x.id === id);
 		return f ? this.shows(v, t, f) : !t.fields.some((x) => hides(x, id));
@@ -217,18 +242,55 @@ export class Answers {
 		return v;
 	}
 
-	/** The thing as this formula on it reads it. */
-	private sheet(t: Thing, stored: string): Sheet {
+	/** The thing as this formula on it, or this part of a rule that `presser` set off, reads it. */
+	private sheet(t: Thing, stored: string, presser?: Viewer): Sheet {
+		const base = this.base(t);
 		const who = this.readers(t, signed(stored).by);
-		return { ...this.base(t), other: (id, field) => this.reach(who, t, id, field) };
+		// What the GM's own makes of a mark or a place may show to all who see this thing. It names
+		// neither, so the GM would not know that it tells them of one they don't know.
+		const near = who.length ? who : this.lookers(t);
+		const know = presser && !presser.gm ? [...near, presser] : near;
+		return {
+			...base,
+			other: (id, field) => this.reach(who, t, id, field, know),
+			answer: (id) => (isGiven(base, id) ? this.given(t, id, who, know) : base.answer!(id))
+		};
+	}
+
+	/** The players who see that a thing is there, so also when a rule moves it. */
+	lookers(t: Thing): Viewer[] {
+		let all = this.looking.get(t.id);
+		if (!all) {
+			const { about, tree } = this.table;
+			const players = about.people.map((p) => this.table.viewer(p.id));
+			this.looking.set(t.id, (all = players.filter((v) => !v.gm && tree.sees(v, t))));
+		}
+		return all;
+	}
+
+	/** What is asked of a thing that has no field for it, `who` reading its square, `know` the rest. */
+	private given(t: Thing, id: Given, who: Viewer[], know: Viewer[]): Val {
+		const { tree } = this.table;
+		if (id === '_across' || id === '_down') {
+			const at = who.every((v) => tree.onMap(v, t)) ? tree.square(t) : undefined;
+			return at ? at[SQUARE[id]] + 1 : { err: '#N/A' };
+		}
+		if (id === '_place') return tree.group(...know)?.name ?? null;
+		const marks = tree.marks((x) => know.every((v) => tree.onMap(v, x)));
+		if (id === '_mark') return marks.get(t.id)?.name ?? null;
+		return !!t.parent && marks.get(t.parent)?.id === t.id;
 	}
 
 	private base(t: Thing): Sheet {
 		let sheet = this.sheets.get(t.id);
 		if (!sheet) {
 			const who = this.readers(t);
+			const as = asCharacter(t);
+			const given = givenOf(t, true).map((g) => ({ ...g, tab: '', box: NOWHERE }) as EngineField);
 			sheet = {
-				...asCharacter(t),
+				...as,
+				// Read by its answer, whatever a rule may do with it.
+				fields: [...as.fields, ...given.map((g) => ({ ...g, kind: 'formula' as const }))],
 				other: (id, field) => this.reach(who, t, id, field),
 				answer: (id) =>
 					this.of(
@@ -271,9 +333,22 @@ export class Answers {
 	}
 
 	/** The other thing's sheet, if all of them may read that field of it now. */
-	private reach(who: Viewer[], from: Thing, id: string, field: string): Sheet | undefined {
-		const t = this.table.tree.find(id);
+	private reach(
+		who: Viewer[],
+		from: Thing,
+		id: string,
+		field: string,
+		know = who
+	): Sheet | undefined {
+		const { tree } = this.table;
+		const t = tree.find(id);
 		const f = t?.fields.find((x) => x.id === field);
+		if (t && !f && givenOf(t, false).some((g) => g.id === field)) {
+			// A thing's square is on the map for whoever sees it there, open or not.
+			const may = (v: Viewer) => (field === '_mark' ? tree.opens(v, t) : tree.sees(v, t));
+			if (id !== from.id && !who.every(may)) return undefined;
+			return { ...this.base(t), answer: (g) => this.given(t, g as Given, who, know) };
+		}
 		if (!t || !f) return undefined;
 		// Its own thing is always open to it, as to whoever put it there.
 		if (id === from.id) return this.base(t);

@@ -12,12 +12,13 @@ import {
 	type Asks,
 	type Heard,
 	type Listener,
-	type News,
+	type News as Change,
 	type Ran
 } from 'engine/rules';
 import type { Op } from 'engine/sync';
 import type { Field, Fixed } from './fields';
 import { Answers, HIDDEN, WHY } from './formulas';
+import { isEvent } from './given';
 import { blankCells, MOST_ROWS } from './kinds/table';
 import { LIMITS } from './limits';
 import { caughtUp, columnsOf, follows, rowsOf, sourceFor, sourcesOf } from './rows';
@@ -25,7 +26,7 @@ import { say, type Words } from './say';
 import { asPlay, clockId, engineOp, onTree, signed } from './sheet';
 import type { Table } from './table';
 import { called } from './topics/tables';
-import { newId, type Step, type Thing, type Viewer } from './tree';
+import { GM, newId, type Step, type Thing, type Viewer } from './tree';
 
 type Rule = Listener['rule'];
 
@@ -38,6 +39,8 @@ export function hearable(table: Table, t: Thing, when: Fixed<When>): (v: Viewer)
 	const nobody = () => false;
 	if (!from) return nobody;
 	if ('press' in when && !field) return from.kind === 'move' ? (v) => tree.sees(v, from) : nobody;
+	if ('press' in when && isEvent(field))
+		return from.kind === 'scene' ? (v) => tree.opens(v, from) : nobody;
 	const f = from.fields.find((x) =>
 		'press' in when
 			? x.kind === 'table' && columnsOf(x).some((c) => c.id === field && c.kind === 'button')
@@ -49,11 +52,27 @@ export function hearable(table: Table, t: Thing, when: Fixed<When>): (v: Viewer)
 	return 'press' in when ? (v) => tree.edits(v, from) : (v) => table.answers.shows(v, from, f);
 }
 
+type May = (v: Viewer) => boolean;
+
+/** Who may know what was marked, or that the group came, where not all who know of the scene do. */
+export interface News {
+	/** Those by whose rights a rule stands. */
+	may: May;
+	/**
+	 * Those who see what a GM's rule stands on. It names the scene alone, so the GM would not
+	 * know that it tells them of something hidden.
+	 */
+	near: May;
+}
+
 /** Whether all who wrote a rule, and its thing's owner, may know of what sets it off. */
-export function hears(table: Table, t: Thing, rule: Fixed<Rule>): boolean {
+export function hears(table: Table, t: Thing, rule: Fixed<Rule>, news?: News): boolean {
 	if (!rule.then.some(Boolean)) return false;
 	const by = [rule.if, ...rule.then].flatMap((part) => (part ? [signed(part).by] : []));
-	return table.answers.allows(t, by, hearable(table, t, rule.when));
+	const may = hearable(table, t, rule.when);
+	const { answers } = table;
+	if (!answers.allows(t, by, (v) => may(v) && (!news || news.may(v)))) return false;
+	return !news || !by.includes(GM) || answers.lookers(t).every(news.near);
 }
 
 const parts = (r: Rule) => [r.if ?? '', ...r.then];
@@ -66,10 +85,11 @@ function knownTo(answers: Answers, v: Viewer, t: Thing, l: Omit<Listener, 'rule'
 	return answers.showsCell(v, t, f, l.column, l.row.row);
 }
 
-const readsBy = (table: Table, answers: () => Answers) => (c: Character, stored: string) =>
-	answers().part(table.tree.get(c.id), stored);
-const hearsBy = (table: Table) => (c: Character, rule: Rule) =>
-	hears(table, table.tree.get(c.id), rule);
+const readsBy =
+	(table: Table, v: Viewer, answers: () => Answers) => (c: Character, stored: string) =>
+		answers().part(table.tree.get(c.id), stored, v);
+const hearsBy = (table: Table, news?: News) => (c: Character, rule: Rule) =>
+	hears(table, table.tree.get(c.id), rule, news);
 
 /** Why a thing can't hold what its rules made of it. */
 function overfull(t: Thing): string | undefined {
@@ -98,10 +118,15 @@ export const joined = (all: Words[], by = ' · '): Words =>
 	);
 
 /** Runs a press, a turn, or one back, of which `past` is what the turn did. */
-export function play(table: Table, v: Viewer, act: Act, past?: Step): Played {
+export function play(
+	table: Table,
+	v: Viewer,
+	act: Act,
+	{ past, about }: { past?: Step; about?: News } = {}
+): Played {
 	const { tree, answers: was } = table;
 	const things = new Map(tree.all().map((t) => [t.id, t]));
-	const doc = asPlay([...things.values()]);
+	const doc = asPlay(tree);
 	if (past && 'back' in act) {
 		const { clock, at: to } = act.back;
 		const own = (ops: Op[]) => ops.flatMap((op) => engineOp(op, tree) ?? []);
@@ -114,10 +139,10 @@ export function play(table: Table, v: Viewer, act: Act, past?: Step): Played {
 	const known = new Map<Listener, boolean>();
 	const may = new Map<Rule, boolean>();
 	const asks: Asks = {
-		read: readsBy(table, now),
+		read: readsBy(table, v, now),
 		// Asked while nothing has changed yet, and kept.
 		hears(c, rule) {
-			if (!may.has(rule)) may.set(rule, hearsBy(table)(c, rule));
+			if (!may.has(rule)) may.set(rule, hearsBy(table, about)(c, rule));
 			return may.get(rule)!;
 		},
 		known(c, l) {
@@ -137,6 +162,10 @@ export function play(table: Table, v: Viewer, act: Act, past?: Step): Played {
 			const its = columnsOf(f).find((x) => x.id === col.id);
 			return src && its && follows(src, its) ? 'follows the row it was taken from' : undefined;
 		},
+		stays(c, f, stored) {
+			const t = tree.get(c.id);
+			return !t.fields.some((x) => x.id === f.id) && !now().knowsSquare(t, stored);
+		},
 		row(c, f) {
 			const own = tree.get(c.id).fields.find((x) => x.id === f.id)!;
 			return { id: newId(), cells: blankCells(columnsOf(own), rowsOf(own)) };
@@ -144,12 +173,15 @@ export function play(table: Table, v: Viewer, act: Act, past?: Step): Played {
 		full: (c) => overfull(tree.get(c.id)),
 		wrote(op) {
 			live = null;
-			onTree(tree, op);
+			const stands = onTree(tree, op);
+			const [, id, , field] = op.p;
+			if (stands !== undefined)
+				doc.characters.find((c) => c.id === id)!.values[field as string] = stands;
 		}
 	};
 	const { news = [], ran = [], failed = false } = fire(doc, act, table.roller, 0, asks);
 	// A turn is told as it was played, and taken back it is told in the same order.
-	const at = (n: News) => things.get(n.on)!.fields.findIndex((f) => f.id === n.field.id);
+	const at = (n: Change) => things.get(n.on)!.fields.findIndex((f) => f.id === n.field.id);
 	if (past) news.sort((a, b) => at(a) - at(b));
 	return tell(table, was, things, news, ran, failed);
 }
@@ -158,16 +190,17 @@ function tell(
 	table: Table,
 	was: Answers,
 	before: ReadonlyMap<string, Thing>,
-	news: News[],
+	news: Change[],
 	ran: Ran[],
 	failed: boolean
 ): Played {
 	const now = news.length ? table.answers : was;
 	const names = (r: Viewer, x: Omit<Listener, 'rule'>): boolean =>
-		knownTo(was, r, before.get((x as Ran | News).on)!, x);
-	const told = (r: Viewer, n: News): boolean => {
+		knownTo(was, r, before.get((x as Ran | Change).on)!, x);
+	const told = (r: Viewer, n: Change): boolean => {
 		const t = before.get(n.on)!;
-		const f = t.fields.find((x) => x.id === n.field.id)!;
+		const f = t.fields.find((x) => x.id === n.field.id);
+		if (!f) return table.tree.onMap(r, t);
 		const cell = (a: Answers) => !n.column || a.showsCell(r, t, f, n.column, n.row!);
 		return [was, now].every((a) => a.shows(r, t, f) && cell(a));
 	};
@@ -175,7 +208,7 @@ function tell(
 		const t = table.tree.get(on);
 		return called({ answers: a, t, f: t.fields.find((y) => y.id === field.id)!, r: x }, r);
 	};
-	const change = (r: Viewer, n: News): Words => {
+	const change = (r: Viewer, n: Change): Words => {
 		if (!n.row) return newsText(n);
 		const name = row(r, n.on, n.field, n.row, n.what === '-' ? was : now);
 		if (typeof name === 'string') return newsText(n, name);
@@ -251,8 +284,8 @@ export class Buttons {
 	/** Everything that some rule hears, so that a button none does costs nothing. */
 	private readonly ids = new Set<string>();
 	private readonly known = new Map<string, Heard[]>();
-	private readonly holds = new Map<Listener, ReturnType<typeof holdsNow>>();
-	private readonly asks: Pick<Asks, 'read' | 'hears'>;
+	private readonly holds = new Map<string, Map<Listener, ReturnType<typeof holdsNow>>>();
+	private readonly asks: Pick<Asks, 'hears'>;
 
 	constructor(private readonly table: Table) {
 		for (const t of table.tree.all())
@@ -260,7 +293,7 @@ export class Buttons {
 				for (const { when } of [...(f.rules ?? []), ...columnsOf(f).flatMap((c) => c.rules ?? [])])
 					if ('press' in when)
 						this.ids.add(when.press.includes('!') ? when.press : `${t.id}!${when.press}`);
-		this.asks = { read: readsBy(table, () => table.answers), hears: hearsBy(table) };
+		this.asks = { hears: hearsBy(table) };
 	}
 
 	private heard(t: Thing, button: string, row?: { table: string; row: Fixed<Row> }): Heard[] {
@@ -268,7 +301,7 @@ export class Buttons {
 		const key = `${t.id}!${button}!${row?.row.id ?? ''}`;
 		let all = this.known.get(key);
 		if (!all) {
-			this.doc ??= asPlay(this.table.tree.all());
+			this.doc ??= asPlay(this.table.tree);
 			const c = this.doc.characters.find((x) => x.id === t.id)!;
 			const at = row && {
 				table: c.fields.find((f) => f.id === row.table)!,
@@ -331,8 +364,7 @@ export class Buttons {
 		for (const { l, on, t } of all) {
 			if (!this.table.answers.knows(v, t, l.rule.if ?? '')) some = true;
 			else {
-				if (!this.holds.has(l)) this.holds.set(l, holdsNow(l, on, this.asks));
-				const holds = this.holds.get(l)!;
+				const holds = this.holdsFor(v, l, on);
 				if (typeof holds === 'object')
 					return say('The rule on {field} fails. {why}', {
 						field: `${t.name}: ${l.column?.name ?? l.field.label}`,
@@ -343,7 +375,20 @@ export class Buttons {
 		}
 		return some ? undefined : say("None of its rules' conditions hold now.");
 	}
+
+	/** Whether its condition holds when this person presses, worked out once for all where it can be. */
+	private holdsFor(v: Viewer, l: Listener, on: Character): ReturnType<typeof holdsNow> {
+		const who = BY_PRESSER.test(l.rule.if ?? '') ? v.id : '';
+		if (!this.holds.has(who)) this.holds.set(who, new Map());
+		const known = this.holds.get(who)!;
+		if (!known.has(l))
+			known.set(l, holdsNow(l, on, { read: readsBy(this.table, v, () => this.table.answers) }));
+		return known.get(l)!;
+	}
 }
+
+/** A name of a mark or a place, which is read by what its presser knows of them. */
+const BY_PRESSER = /mark|place/i;
 
 /** Rules as whoever may change their thing is sent them. */
 export function rulesView(table: Table, v: Viewer, t: Thing, rules: Field['rules']) {

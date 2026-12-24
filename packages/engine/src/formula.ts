@@ -1268,6 +1268,8 @@ export type Name = {
 	row?: boolean;
 	/** The other character a field is on, written before a `!`. */
 	of?: string;
+	/** No field: a room answers it of anything. A field of the same label comes before it. */
+	given?: true;
 };
 
 /** A table's columns, as its column formulas and rules name them: this row's cells. */
@@ -1381,7 +1383,8 @@ function swap(src: string, names: Name[]): string {
 				same(f.label, at ? t.s.slice(1) : t.s)
 		);
 		const own = all.filter((f) => f.row);
-		const hits = at || own.length ? own : all;
+		const fields = all.filter((f) => !f.given);
+		const hits = at || own.length ? own : fields.length ? fields : all;
 		if (hits.length > 1) {
 			throw new FormulaError(
 				t.of !== undefined

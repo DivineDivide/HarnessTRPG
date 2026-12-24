@@ -22,7 +22,7 @@ function turn(table: Table, v: Viewer, m: On & { at: number }, by: 1 | -1): Resu
 	const done =
 		by > 0
 			? play(table, v, { tick: { clock, at } })
-			: play(table, v, { back: { clock, at } }, table.turnTo({ clock, to: at }));
+			: play(table, v, { back: { clock, at } }, { past: table.turnTo({ clock, to: at }) });
 	const sees = shownTo(table, thing, f);
 	const now = valueOf(table.tree.get(thing.id).fields.find((x) => x.id === f.id)!) as number;
 	const name = thing.id === table.tree.rootId ? f.label : `${thing.name}: ${f.label}`;

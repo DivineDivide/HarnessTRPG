@@ -62,7 +62,17 @@ import { apply, equal, get, revert, type Op, type Path } from './sync';
  * it saw.
  */
 export type Act =
-	| { press: { character: string; field: string; column?: string; row?: string; token?: string } }
+	| {
+			press: {
+				character: string;
+				field: string;
+				column?: string;
+				row?: string;
+				token?: string;
+				/** Other buttons, by `globalId`, that this same press is one of. */
+				also?: string[];
+			};
+	  }
 	| { tick: { clock: string; at: number } }
 	| { back: { clock: string; at: number } };
 
@@ -136,6 +146,8 @@ export type Asks = {
 	source(c: Character, f: Field): Source | undefined;
 	/** Why a cell isn't a rule's to change, as when it follows its source. */
 	held(c: Character, row: InRow, col: Column): string | undefined;
+	/** Whether a field that a stored line changes has nothing to change, as a square off a map. */
+	stays?(c: Character, f: Field, stored: string): boolean;
 	/** A new row of a list, before a line fills it. */
 	row(c: Character, f: Field): Row;
 	/** Why a character can't hold what its rules made of it. */
@@ -346,12 +358,14 @@ export function heard(
 	c: Character,
 	button: string,
 	row?: InRow,
-	asks: Pick<Asks, 'hears'> = everyone(doc)
+	asks: Pick<Asks, 'hears'> = everyone(doc),
+	also: string[] = []
 ): Heard[] {
-	const far = globalId(c, { id: button });
+	const far = [globalId(c, { id: button }), ...also];
 	const all = doc.characters.map((on) => ({
 		on,
-		rules: on === c ? listeners(on, { press: [button, far] }, row) : listeners(on, { press: [far] })
+		rules:
+			on === c ? listeners(on, { press: [button, ...far] }, row) : listeners(on, { press: far })
 	}));
 	return allowed(all, asks);
 }
@@ -564,6 +578,7 @@ function line(
 	}
 	const held = col && asks.held(c, row!, col);
 	if (held) throw new Stop(`${col.name} ${held}`);
+	if (field && asks.stays?.(c, field, stored)) throw new Stop(`${field.label} is nowhere`, '#N/A');
 
 	const prop = target.prop?.toLowerCase();
 	const [p, now] = col
@@ -817,7 +832,7 @@ export function fire(doc: Doc, act: Act, roll: Roll, at = Date.now(), room?: Ask
 	let tick: { clock: string; to: number } | undefined;
 
 	if ('press' in act) {
-		const { character, field, column, row, token } = act.press;
+		const { character, field, column, row, token, also } = act.press;
 		const c = doc.characters.find((x) => x.id === character);
 		const f = c?.fields.find((x) => x.id === field);
 		let b: { id: string; label: string } | undefined;
@@ -860,7 +875,7 @@ export function fire(doc: Doc, act: Act, roll: Roll, at = Date.now(), room?: Ask
 			}
 		}
 		if (!c || !b) return none('that button is gone');
-		ran = run(doc, heard(doc, c, b.id, inRow, asks), w, asks, roll);
+		ran = run(doc, heard(doc, c, b.id, inRow, asks, also), w, asks, roll);
 		if (!room && !moved && !ran.some((r) => r.fired || r.failed)) {
 			return none(`${b.label}: none of its rules' conditions hold now`);
 		}

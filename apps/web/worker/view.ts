@@ -10,7 +10,7 @@ import { tableView } from './rows';
 import { signed } from './sheet';
 import type { Table } from './table';
 import { diceOf } from './topics/dice';
-import { spanOf, type Thing, type Viewer } from './tree';
+import type { Thing, Viewer } from './tree';
 
 /** How a field works is for whoever may change it: a rule can name what a player may not see. */
 const SECRET = [
@@ -23,6 +23,7 @@ const SECRET = [
 export function viewOf(table: Table, v: Viewer): View {
 	const { tree, about } = table;
 	const group = tree.group(v);
+	const marked = table.marked(v);
 	return {
 		me: v,
 		owner: about.owner,
@@ -34,7 +35,11 @@ export function viewOf(table: Table, v: Viewer): View {
 		things: tree
 			.all()
 			.filter((t) => tree.sees(v, t))
-			.map((t) => ({ ...thingView(table, v, t), ...(t.id === group?.id && { group: true }) }))
+			.map((t) => ({
+				...thingView(table, v, t),
+				...(t.id === group?.id && { group: true }),
+				...(marked.has(t.id) && { marked: true })
+			}))
 	};
 }
 
@@ -44,7 +49,7 @@ function thingView(table: Table, v: Viewer, t: Thing): ViewThing {
 	const inView = holder && tree.opens(v, holder);
 	const inside = tree.opens(v, t);
 	const edit = tree.edits(v, t);
-	const size = inView && t.x !== undefined ? spanOf(t) : 1;
+	const size = inView && t.x !== undefined ? table.answers.span(t) : 1;
 	const image = fieldOf(t, 'Picture');
 	const drawn = image?.kind === 'image' && (!image.showIf || table.answers.on(t, image) === true);
 	const picture = drawn ? String(valueOf(image)) : '';

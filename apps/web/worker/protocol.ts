@@ -88,6 +88,8 @@ export interface ViewThing {
 	size?: number;
 	/** The group is in this scene, as far as this person knows. */
 	group?: true;
+	/** It is marked on its scene's map. */
+	marked?: true;
 	/** This person may move the group to this scene. */
 	go?: true;
 	/** Whose it is, by its own owner or its holder's. */

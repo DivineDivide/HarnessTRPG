@@ -93,6 +93,8 @@ export class Table {
 		things: Iterable<Thing>
 	) {
 		this.tree = new Tree(nowAbout.root, things);
+		// Only what the Size asks for is worked out, since this is asked amid a change.
+		this.tree.span = (t) => new Answers(this, true).span(t);
 	}
 
 	/** A new table set as a system's file says; whoever makes it owns it and is its GM. */
@@ -181,6 +183,19 @@ export class Table {
 		return !!t && (within ? this.tree.opens(v, t) : this.tree.sees(v, t));
 	}
 
+	/**
+	 * What this person sees marked, one thing on each map. The GM sees every mark that stands for
+	 * someone, since it is by those that a press of theirs plays.
+	 */
+	marked(v: Viewer): Set<string> {
+		const all = v.gm ? [v, ...this.about.people.map((p) => this.viewer(p.id))] : [v];
+		return new Set(
+			all.flatMap((p) =>
+				[...this.tree.marks((t) => this.tree.onMap(p, t)).values()].map((t) => t.id)
+			)
+		);
+	}
+
 	/** A thing this person may see; one they may not is "gone", so a guessed id tells nothing. */
 	seen(v: Viewer, id: string): Thing {
 		const t = this.tree.get(id);
@@ -254,17 +269,23 @@ export class Table {
 		const v = this.viewer(person);
 		const things = tree.lift([...did, ...to]);
 		const ops = revert({ things, about: this.about }, caughtUp(this, things, did), to);
-		const shown = ({ p: [root, id, , field] }: Op) => {
+		const shown = ({ p: [root, id, key, field] }: Op) => {
 			const t = root === 'things' && tree.find(id);
-			const f = t && t.fields.find((x) => x.id === field);
+			if (!t) return false;
+			if (key === 'visited') return tree.opens(v, t);
+			if (key === 'x' || key === 'y' || key === 'marked') return tree.onMap(v, t);
+			const f = t.fields.find((x) => x.id === field);
 			return !!f && this.answers.shows(v, t, f);
 		};
 		if (!ops.length || (step.pressed && !ops.some(shown))) return false;
-		for (const op of step.pressed ? [] : ops) {
+		// Of a press, what its rules did is no one's own, and what it did itself is still theirs.
+		const itself = ({ p }: Op) => p[2] === 'visited' || p[2] === 'marked';
+		for (const op of step.pressed ? ops.filter(itself) : ops) {
 			// Whoever handed the room over no longer says who its GMs are.
 			if (op.p[0] === 'about') op.p[1] === 'people' ? this.ownerOnly(v) : this.gmOnly(v);
 			const t = tree.find(op.p[1]) && this.seen(v, op.p[1]);
-			const own = t && (op.p[2] === 'visited' ? tree.leads(v, t) : tree.edits(v, t));
+			const may = { visited: () => tree.leads(v, t!), marked: () => tree.onMap(v, t!) };
+			const own = t && (may[op.p[2] as keyof typeof may]?.() ?? tree.edits(v, t));
 			if (t && !own && !tree.takes(v, t))
 				throw new TableError(say("{thing} isn't yours to change any more.", { thing: t.name }));
 		}

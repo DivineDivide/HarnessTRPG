@@ -5,6 +5,7 @@ import { ruled, ruledColumns } from 'engine/rules';
 import { engineKind, type Field, type FieldData, type Fixed } from '../fields';
 import { written } from '../kinds/formula';
 import { MOST_LINES, MOST_RULES } from '../kinds/table';
+import { isEvent } from '../given';
 import { cleanText, TableError } from '../limits';
 import { hearable } from '../play';
 import { columnsOf } from '../rows';
@@ -63,7 +64,7 @@ function heardBy(table: Table, v: Viewer, thing: Thing, given: unknown): When {
 	if (typeof id !== 'string' || !/^(press|tick)$/.test(key) || more[0]) throw gone();
 	// A button in a row of this thing is known by its column alone, and then runs that row's.
 	const own = key === 'press' && id.startsWith(`${thing.id}!`) && id.slice(thing.id.length + 1);
-	const when = { [key]: own || id } as When;
+	const when = { [key]: own && !isEvent(own) ? own : id } as When;
 	if (!hearable(table, thing, when)(v)) throw gone();
 	return when;
 }
