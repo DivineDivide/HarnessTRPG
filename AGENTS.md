@@ -6,6 +6,15 @@ CI runs `npm run lint` (prettier; `npm run format` fixes it), `npm run check`, `
 and `npm run build`; run them before a pull request. `npm run dev` serves the site and its
 Worker on http://localhost:7480.
 
+The browser checks are the stories in `apps/web/e2e/checks`, on Playwright and the Chrome that
+is installed. `npm run e2e maps` runs one, and `SHOTS=1` keeps its pictures in
+`apps/web/test-results`. Every run starts a site of its own with an empty database, so many can
+run at once, and none uses a Cloudflare account. In a check:
+
+- `ok` looks once, and is for what must never be: a refusal, something a player may not see.
+- `soon` waits for what is on its way. Never wait a fixed time for it: a busy computer is slower.
+- `settled` and `quiet` come before counting what a page hears.
+
 ## Finding code
 
 Look a name up in its package's `.skeleton/api.md` before grepping: every file's
@@ -61,6 +70,7 @@ A feature is files of its own, so that two of them don't meet in one file:
 | a part of the detail                    | `src/sections/<Part>.svelte`, with its `order`                   |
 | a part of the lobby                     | `src/home/<Part>.svelte`                                         |
 | an address under `/api/`                | `worker/routes/<topic>.ts`                                       |
+| how it all works for people             | a story in `e2e/checks/<topic>.ts`                               |
 
 ## Rules
 

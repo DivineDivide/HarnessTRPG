@@ -13,6 +13,7 @@ npm run dev      # the site and its Worker, http://localhost:7480
 npm test         # every package's tests
 npm run check    # types, in every package
 npm run lint     # formatting; npm run format fixes it
+npm run e2e      # the site in a browser, which needs Chrome
 ```
 
 Nothing needs an account, a key or a `.env`. If a change would make one necessary, raise it
