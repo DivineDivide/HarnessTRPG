@@ -1,6 +1,6 @@
 import { keepOn } from 'engine/board';
 import type { LiveMessage } from '../worker/live';
-import type { ClientMessage, Offers, ViewThing } from '../worker/protocol';
+import type { AboutClaude, ClientMessage, Offers, ViewThing } from '../worker/protocol';
 import { say, type Words } from '../worker/say';
 import { GM, mapSize, type Kind } from '../worker/tree';
 import { Connection } from './connection.svelte';
@@ -76,6 +76,8 @@ export class Game {
 	notice = $state.raw<{ text: string; n: number } | null>(null);
 	/** What the table that was last searched may add from its source. */
 	offers = $state.raw<{ of: string; offers: Offers } | null>(null);
+	/** The key this page just made for its person's Claude. The room can't say it again. */
+	key = $state('');
 	private notices = 0;
 	private readonly ears = new Set<(by: string, m: LiveMessage) => void>();
 
@@ -98,6 +100,7 @@ export class Game {
 			} else if (m.t === 'show') this.open(m.id);
 			else if (m.t === 'saved')
 				this.tell(say('Saved {name}. Start a room from it in the lobby.', { name: m.name }));
+			else if (m.t === 'key') this.key = m.key;
 			else if (m.t === 'offers') this.offers = m;
 			else if (m.t === 'live') {
 				this.together.hears(m.by, m.m);
@@ -127,7 +130,7 @@ export class Game {
 	}
 
 	/** Asks for something that only means anything now, such as a roll. */
-	ask(m: ClientMessage | { t: 'undo' } | { t: 'redo' }): void {
+	ask(m: ClientMessage | AboutClaude | { t: 'undo' } | { t: 'redo' }): void {
 		this.notice = null;
 		this.conn.ask(m);
 	}
