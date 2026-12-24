@@ -24,7 +24,8 @@ game's rules: people apply them.
 - **`packages/engine`** is what a sheet can do, with no page and no Worker in it: formulas,
   rules, dice text, layout, tables, Excel reading, and `sync.ts`, which finds and applies the
   difference between two states. It came from an older project, so its `Character` is our thing;
-  `worker/sheet.ts` is the one place that translates.
+  `worker/sheet.ts` translates a room for it, and `worker/older.ts` makes a file of one of its
+  documents or an Excel card.
 - **`apps/web/worker`** is the room.
   - `tree.ts` holds the tree and every rule on who sees, opens, changes, takes and uses a
     thing. A thing is read only: `tree.edit(t)` gives the copy to change, and what is changed
@@ -33,6 +34,7 @@ game's rules: people apply them.
     needs Cloudflare to be tested.
   - `rows.ts` is what each person is sent of a table field's rows, and how a row follows the
     table it was taken from.
+  - `play.ts` runs the rules a press or a turn sets off, and says who may know of it.
   - `room.ts` is the Durable Object around them: a row per thing, a row per change that also
     holds what takes it back, and the sockets. Each person gets only what changed for them.
   - `here.ts` is who has what open, kept with each socket. Pointers go from page to page over
@@ -46,6 +48,7 @@ game's rules: people apply them.
 - **`apps/web/src`** is the page: `Tree` on the left, a playground of `Window`s in the middle,
   `Detail` and `Log` on the right. `game.svelte.ts` is what they share, `connection.svelte.ts`
   the socket, `desk.svelte.ts` one person's own windows, kept in their browser and never sent.
+  `files/` reads files into a room and writes them out: a room only ever receives our own form.
 - **`systems/*.json`** are the tables the site offers to start from, in the form a saved table
   has (`worker/system.ts`).
 
