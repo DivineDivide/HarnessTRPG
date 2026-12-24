@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { blank, type Field, type Kind, type Row, type Value } from './doc';
+import { blank, type Column, type Field, type Kind, type Row, type Value } from './doc';
 import {
 	FormulaError,
 	cellResult,
@@ -16,6 +16,8 @@ import {
 	show,
 	showing,
 	suggest,
+	work,
+	type Sheet,
 	type Val
 } from './formula';
 import { tally, type Rolled } from './dice';
@@ -871,5 +873,25 @@ describe('shown if', () => {
 		const cooldown = { showIf: compile('Type = "Active"', [...rowNames(t), ...s.fields]) };
 		expect(showing(s, cooldown, { table: t, row: rows[0] })).toBe(true);
 		expect(showing(s, cooldown, { table: t, row: rows[1] })).toBe(false);
+	});
+});
+
+describe('a room that says who may read a cell', () => {
+	it('answers in place of the cell, for a formula in the same row and one elsewhere', () => {
+		const columns: Column[] = [
+			{ id: 'c1', name: 'Damage', kind: 'number' },
+			{ id: 'c2', name: 'Twice', kind: 'formula', formula: '@c1*2' }
+		];
+		const t: Field = { id: 'lib', label: 'Kit', kind: 'table', tab: 't', box, columns };
+		const row: Row = { id: 'r1', cells: { c1: 4 } };
+		const s: Sheet = {
+			fields: [t],
+			values: { lib: [row] },
+			cell: (_, c) => (c.id === 'c1' ? { err: '#REF!' } : undefined)
+		};
+		const all = compile('Kit[Twice]', names(s));
+		expect(show(work(s, all))).toBe('#REF!');
+		expect(show(work({ ...s, cell: undefined }, all))).toBe('8');
+		expect(show(work({ ...s, cell: undefined }, '@c1+1', { table: t, row }))).toBe('5');
 	});
 });

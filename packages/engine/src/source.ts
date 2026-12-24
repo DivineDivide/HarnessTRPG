@@ -87,9 +87,13 @@ export function namesFor(doc: Doc, ref: string): string[] | undefined {
 	return c && f ? choicesOf(doc, c, { from: globalId(c, f) }) : undefined;
 }
 
+/** A formula or a button is each table's own, and holds nothing that a row could follow. */
+const holds = (c: Column) => c.kind !== 'formula' && c.kind !== 'button';
+
 /** Whether `col` of a row following `src` is filled from it. */
 export const fromSource = (src: Source, col: Column) =>
-	col.from === src.id || src.columns.some((c) => same(c.name, col.name));
+	holds(col) &&
+	(col.from === src.id || src.columns.some((c) => holds(c) && same(c.name, col.name)));
 
 /**
  * `cells` with an item's cells over them, in the columns whose name the source has too, and
@@ -103,7 +107,7 @@ function cellsFrom(src: Source, item: Row, columns: Column[], cells: Record<stri
 	};
 	for (const sc of src.columns) {
 		const c = columns.find((x) => same(x.name, sc.name));
-		if (c) put(c.id, item.cells[sc.id]);
+		if (c && holds(c) && holds(sc)) put(c.id, item.cells[sc.id]);
 	}
 	for (const c of columns) {
 		const key = c.from === src.id && keyOf(src, c);
