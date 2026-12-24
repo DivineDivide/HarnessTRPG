@@ -57,7 +57,7 @@
 
 	/** Something a rule names was removed, or is kept from this person. */
 	const lost = $derived(
-		rule && written(stored).includes('#REF!') ? t('Something in it is gone.') : ''
+		rule && written(stored).includes('#REF!') ? t('It names something gone, or kept from you.') : ''
 	);
 	const pieces = $derived(highlight(text, names));
 	/** A picture and a button have no value to read. */
