@@ -223,7 +223,7 @@
 			{row}
 			column={c}
 			id={cellId(row, c)}
-			name={c.id === names.id ? '' : rowName(columns, row)}
+			name={c.id === names?.id ? '' : rowName(columns, row)}
 		/>
 	{/key}
 {/snippet}
@@ -258,7 +258,14 @@
 						<tr>
 							{#if edit}<td></td>{/if}
 							{#each columns as c (c.id)}
-								<th scope="col" class={c.kind}>{c.name}{@render broken(c)}</th>
+								<th scope="col" class={c.kind}>
+									<!-- A button says its own name in every row. -->
+									{#if c.kind === 'button'}
+										<span class="unseen">{c.name}</span>
+									{:else}
+										{c.name}{@render broken(c)}
+									{/if}
+								</th>
 							{/each}
 						</tr>
 					</thead>
@@ -298,8 +305,10 @@
 								<div class="lines">
 									{#each columns as c (c.id)}
 										{#if !blank(row, c)}
-											<div class="pair" class:head={c.id === names.id}>
-												<label for={cellId(row, c)}>{c.name}{@render broken(c)}</label>
+											<div class="pair" class:head={c.id === names?.id}>
+												{#if c.kind !== 'button'}
+													<label for={cellId(row, c)}>{c.name}{@render broken(c)}</label>
+												{/if}
 												{@render cell(row, c)}
 											</div>
 										{/if}
@@ -399,6 +408,13 @@
 		color: var(--muted);
 		font-weight: 400;
 		overflow-wrap: anywhere;
+	}
+	.unseen {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
 	}
 	th.number {
 		text-align: right;

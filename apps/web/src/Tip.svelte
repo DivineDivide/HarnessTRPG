@@ -9,14 +9,21 @@
 	let text = $state('');
 	let over: HTMLElement | null = null;
 	let described: HTMLElement | null = null;
+	/** What described it before the hint did. */
+	let before: string | null = null;
 	let timer: ReturnType<typeof setTimeout>;
+
+	/** A finger was held for the hint: lifted, it takes the focus, and presses nothing. */
+	let read = false;
 
 	const find = (e: Event) => (e.target as Element).closest?.<HTMLElement>('[data-tip]') ?? null;
 
 	function hide() {
 		clearTimeout(timer);
 		over = null;
-		described?.removeAttribute('aria-describedby');
+		if (before) described?.setAttribute('aria-describedby', before);
+		else described?.removeAttribute('aria-describedby');
+		described = before = null;
 		if (tip.matches(':popover-open')) tip.hidePopover();
 	}
 
@@ -26,6 +33,7 @@
 		await tick();
 		tip.showPopover();
 		described = el;
+		before = el.getAttribute('aria-describedby');
 		if (el.ariaLabel !== text) el.setAttribute('aria-describedby', 'tip');
 		const r = el.getBoundingClientRect();
 		const { clientWidth, clientHeight } = document.documentElement;
@@ -45,6 +53,27 @@
 		if (el) timer = setTimeout(show, WAIT_MS, el);
 	}
 
+	/** A finger has no hover: held on what has `data-hold`, it reads the hint. */
+	function down(e: PointerEvent) {
+		hide();
+		read = false;
+		const el = e.pointerType === 'mouse' ? null : find(e);
+		if (!el || !('hold' in el.dataset)) return;
+		timer = setTimeout(() => {
+			read = true;
+			void show(el);
+		}, WAIT_MS);
+	}
+
+	function up() {
+		if (!read) clearTimeout(timer);
+	}
+
+	function click(e: MouseEvent) {
+		if (read) e.stopPropagation();
+		read = false;
+	}
+
 	function focus(e: FocusEvent) {
 		const el = find(e);
 		if (el?.matches(':focus-visible')) void show(el);
@@ -53,10 +82,16 @@
 
 <svelte:document
 	onpointerover={pointer}
-	onpointerdowncapture={hide}
+	onpointerdowncapture={down}
+	onpointerup={up}
+	onpointercancel={up}
+	onclickcapture={click}
 	onfocusin={focus}
-	onfocusout={hide}
-	onkeydown={(e) => e.key === 'Escape' && hide()}
+	onfocusout={() => read || hide()}
+	onkeydown={(e) => {
+		read = false;
+		if (e.key === 'Escape') hide();
+	}}
 />
 <svelte:window onscrollcapture={hide} />
 
@@ -74,6 +109,8 @@
 		background: var(--bar);
 		color: var(--on-bar);
 		font-size: 14px;
+		white-space: pre-line;
+		overflow-wrap: anywhere;
 		pointer-events: none;
 	}
 </style>

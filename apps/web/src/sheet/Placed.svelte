@@ -4,6 +4,7 @@
 	import FieldRow from '../FieldRow.svelte';
 	import type { Game } from '../game.svelte';
 	import Holds from '../Holds.svelte';
+	import Press from '../rules/Press.svelte';
 	import { t } from '../text';
 	import ThingButton from '../ThingButton.svelte';
 	import type { Item } from './items';
@@ -15,7 +16,6 @@
 	const held = $derived(item.thing);
 	const picture = $derived(field?.label.toLowerCase() === 'picture' && sheet.picture);
 	const text = $derived(held?.kind === 'note' ? fieldOf(held, 'Text') : undefined);
-	const dice = $derived(held?.kind === 'move' ? String(fieldOf(held, 'Dice')?.value ?? '') : '');
 </script>
 
 {#if picture}
@@ -23,15 +23,7 @@
 {:else if field}
 	<FieldRow {game} thing={sheet} {field} bare={field.hideLabel} />
 {:else if held?.kind === 'move'}
-	<button
-		class="btn main"
-		disabled={!held.use}
-		aria-label={t('Roll {move}', { move: held.name })}
-		data-tip={dice || undefined}
-		onclick={() => game.ask({ t: 'press', id: held.id })}
-	>
-		{held.name}
-	</button>
+	<div class="press"><Press {game} thing={held} name={held.name} text={held.name} /></div>
 {:else if held}
 	<div class="held" class:over={game.carried?.over === held.id} data-drop={held.id}>
 		<div class="title"><ThingButton {game} thing={held} look="row" /></div>
@@ -56,10 +48,12 @@
 		height: 100%;
 		object-fit: contain;
 	}
-	.btn {
+	.press {
+		height: 100%;
+	}
+	.press > :global(.btn) {
 		width: 100%;
 		height: 100%;
-		overflow-wrap: anywhere;
 		text-align: center;
 	}
 	.held {
