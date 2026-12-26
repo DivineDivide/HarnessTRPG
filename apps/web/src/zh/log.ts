@@ -64,6 +64,10 @@ export default {
 	'In {place}, the group is led by {who}': '在 {place}，由 {who} 帶隊',
 	'{thing} moves on its map': '{thing} 在地圖上移動',
 	'{thing}: another look or layout': '{thing}：外觀或版面有變更',
+	'{thing}: another look or place for {what}': '{thing}：{what} 的外觀或位置有變更',
+	'{thing}: its tabs are now {tabs}': '{thing}：分頁現在是 {tabs}',
+	'{what} now draws on {source}': '{what} 現在以 {source} 為來源',
+	'{what} draws on no table any more': '{what} 不再以表格為來源',
 
 	everyone: '所有人',
 	nobody: '沒有人',

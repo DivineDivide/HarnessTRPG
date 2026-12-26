@@ -39,6 +39,7 @@ import {
 	rowName,
 	rowsOf,
 	sourceFor,
+	sourceName,
 	sourcesOf,
 	taken
 } from '../rows';
@@ -125,18 +126,20 @@ const tellRow = (
 	);
 
 /** A line on how a table is set up. A column with a condition is news to its editors alone. */
-function tellSet(table: Table, v: Viewer, t: Thing, was: Field, text: Words, secret = false) {
+function tellSet(
+	table: Table,
+	v: Viewer,
+	t: Thing,
+	was: Field,
+	text: Words | ((r: Viewer) => Words),
+	secret = false
+) {
 	const { answers } = table;
+	const to = (r: Viewer) => (typeof text === 'function' ? text(r) : text);
 	const now = table.tree.get(t.id);
 	const f = now.fields.find((x) => x.id === was.id)!;
 	return tell(table, v, now, (r) =>
-		secret
-			? table.tree.edits(r, now)
-				? text
-				: undefined
-			: answers.shows(r, now, f)
-				? text
-				: undefined
+		(secret ? table.tree.edits(r, now) : answers.shows(r, now, f)) ? to(r) : undefined
 	);
 }
 
@@ -304,7 +307,7 @@ function editColumn(
 	v: Viewer,
 	m: OnColumn,
 	to: (c: Column, f: ReturnType<typeof editTable>, thing: Thing) => void,
-	line: ((c: Column, was: Fixed<Column>) => Words) | null
+	line: ((c: Column, was: Fixed<Column>) => Words | ((r: Viewer) => Words)) | null
 ): Result {
 	const [thing, was] = fieldOfKind(table, v, m, 'table');
 	const old = find(columnsOf(was), m.column);
@@ -611,6 +614,15 @@ export const tables = {
 			if (from) o.from = from;
 			else delete o.from;
 		};
+		const { answers, tree } = table;
+		const label = labelOf(was);
+		/** Which table it is, for whoever may change this and read that; for others, that it changed. */
+		const line = (what: string, changes: Words) => (r: Viewer) => {
+			if (!tree.edits(r, thing)) return changes;
+			if (!from) return say('{what} draws on no table any more', { what });
+			const source = sourceName(answers, r, thing, from);
+			return source ? say('{what} now draws on {source}', { what, source }) : changes;
+		};
 		if (m.column !== undefined)
 			return editColumn(
 				table,
@@ -620,12 +632,19 @@ export const tables = {
 					if (c.kind !== 'choice') throw gone();
 					set(c);
 				},
-				changed(was)
+				(c) => line(`${label}: ${c.name}`, changed(was)(c))
 			);
 		const f = list ? editField(table.tree.edit(thing), was.id) : editTable(table, thing, was);
 		set(f);
 		if (JSON.stringify(f) === JSON.stringify(was)) return {};
-		return tellSet(table, v, thing, was, say('{field} changed', { field: labelOf(was) }), true);
+		return tellSet(
+			table,
+			v,
+			thing,
+			was,
+			line(label, say('{field} changed', { field: label })),
+			true
+		);
 	},
 
 	/** Rows as cards, first laid out in rows as wide as its place. Only looks, so nothing is logged. */

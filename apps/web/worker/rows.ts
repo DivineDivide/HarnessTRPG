@@ -73,6 +73,13 @@ const reads = (answers: Answers, v: Viewer, t: Thing, id: string) => {
 	return v.gm || answers.reads(v, t, thing, field);
 };
 
+/** What the table a stored source names is called, for someone who may read it. */
+export function sourceName(answers: Answers, v: Viewer, t: Thing, stored: string) {
+	const found = answers.source(t, stored);
+	if (!found || !reads(answers, v, t, signed(stored).text)) return undefined;
+	return `${found[0].name}: ${labelOf(found[1])}`;
+}
+
 /**
  * Whether a table's rows are, or may be, another's that this person may not read. A column they
  * name then keeps its cells to itself, or a guessed name would tell what that table holds.

@@ -3,6 +3,7 @@
 // their own handlers as that person, so nothing here says again who may do what.
 import { equal } from 'engine/sync';
 import { CAPS } from './caps';
+import { labelOf } from './fields';
 import { TableError } from './limits';
 import type { Ask, ClientMessage, ServerMessage } from './protocol';
 import { say, type Words } from './say';
@@ -94,12 +95,39 @@ export interface Ran {
 }
 
 /** A change the log keeps quiet about still has to be shown to whoever agrees to it. */
-function quiet(m: ClientMessage, was: Thing | undefined, now: Thing | undefined): Words {
-	if (!now || equal(was, now)) return '';
-	return m.t === 'move'
-		? say('{thing} moves on its map', { thing: now.name })
-		: say('{thing}: another look or layout', { thing: now.name });
+function quiet(m: ClientMessage, was: Looks | undefined, now: Looks | undefined): Words {
+	if (!was || !now || equal(was, now)) return '';
+	const { name: thing, tabs } = now.thing;
+	if (m.t === 'move') return say('{thing} moves on its map', { thing });
+	if (tabs && /Tab$/.test(m.t))
+		return say('{thing}: its tabs are now {tabs}', {
+			thing,
+			tabs: tabs.map((x) => x.name).join(', ')
+		});
+	// A sheet's first place gives all on it one, so only what the change is of counts.
+	const one = 'field' in m ? [m.field] : [];
+	const of = m.t === 'place' ? m.at.map((x) => x?.id) : m.t === 'clear' ? m.ids : one;
+	const before = partsOf(was);
+	const what = [...partsOf(now)]
+		.filter(([id, x]) => of.includes(id) && !equal(before.get(id)?.look, x.look))
+		.map(([, x]) => x.name)
+		.join(', ');
+	return what
+		? say('{thing}: another look or place for {what}', { thing, what })
+		: say('{thing}: another look or layout', { thing });
 }
+
+/** A thing, and where what it holds stands on its sheet, which that keeps itself. */
+interface Looks {
+	thing: Thing;
+	held: { id: string; name: string; spot: Thing['spot'] }[];
+}
+
+const partsOf = ({ thing, held }: Looks) =>
+	new Map<string, { name: string; look: unknown }>([
+		...thing.fields.map((f) => [f.id, { name: labelOf(f), look: f }] as const),
+		...held.map(({ id, name, spot }) => [id, { name, look: spot }] as const)
+	]);
 
 /** Each once, with how often it is said: whoever agrees to fifty copies should see that. */
 export function distinct(lines: Words[]): Words[] {
@@ -126,7 +154,13 @@ export function run(table: Table, person: string, seed: string, list: unknown): 
 	const replies = list.map((m: ClientMessage, at) => {
 		try {
 			if (!DRAFTED.has(m?.t)) throw new TableError(say("A draft can't hold that."));
-			const find = () => ('id' in m ? table.tree.find(m.id ?? '') : undefined);
+			const find = (): Looks | undefined => {
+				const thing = 'id' in m ? table.tree.find(m.id ?? '') : undefined;
+				if (!thing) return undefined;
+				const sheet = m.t === 'place' || m.t === 'clear';
+				const held = sheet ? table.tree.children(thing.id) : [];
+				return { thing, held: held.map(({ id, name, spot }) => ({ id, name, spot })) };
+			};
 			const was = find();
 			const { log, reply } = sameIds(`${seed} ${at}`, () => table.handle(person, m));
 			said.push(log ?? quiet(m, was, find()));

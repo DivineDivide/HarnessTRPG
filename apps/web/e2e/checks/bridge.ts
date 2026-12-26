@@ -158,9 +158,19 @@ test('a player’s Claude drafts, and a GM agrees or not', async ({ person }) =>
 	ok('nor was Bob’s page', !leaked(bob, [hp, String(+hp + 1), ritual, doom, hidden]).length);
 
 	// By hand, Bob can't agree to his own.
-	await told(server, 'edit_fields', { thing: 'Bo', fields: [{ field: 'HP', value: 1 }] });
+	const fields = [
+		{ field: 'HP', value: 1 },
+		{ field: 'Kit', add: 'table' },
+		{ field: 'Arm', add: 'choice', from: 'Bo!Kit' }
+	];
+	await told(server, 'edit_fields', { thing: 'Bo', fields });
+	await told(server, 'arrange', { thing: 'Bo', place: [{ what: 'HP', x: 2, y: 2 }] });
 	await told(server, 'apply', { asked: 'x' });
 	await carol.until(`!!document.querySelector('${asking}')`, 'the asking');
+	const named = await card(carol);
+	ok('the GM reads which table a list draws on', named.includes('Arm now draws on Bo: Kit'), named);
+	ok('and what gets another place', /another look or place for HP\b/.test(named), named);
+	await carol.shot('claude-asks-names');
 	const full = carol.frames.filter((f) => f.includes('"asked":"x"')).at(-1)!;
 	const draft = /"id":"([\w-]{36})"/.exec(full)![1];
 	const no = await byHand(bob, { t: 'settle', id: draft, apply: true });

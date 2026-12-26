@@ -121,11 +121,19 @@ describe('a choice that offers a table’s rows', () => {
 		// Nobody but those who may change it hears that it changed.
 		g.draw('gina', 'Bo', '');
 		expect(g.view('bob')).toBe(before);
+		// Bob isn't told of which table, since he may not read it.
 		expect(g.draw('gina', 'Bo', 'Vault')).toEqual({
-			gina: 'Bo: Arm changed',
+			gina: 'Bo: Arm now draws on Vault: Weapons',
 			alice: '',
 			bob: 'Bo: Arm changed'
 		});
+	});
+
+	it('says which table it draws on to whoever may change it and read that', () => {
+		const g = game();
+		const says = (line: string) => ({ gina: line, alice: '', bob: line });
+		expect(g.draw('bob', 'Bo', 'Shop')).toEqual(says('Bo: Arm now draws on Shop: Weapons'));
+		expect(g.draw('bob', 'Bo', '')).toEqual(says('Bo: Arm draws on no table any more'));
 	});
 
 	it('refuses a table its setter may not read as one that isn’t there', () => {

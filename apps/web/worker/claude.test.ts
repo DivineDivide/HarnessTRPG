@@ -168,8 +168,44 @@ describe('a draft', () => {
 		const { table, at } = game();
 		const bar = { t: 'bar', ...at('Bo', 'HP'), on: false };
 		const { result, lines } = run(table, 'bob', 's', list(bar, bar));
-		expect(lines('gina').map((w) => read(w))).toEqual(['Bo: another look or layout', '']);
+		expect(lines('gina').map((w) => read(w))).toEqual(['Bo: another look or place for HP', '']);
 		expect(result.log).toBeUndefined();
+	});
+
+	it('names what gets another look or place, and nothing that stays', () => {
+		const { table, thing, at, by } = game();
+		const { id, field: hp } = at('Bo', 'HP');
+		by('gina', { t: 'add', parent: id, kind: 'item', name: 'Rope' });
+		const rope = thing('Rope').id;
+		const box = { x: 0, y: 160, w: 160, h: 64 };
+		const { lines } = run(
+			table,
+			'bob',
+			's',
+			list(
+				{ t: 'place', id, at: [{ id: hp, box }] },
+				{ t: 'place', id, at: [{ id: rope, tab: 'main', box }] },
+				{
+					t: 'place',
+					id,
+					at: [
+						{ id: rope, box },
+						{ id: hp, hideLabel: true }
+					]
+				},
+				{ t: 'addTab', id, tab: 'notes', name: 'Notes' },
+				{ t: 'moveTab', id, tab: 'notes', to: 0 },
+				{ t: 'clear', id, ids: [rope] }
+			)
+		);
+		expect(lines('gina').map((w) => read(w))).toEqual([
+			'Bo: another look or place for HP',
+			'Bo: another look or place for Rope',
+			'Bo: another look or place for HP',
+			'Bo: its tabs are now Main, Notes',
+			'Bo: its tabs are now Notes, Main',
+			'Bo: another look or place for Rope'
+		]);
 	});
 
 	it('follows a source between its changes, and never counts that as its own', () => {
