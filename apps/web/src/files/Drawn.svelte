@@ -2,12 +2,12 @@
 	import { showable } from 'engine/address';
 	import { placed } from 'engine/cards';
 	import type { Column, Resource } from 'engine/doc';
-	import { plainName } from 'engine/markdown';
+	import { plainName, type Tables } from 'engine/markdown';
 	import type { ViewColumn, ViewField, ViewRow } from '../../worker/protocol';
 	import Markdown from '../kinds/text/Markdown.svelte';
 
 	/** A field as a picture shows it: whole, with nothing to press or scroll. */
-	let { field }: { field: ViewField } = $props();
+	let { field, tables }: { field: ViewField; tables: Tables } = $props();
 
 	const rows = $derived(field.kind === 'table' ? (field.value as readonly ViewRow[]) : []);
 	const shown = $derived(
@@ -46,7 +46,7 @@
 		{#if showable(String(v))}<img src={String(v)} alt={name} referrerpolicy="no-referrer" />
 		{:else}{v}{/if}
 	{:else if kind === 'text'}
-		<Markdown text={String(v)} />
+		<Markdown text={String(v)} {tables} />
 	{:else}
 		<span class:number={kind !== 'choice'}>{v}</span>
 	{/if}

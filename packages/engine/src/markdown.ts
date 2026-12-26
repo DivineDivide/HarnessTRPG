@@ -101,11 +101,24 @@ md.core.ruler.after('inline', 'pick_at', (state) => {
 	}
 });
 
+/**
+ * A list as whoever can't choose in it reads it while nothing is picked: its table's name, or the
+ * choices typed. A sentence in braces, as {Stop! Go}, is none unless there is such a table.
+ */
+function unpicked(ref: string, tables?: Tables): string {
+	if (ref.includes('|')) return choicesOf(ref)!.join(' / ');
+	const name = ref.slice(ref.indexOf('!') + 1);
+	return /^\s/.test(name) && !tables?.(ref) ? '' : name.trim();
+}
+
 md.renderer.rules.pick = (tokens, i, _options, env) => {
 	const { ref, value, at } = tokens[i].meta as Pick;
 	const { tables, offered } = env as Env;
 	const choices = offered && at >= 0 ? choicesOf(ref, tables) : undefined;
-	if (!choices) return md.utils.escapeHtml(value || tokens[i].content);
+	if (!choices) {
+		const blank = offered ? '' : unpicked(ref, tables);
+		return md.utils.escapeHtml(value || blank || tokens[i].content);
+	}
 	// Blank shows what to choose: the table's name, or for typed choices only that there are some.
 	const blank = ref.includes('|') ? '…' : ref.slice(ref.indexOf('!') + 1).trim();
 	offered!.set(at, { blank, value, choices });

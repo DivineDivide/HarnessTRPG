@@ -115,13 +115,34 @@ test('lists that come from tables', async ({ person }) => {
 	await bob.click('.list:popover-open [role=option]|Axe, broken');
 	await bob.settled();
 	ok('the one picked keeps the focus', await bob.js(`document.activeElement===${pick('Says', 0)}`));
-	await soon('and all read it', async () =>
-		(await alice.js(read(field('Says')))).startsWith('I draw Axe, broken or {Kit}, by')
+	await soon(
+		'and all read it, and where nothing is picked what there is, without braces',
+		async () =>
+			(await alice.js(read(field('Says')))) === 'I draw Axe, broken or Kit, by day / night.'
+	);
+	ok(
+		'a hidden table reads as one that isn’t there',
+		(await alice.js(read(field('Spy')))) === 'Weapons weapons Weapons'
 	);
 	await bob.page.reload();
 	await bob.click('.tree .thing|Bo');
 	await bob.until(`!!${says}`);
 	ok('it is there after a reload', (await bob.js(`${says}.textContent.trim()`)) === 'Axe, broken');
+
+	// A copied picture says it as a reader's page does, also what is picked from its own table.
+	await bob.click(await bob.place(pick('Says', 1)));
+	await bob.click('.list:popover-open [role=option]|Knife');
+	await bob.settled();
+	await bob.js(`new MutationObserver(() => {
+		const sheet = document.querySelector('body > [inert] > article');
+		if (sheet) window.drawn = sheet.innerText.replace(/\\s+/g, ' ');
+	}).observe(document.body, { childList: true, subtree: true })`);
+	await bob.click('.detail button|Copy as picture');
+	await soon(
+		'a copied picture has no braces either',
+		() => bob.js(`window.drawn?.includes('I draw Axe, broken or Knife, by day / night.')`),
+		() => bob.js(`window.drawn`)
+	);
 
 	// What Bob may not see is alike to what isn't there, by name and by id.
 	ok(

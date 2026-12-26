@@ -3,6 +3,7 @@
 	import type { ViewThing } from '../../worker/protocol';
 	import { laidOut } from '../../worker/spots';
 	import type { Game } from '../game.svelte';
+	import { tablesFor } from '../kinds/text/lists';
 	import { itemsOf } from '../sheet/items';
 	import Drawn from './Drawn.svelte';
 	import Held from './Held.svelte';
@@ -10,6 +11,7 @@
 	/** A whole sheet to be drawn: every tab one under the other. `picture.ts` settles its boxes. */
 	let { game, thing }: { game: Game; thing: ViewThing } = $props();
 
+	const tables = $derived(tablesFor(() => game.tables, thing.id));
 	const sheet = $derived(laidOut({ ...thing, fields: thing.fields.filter((f) => !f.off) }));
 	const all = $derived(itemsOf(sheet, game.holds(thing.id)));
 	const frame = $derived(bounds(all.placed.map((i) => i.box)));
@@ -36,14 +38,14 @@
 					style:width="{box.w}px"
 					style:min-height="{box.h}px"
 				>
-					{#if field}<Drawn {field} />{:else if held}<Held {game} thing={held} />{/if}
+					{#if field}<Drawn {field} {tables} />{:else if held}<Held {game} thing={held} />{/if}
 				</div>
 			{/each}
 		</div>
 	{/each}
 	{#if rest.length || all.things.length}
 		<div class="rest">
-			{#each rest as field (field.id)}<Drawn {field} />{/each}
+			{#each rest as field (field.id)}<Drawn {field} {tables} />{/each}
 			{#each all.things as held (held.id)}<Held {game} thing={held} />{/each}
 		</div>
 	{/if}

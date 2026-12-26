@@ -2,6 +2,7 @@
 	import { fieldOf } from '../../worker/fields';
 	import type { ViewThing } from '../../worker/protocol';
 	import type { Game } from '../game.svelte';
+	import { tablesFor } from '../kinds/text/lists';
 	import Drawn from './Drawn.svelte';
 	import Held from './Held.svelte';
 
@@ -9,6 +10,7 @@
 	let { game, thing }: { game: Game; thing: ViewThing } = $props();
 
 	const fields = $derived(thing.fields.filter((f) => !f.off));
+	const tables = $derived(tablesFor(() => game.tables, thing.id));
 	const dice = $derived(thing.kind === 'move' ? fieldOf({ fields }, 'Dice') : undefined);
 </script>
 
@@ -17,7 +19,7 @@
 	{#if dice}
 		{dice.value}
 	{:else if thing.inside}
-		{#each fields as field (field.id)}<Drawn {field} />{/each}
+		{#each fields as field (field.id)}<Drawn {field} {tables} />{/each}
 		{#each game.holds(thing.id) as inner (inner.id)}<Held {game} thing={inner} />{/each}
 	{:else if thing.picture}
 		<img src={thing.picture} alt={thing.name} referrerpolicy="no-referrer" />

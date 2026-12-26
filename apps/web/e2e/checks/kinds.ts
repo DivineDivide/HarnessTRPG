@@ -287,7 +287,7 @@ test('kinds of fields', async ({ person }) => {
 		() => p.js(`document.activeElement.outerHTML.slice(0,90)`)
 	);
 	await undo();
-	await sees('undone', 'Notes', `(e)=>/fire\\|frost/.test(e.textContent)`);
+	await sees('undone', 'Notes', `(e)=>/bold fire \\/ frost/.test(e.textContent)`);
 	await p.js(`${row('Notes')}.querySelector('.write').focus()`);
 	await p.key('Enter');
 	await insert(' by keys');

@@ -38,8 +38,18 @@ describe('markdown', () => {
 
 	it('shows a pick as what it holds where nobody can choose', () => {
 		expect(markdown('使武器附帶{GM!元素=火}屬性')).toBe('<p>使武器附帶火屬性</p>\n');
-		expect(markdown('{near|far}')).toBe('<p>{near|far}</p>\n');
 		expect(markdown('{note} and {a=b}')).toBe('<p>{note} and {a=b}</p>\n');
+	});
+
+	it('shows what there is to pick, without the braces, where nothing is picked yet', () => {
+		const tables: Tables = (ref) => (ref === 'Arms' || ref === 'GM! Kit' ? ['Bow'] : undefined);
+		expect(markdown('{near| <b> |}, {Arms} or {GM! Kit}', tables)).toBe(
+			'<p>near / &lt;b&gt;, Arms or Kit</p>\n'
+		);
+		// It may be a table that this reader isn't shown.
+		expect(markdown('{Keeper!Weapons}')).toBe('<p>Weapons</p>\n');
+		const prose = '{Stop! Go} {Oh!} {|}';
+		expect(markdown(prose)).toBe(`<p>${prose}</p>\n`);
 	});
 
 	it("offers a table's rows by name, blank showing the table", () => {
@@ -56,11 +66,13 @@ describe('markdown', () => {
 		expect(markdown('{GM!Elements=Ice} {Arms=Axe}', tables)).toBe('<p>Ice Axe</p>\n');
 	});
 
-	it('leaves braces that name no table as they were typed', () => {
-		const text = '{Nobody!Elements} {Arms} {**bold**} {a=b}';
-		const typed = '<p>{Nobody!Elements} {Arms} {<strong>bold</strong>} {a=b}</p>\n';
-		expect(markdownLists(text, none).html).toBe(typed);
-		expect(markdown(text)).toBe(typed);
+	it('leaves braces that name no table as they were typed, for whoever can put them right', () => {
+		const rest = '{Arms} {**bold**} {a=b}';
+		const drawn = '{Arms} {<strong>bold</strong>} {a=b}</p>\n';
+		expect(markdownLists(`{Nobody!Elements} ${rest}`, none).html).toBe(
+			`<p>{Nobody!Elements} ${drawn}`
+		);
+		expect(markdown(rest)).toBe(`<p>${drawn}`);
 	});
 
 	it('offers typed choices', () => {
