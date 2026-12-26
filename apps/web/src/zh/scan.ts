@@ -40,7 +40,8 @@ export interface Found {
 
 export function scan(): Found {
 	const found: Found = { phrases: new Map(), unknown: new Map(), bare: [], once: [] };
-	for (const file of globSync(CODE, { cwd: ROOT }).sort())
+	const files = globSync(CODE, { cwd: ROOT }).map((file) => file.replaceAll('\\', '/'));
+	for (const file of files.sort())
 		if (!OTHER.test(file)) read(file, readFileSync(join(ROOT, file), 'utf8'), found);
 	return found;
 }

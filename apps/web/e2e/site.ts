@@ -1,6 +1,6 @@
 // The site for one run: its own port and an empty database, gone when the run ends.
 import { appendFileSync, copyFileSync, cpSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
-import { symlinkSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { connect } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -32,10 +32,16 @@ const asksCloudflare = () =>
 /** `vite dev`, for every check but the built site's. */
 export default async function start() {
 	const dir = mkdtempSync(join(tmpdir(), 'trpg-e2e-'));
-	// On exit, so that a start that fails cleans up too.
-	process.once('exit', () => rmSync(dir, { recursive: true, force: true }));
+	// On exit, so that a start that fails cleans up too. Windows may hold a file a moment longer.
+	process.once('exit', () => rmSync(dir, { recursive: true, force: true, maxRetries: 5 }));
 	// Settings are read from beside wrangler.jsonc. Seen from here, the owner's own aren't there.
-	for (const name of ['wrangler.jsonc', 'worker']) symlinkSync(join(WEB, name), join(dir, name));
+	// A copy, since Windows lets only an administrator make a link.
+	const config = readFileSync(join(WEB, 'wrangler.jsonc'), 'utf8');
+	const main = JSON.stringify(join(WEB, 'worker/index.ts'));
+	writeFileSync(
+		join(dir, 'wrangler.jsonc'),
+		config.replace('"./worker/index.ts"', () => main)
+	);
 	// Others' pointers go through Cloudflare, so they are checked only when asked for.
 	if (process.env.POINTERS) copyFileSync(join(WEB, '.dev.vars'), join(dir, '.dev.vars'));
 	appendFileSync(join(dir, '.dev.vars'), VARS, { mode: 0o600 });

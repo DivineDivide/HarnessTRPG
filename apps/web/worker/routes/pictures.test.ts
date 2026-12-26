@@ -1,9 +1,10 @@
+import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestHarness } from 'wrangler';
 import { EACH_KEEPS, kindOf, pictures } from './pictures';
 
 const server = createTestHarness({
-	root: new URL('../testing', import.meta.url).pathname,
+	root: join(import.meta.dirname, '../testing'),
 	workers: [{ configPath: './pictures.jsonc' }]
 });
 let url: URL;

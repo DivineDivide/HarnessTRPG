@@ -17,23 +17,28 @@ const known = execFileSync('git', ['ls-files', '-co', '--exclude-standard'], { e
 	.split('\n')
 	.filter((f) => f && existsSync(f));
 
+const PRETTIER = ['node_modules/prettier/bin/prettier.cjs', '--check', '--ignore-unknown'];
 const LAYERS = {
-	format: ['npx', ['prettier', '--check', '--ignore-unknown', ...known], 'npm run format'],
-	types: ['npm', ['run', 'check'], 'npm run check'],
-	build: ['npm', ['run', 'build'], 'npm run build'],
-	unit: ['npm', ['test'], 'npm test', /Tests .*?(\d+) passed/g, 'tests'],
-	browser: ['npm', ['run', 'e2e'], 'npm run e2e', /(\d+) checks passed/g, 'checks']
+	format: ['npm run format'],
+	types: ['npm run check'],
+	build: ['npm run build'],
+	unit: ['npm test', /Tests .*?(\d+) passed/g, 'tests'],
+	browser: ['npm run e2e', /(\d+) checks passed/g, 'checks']
 };
 const LINES = 40;
 // What npm, wrangler and a stack say around the one line that matters.
 const NOISE = /^\s*(at .+|npm error.*|> .*|▲.*|.*\b\d+ passed \(\d+\)|✓ .*|skipped: .*)?$/;
 
 async function run(name) {
-	const [command, args, again, counted, what] = LAYERS[name];
+	const [again, counted, what] = LAYERS[name];
 	const began = Date.now();
-	const child = spawn(command, args, {
-		env: { ...process.env, NO_COLOR: '1', FORCE_COLOR: '0', WRANGLER_HIDE_BANNER: 'true' }
-	});
+	const env = { ...process.env, NO_COLOR: '1', FORCE_COLOR: '0', WRANGLER_HIDE_BANNER: 'true' };
+	// On Windows npm is a script that only a shell starts, and a shell's line there is too short
+	// to name every file.
+	const child =
+		name === 'format'
+			? spawn(process.execPath, [...PRETTIER, ...known], { env })
+			: spawn(again, { env, shell: true });
 	let out = '';
 	for (const pipe of [child.stdout, child.stderr]) pipe.on('data', (data) => (out += data));
 	const code = await new Promise((done) => child.on('close', done));
@@ -43,7 +48,7 @@ async function run(name) {
 	console.log(
 		[label, took.padStart(6), count && !code ? ` ${count} ${what}` : ''].join(' ').trimEnd()
 	);
-	const lines = out.replace(/\x1b\[[\d;]*m/g, '').split('\n');
+	const lines = out.replace(/\x1b\[[\d;]*m/g, '').split(/\r?\n/);
 	if (!code)
 		for (const line of lines) if (line.includes('not run: ')) console.log(`    ${line.trim()}`);
 	if (code) {

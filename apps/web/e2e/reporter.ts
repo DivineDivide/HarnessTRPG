@@ -7,7 +7,7 @@ const plain = (s = '') => s.replace(/\u001b\[\d+m/g, '');
 const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
 /** The line of the check, not that of the helper it called. */
 const place = (e: TestError) =>
-	/\w+\/checks\/\w+\.ts:\d+/.exec(plain(e.stack))?.[0] ?? e.location?.file ?? '';
+	/\w+[\\/]checks[\\/]\w+\.ts:\d+/.exec(plain(e.stack))?.[0] ?? e.location?.file ?? '';
 
 export default class Lines implements Reporter {
 	private passed = 0;

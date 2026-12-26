@@ -1,5 +1,5 @@
 // The server as Claude runs it: a process of its own, spoken to in lines of JSON over stdio.
-import { execFileSync, spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
+import { execSync, spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -11,9 +11,8 @@ let built = '';
 export function build(): string {
 	if (built) return built;
 	const dir = mkdtempSync(join(tmpdir(), 'harness-trpg-mcp-'));
-	execFileSync('npx', ['vite', 'build', '--logLevel', 'error', '--outDir', dir, '--emptyOutDir'], {
-		cwd: HOME
-	});
+	// Through a shell: on Windows npx is a script, which can't be started by itself.
+	execSync(`npx vite build --logLevel error --outDir "${dir}" --emptyOutDir`, { cwd: HOME });
 	return (built = join(dir, 'main.js'));
 }
 
