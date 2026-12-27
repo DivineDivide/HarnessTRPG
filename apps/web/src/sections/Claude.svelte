@@ -5,6 +5,7 @@
 <script lang="ts">
 	import { name as server } from '../../../mcp/package.json';
 	import Changes from '../claude/Changes.svelte';
+	import Part from '../detail/Part.svelte';
 	import { t } from '../text';
 	import type { SectionProps } from '.';
 
@@ -39,58 +40,61 @@
 	</li>
 {/snippet}
 
+{#snippet state()}{view.claude ? t('Let in') : ''}{/snippet}
+
 {#if thing.kind === 'room'}
-	<h3>{t('Your agent')}</h3>
-	{#if ask}
-		<div class="asked">
-			<b>
-				{ask.came === 'applied'
-					? t('A GM applied this')
-					: ask.came === 'refused'
-						? t('A GM turned this down')
-						: t('Waits for a GM')}
-			</b>
-			<Changes {ask} />
-			<button class="btn" onclick={() => game.ask({ t: 'withdraw', id: ask.id })}>
-				{ask.came ? t('Put it away') : t('Take it back')}
-			</button>
-		</div>
-	{/if}
-	{#if link && view.claude}
-		<ol>
-			{@render part(t('Add this MCP server to your agent, once'), command)}
-			{@render part(
-				t('Give your agent this link. It is shown only now, and it is yours alone.'),
-				link
-			)}
-		</ol>
-		<div class="buttons">
-			<button class="btn main" onclick={() => (game.key = '')}>{t('Done')}</button>
-			<button class="btn" onclick={turnOff}>{t('Turn it off')}</button>
-		</div>
-	{:else if view.claude}
-		<div class="buttons">
-			<button class="btn" onclick={turnOff}>{t('Turn it off')}</button>
-			<button
-				class="btn"
-				data-tip={t('The link you gave your agent before stops working')}
-				onclick={() => game.ask({ t: 'claude', on: true })}
-			>
-				{t('Make a new link')}
-			</button>
-		</div>
-	{:else}
-		<div class="buttons">
-			<button class="btn" onclick={() => game.ask({ t: 'claude', on: true })}>
-				{t('Let your agent in')}
-			</button>
-		</div>
-		<p class="muted">
-			{view.me.gm
-				? t('It sees what you see here, and changes it when you ask.')
-				: t('It sees what you see here, and asks the GM before it changes anything.')}
-		</p>
-	{/if}
+	<Part id="agent" title={t('Your agent')} glance={state} must={!!ask || !!link}>
+		{#if ask}
+			<div class="asked">
+				<b>
+					{ask.came === 'applied'
+						? t('A GM applied this')
+						: ask.came === 'refused'
+							? t('A GM turned this down')
+							: t('Waits for a GM')}
+				</b>
+				<Changes {ask} />
+				<button class="btn" onclick={() => game.ask({ t: 'withdraw', id: ask.id })}>
+					{ask.came ? t('Put it away') : t('Take it back')}
+				</button>
+			</div>
+		{/if}
+		{#if link && view.claude}
+			<ol>
+				{@render part(t('Add this MCP server to your agent, once'), command)}
+				{@render part(
+					t('Give your agent this link. It is shown only now, and it is yours alone.'),
+					link
+				)}
+			</ol>
+			<div class="buttons">
+				<button class="btn main" onclick={() => (game.key = '')}>{t('Done')}</button>
+				<button class="btn" onclick={turnOff}>{t('Turn it off')}</button>
+			</div>
+		{:else if view.claude}
+			<div class="buttons">
+				<button class="btn" onclick={turnOff}>{t('Turn it off')}</button>
+				<button
+					class="btn"
+					data-tip={t('The link you gave your agent before stops working')}
+					onclick={() => game.ask({ t: 'claude', on: true })}
+				>
+					{t('Make a new link')}
+				</button>
+			</div>
+		{:else}
+			<div class="buttons">
+				<button class="btn" onclick={() => game.ask({ t: 'claude', on: true })}>
+					{t('Let your agent in')}
+				</button>
+			</div>
+			<p class="muted">
+				{view.me.gm
+					? t('It sees what you see here, and changes it when you ask.')
+					: t('It sees what you see here, and asks the GM before it changes anything.')}
+			</p>
+		{/if}
+	</Part>
 {/if}
 
 <style>

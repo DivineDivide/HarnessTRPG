@@ -3,8 +3,9 @@
 </script>
 
 <script lang="ts">
-	import type { FieldKind } from '../../worker/fields';
+	import { labelOf, type FieldKind } from '../../worker/fields';
 	import { KIND_NAME, PICKABLE } from '../../worker/kinds';
+	import Part from '../detail/Part.svelte';
 	import FieldRow from '../FieldRow.svelte';
 	import Icon from '../Icon.svelte';
 	import { SETTINGS } from '../kinds';
@@ -25,6 +26,16 @@
 	/** The field just added, when its kind has more to set up, such as a choice's list. */
 	let fresh = $state('');
 
+	/** More fields than fit on a screen are found by name. */
+	const MANY = 15;
+	let find = $state('');
+	const found = $derived.by(() => {
+		const part = thing.fields.length > MANY ? find.trim().toLowerCase() : '';
+		return part
+			? thing.fields.filter((f) => labelOf(f).toLowerCase().includes(part))
+			: thing.fields;
+	});
+
 	function add(e: SubmitEvent) {
 		e.preventDefault();
 		if (!label.trim()) return;
@@ -35,40 +46,61 @@
 	}
 </script>
 
+{#snippet count()}{thing.fields.length || ''}{/snippet}
+
+{#snippet form()}
+	<form onsubmit={add}>
+		<input
+			aria-label={t("New field's name")}
+			placeholder={t('New field')}
+			autocomplete="off"
+			bind:value={label}
+		/>
+		<input
+			aria-label={t("New field's value")}
+			placeholder={kind ? t('Its value') : t('50 or 9/12')}
+			autocomplete="off"
+			bind:value={text}
+		/>
+		<div class="kind">
+			<Select id="{uid}-kind" value={kind} options={kinds} onpick={(to) => (kind = to)} />
+		</div>
+		<button class="btn" disabled={!label.trim()}><Icon name="plus" />{t('Add field')}</button>
+	</form>
+{/snippet}
+
 {#if !thing.inside}
 	<p class="muted">{t("You can't look inside.")}</p>
 {:else if thing.fields.length || thing.edit}
-	<h3>{t('Fields')}</h3>
-	{#each thing.fields as f (f.id)}<FieldRow
-			{game}
-			{thing}
-			field={f}
-			full
-			fresh={f.label === fresh}
-		/>{/each}
-	{#if thing.edit}
-		<form onsubmit={add}>
+	<Part
+		id="fields"
+		title={t('Fields')}
+		glance={count}
+		adds={thing.edit ? { does: t('Add a field'), form } : undefined}
+	>
+		{#if thing.fields.length > MANY}
 			<input
-				aria-label={t("New field's name")}
-				placeholder={t('New field')}
+				class="find"
+				type="search"
+				aria-label={t('Find a field')}
+				placeholder={t('Find a field')}
 				autocomplete="off"
-				bind:value={label}
+				bind:value={find}
 			/>
-			<input
-				aria-label={t("New field's value")}
-				placeholder={kind ? t('Its value') : t('50 or 9/12')}
-				autocomplete="off"
-				bind:value={text}
-			/>
-			<div class="kind">
-				<Select id="{uid}-kind" value={kind} options={kinds} onpick={(to) => (kind = to)} />
-			</div>
-			<button class="btn" disabled={!label.trim()}><Icon name="plus" />{t('Add field')}</button>
-		</form>
-	{/if}
+		{/if}
+		{#each found as f (f.id)}
+			<FieldRow {game} {thing} field={f} full fresh={f.label === fresh} />
+		{:else}
+			{#if find}<p class="muted">{t('No field is called that.')}</p>{/if}
+		{/each}
+	</Part>
 {/if}
 
 <style>
+	.find {
+		width: 100%;
+		margin-bottom: 6px;
+	}
 	form {
 		display: grid;
 		grid-template-columns: 1.4fr 1fr;

@@ -82,7 +82,7 @@ test('the lobby: rooms found, shared, handed over and deleted', async ({ person 
 	ok('nor was it sent', !erin.frames.some((f) => f.includes('cellar')));
 	await dave.click('.tree .thing');
 	await dave.until(
-		`[...document.querySelectorAll('.side h3')].some(h=>h.textContent==='People')`,
+		`[...document.querySelectorAll('.side h3')].some(h=>h.textContent.trim()==='People')`,
 		'people'
 	);
 	await dave.choose('Erin', 'GM');
