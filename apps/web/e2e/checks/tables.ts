@@ -160,6 +160,7 @@ test('a table that draws on another', async ({ person }) => {
 
 	// Each finds Longbow in what the GM's table offers, one by mouse and one by keys.
 	for (const p of [alice, bob]) {
+		await p.unroll('Kit');
 		await p.click('.detail .btn|Add from a list');
 		await p.until(`document.querySelectorAll('.panel [role=option]').length===50`);
 		ok(
@@ -190,6 +191,7 @@ test('a table that draws on another', async ({ person }) => {
 		await p.write(text);
 		await p.key('Enter');
 	};
+	await gm.unroll('Weapons');
 	await gm.settled();
 	const before = bob.frames.length;
 	await typeIn(gm, 'Weapons', 0, 'Damage', '80809');
@@ -233,6 +235,7 @@ test('a table that draws on another', async ({ person }) => {
 	await gm.key('Escape');
 	await show(gm, 'Smithy');
 	await gm.until(`!!${field('Weapons')}`);
+	await gm.unroll('Weapons');
 
 	// Bob's own, by keys alone: a row typed, moved up, taken back.
 	await show(bob, 'Bo');
