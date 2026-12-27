@@ -1,3 +1,4 @@
+import type { FieldKind } from '../worker/fields';
 import type { Kind } from '../worker/tree';
 import { phrases } from '../worker/say';
 
@@ -50,6 +51,33 @@ export const PATHS = {
 	file: 'M12 16V4M7 9l5-5 5 5M4 15v5h16v-5',
 	undo: 'M4 9h10a5.500 5.500 0 0 1 0 11H8M8 5L4 9l4 4',
 	redo: 'M20 9H10a5.500 5.500 0 0 0 0 11h6M16 5l4 4-4 4',
+	eye: 'M3 12c3-5 6-7 9-7s6 2 9 7c-3 5-6 7-9 7s-6-2-9-7M12 9.500a2.500 2.500 0 1 0 0 5a2.500 2.500 0 1 0 0-5',
+	lock: 'M6 11h12v10H6zM9 11V7a3 3 0 0 1 6 0v4',
+	unlock: 'M6 11h12v10H6zM9 11V7a3 3 0 0 1 5.800-1',
+	window: 'M3 5h18v14H3zM3 9.500h18',
+	save: 'M12 4v12M7 11l5 5 5-5M4 15v5h16v-5',
+	number: 'M9 4L7 20M17 4l-2 16M4 9h17M3 15h17',
+	resource: 'M3 9h18v6H3zM3 11h10M3 13h10',
+	track: 'M3 8.500h5v7H3zM10 8.500h5v7h-5zM17 8.500h4v7h-4M4 12l1.200 1.500L7 10.500',
+	text: 'M4 6h16M4 12h16M4 18h9',
+	choice: 'M3 6h18v12H3zM12.500 10.500l2.500 3 2.500-3',
+	tags: 'M3 5h9l9 7-9 7H3zM7 12h.01',
+	formula: 'M17 4c-3-1-4.500 0-5 4l-1.500 9c-.500 3-2 4-4.500 3M7 10h9',
+	table: 'M3 5h18v14H3zM3 10h18M3 14.500h18M10 5v14',
 	keys: 'M3 6h18v12H3zM7 10h.01M11 10h.01M15 10h.01M7 14h10'
 };
 export type IconName = keyof typeof PATHS;
+
+/** A field by its kind, small beside its name. */
+export const FIELD_ICON: Record<FieldKind, IconName> = {
+	number: 'number',
+	resource: 'resource',
+	track: 'track',
+	text: 'text',
+	choice: 'choice',
+	tags: 'tags',
+	image: 'scene',
+	formula: 'formula',
+	table: 'table',
+	clock: 'clock'
+};
