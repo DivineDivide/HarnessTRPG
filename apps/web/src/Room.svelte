@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { ACCOUNTS } from './accounts';
+	import CharacterKeys from './CharacterKeys.svelte';
 	import Detail from './Detail.svelte';
 	import Asks from './claude/Asks.svelte';
 	import Adding from './files/Adding.svelte';
@@ -190,6 +191,7 @@
 	<Adding {game} />
 	<Asks {game} />
 	<Notice {game} />
+	<CharacterKeys {game} />
 
 	{#if game.carried && !game.carried.land?.at}
 		<div class="ghost" style:left="{game.carried.x}px" style:top="{game.carried.y}px">
