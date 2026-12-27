@@ -11,13 +11,16 @@
 		game,
 		thing,
 		look,
-		tray
+		tray,
+		tip
 	}: {
 		game: Game;
 		thing: ViewThing;
 		look: 'row' | 'icon' | 'token';
 		/** The scene whose tray this token lies in. */
 		tray?: string;
+		/** Said in place of its kind and owner, where something else matters more. */
+		tip?: string;
 	} = $props();
 
 	const on = $derived(game.selected?.id === thing.id);
@@ -101,7 +104,7 @@
 	class:glyph={look === 'token' && glyph && !thing.picture}
 	aria-current={on}
 	aria-label={look === 'token' ? called : undefined}
-	data-tip={look === 'token' ? `${thing.name} (${about})` : about}
+	data-tip={tip ?? (look === 'token' ? `${thing.name} (${about})` : about)}
 	data-drop={thing.id}
 	onpointerdown={down}
 	onclick={click}
