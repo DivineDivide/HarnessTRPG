@@ -18,6 +18,16 @@ export interface Site {
 	trial: string | null;
 }
 
+/** The pictures one person has sent, which only they are told of. */
+export interface Pictures {
+	/** Largest first. */
+	pictures: { name: string; address: string; bytes: number }[];
+	/** Of all of them together. */
+	bytes: number;
+	/** Bytes that each person may keep. */
+	most: number;
+}
+
 /** Settings only the live site has. Without them nobody is an admin and no room can be tried. */
 export interface Optional {
 	/** Addresses, comma separated. */
