@@ -31,8 +31,21 @@ export function written(keys: string): string {
 	return held.join('') + key.charAt(0).toUpperCase() + key.slice(1);
 }
 
+/** What closes at Esc by itself. */
+const OPEN = '[popover=auto]:popover-open, [aria-modal=true]';
+
+/** Esc is for whatever takes it. One that nobody took leaves the text box, which keeps its text. */
+function leave(e: KeyboardEvent): void {
+	const box = e.target as HTMLElement;
+	if (!box.matches('input, textarea') || e.isComposing) return;
+	if (e.defaultPrevented || document.querySelector(OPEN)) return;
+	e.preventDefault();
+	box.blur();
+}
+
 /** Runs the shortcut an event presses. In a text box a press belongs to the text. */
 export function press(e: KeyboardEvent): void {
+	if (e.key === 'Escape') return leave(e);
 	const at = e.target as HTMLElement;
 	if (e.altKey || e.isComposing || at.closest('input, textarea, [contenteditable]')) return;
 	// A letter typed in an open list picks from the list.

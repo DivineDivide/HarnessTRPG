@@ -26,6 +26,7 @@ export default {
 	'Show the detail': '顯示詳情',
 	'Take back your last change': '收回你上一次的變更',
 	'Do it again': '重做',
+	'Leave the text box': '離開輸入框',
 	Shortcuts: '快速鍵',
 	'Show this list': '顯示這份清單',
 	Close: '關閉',

@@ -34,6 +34,8 @@
 					<dt>{s.does}</dt>
 					<dd>{written(s.keys)}</dd>
 				{/each}
+				<dt>{t('Leave the text box')}</dt>
+				<dd>{written('esc')}</dd>
 			</dl>
 		</div>
 	</div>
