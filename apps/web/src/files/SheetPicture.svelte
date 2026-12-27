@@ -38,7 +38,11 @@
 					style:width="{box.w}px"
 					style:min-height="{box.h}px"
 				>
-					{#if field}<Drawn {field} {tables} />{:else if held}<Held {game} thing={held} />{/if}
+					{#if field}
+						<Drawn {field} {tables} {box} />
+					{:else if held}
+						<Held {game} thing={held} />
+					{/if}
 				</div>
 			{/each}
 		</div>
