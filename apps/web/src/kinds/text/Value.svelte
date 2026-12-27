@@ -71,7 +71,11 @@
 		aria-label={name}
 		bind:value={typed.draft}
 		{@attach atEnd}
-		onfocus={typed.begin}
+		onfocus={() => {
+			typed.begin();
+			// Left and entered again at once, as ⌘S does, it goes on being written.
+			writing = true;
+		}}
 		onblur={() => {
 			typed.commit();
 			writing = false;

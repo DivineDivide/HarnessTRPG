@@ -2,6 +2,8 @@ import { svgPicture } from 'engine/svg';
 import { refuse, type Route } from '.';
 import { database } from '../database';
 import { say } from '../say';
+import type { Pictures } from '../site';
+import { json } from './json';
 
 const PICTURES = '/api/pictures';
 const NAME = /^\/api\/pictures\/([0-9a-f]{64}\.(webp|png|jpg|gif|svg))$/;
@@ -9,6 +11,8 @@ const NAME = /^\/api\/pictures\/([0-9a-f]{64}\.(webp|png|jpg|gif|svg))$/;
 const BIGGEST = 4_000_000;
 /** Bytes of all one person's pictures. */
 export const EACH_KEEPS = 50_000_000;
+/** How often one write to the store is tried. */
+const TRIES = 3;
 
 const TYPE: Record<string, string> = {
 	webp: 'image/webp',
@@ -56,9 +60,103 @@ async function counted(db: D1Database, who: string, name: string, bytes: number)
 	return kept.results.length > 0;
 }
 
+async function listed(db: D1Database, who: string): Promise<Pictures> {
+	const { results } = await db
+		.prepare('SELECT name, bytes FROM picture WHERE person = ? ORDER BY bytes DESC, name')
+		.bind(who)
+		.all<{ name: string; bytes: number }>();
+	return {
+		pictures: results.map(({ name, bytes }) => ({ name, address: `${PICTURES}/${name}`, bytes })),
+		bytes: results.reduce((sum, p) => sum + p.bytes, 0),
+		most: EACH_KEEPS
+	};
+}
+
+/** A row when anybody counts a picture. `who` comes first: a name alone has no index. */
+const counting = (db: D1Database, who: string, name: string) =>
+	db
+		.prepare(
+			`SELECT 1 FROM picture WHERE person = ?1 AND name = ?2
+			 UNION ALL SELECT 1 FROM picture WHERE name = ?2 LIMIT 1`
+		)
+		.bind(who, name);
+
+/** R2 takes one write a second of one name and refuses the next, so a refused one waits. */
+async function patiently(write: () => Promise<unknown>): Promise<void> {
+	for (let tries = 1; ; tries++) {
+		try {
+			await write();
+			return;
+		} catch (e) {
+			if (tries === TRIES) throw e;
+			await new Promise((r) => setTimeout(r, 1100));
+		}
+	}
+}
+
+/**
+ * Stores a picture that is counted and deletes one that isn't. Count and store can't change as
+ * one, so whoever changes either looks at both again, and undoes what another request has made
+ * wrong meanwhile. `kept` is whether anybody counted it at the caller's own change to the count.
+ */
+async function settle(
+	store: R2Bucket,
+	name: string,
+	count: D1PreparedStatement,
+	kept: boolean,
+	bytes?: Uint8Array | ArrayBuffer
+): Promise<void> {
+	for (;;) {
+		if (kept) {
+			// Without its bytes it is somebody else's: they stored it, or are about to.
+			if (!bytes || (await store.head(name))) return;
+			const again = bytes;
+			await patiently(() => store.put(name, again));
+		} else {
+			const stored = await store.get(name);
+			if (!stored) return;
+			bytes = await stored.arrayBuffer();
+			await patiently(() => store.delete(name));
+		}
+		kept = (await count.all()).results.length > 0;
+	}
+}
+
+/**
+ * Takes a picture out of this person's count; false when it isn't in it. The last to count one
+ * deletes it first and is uncounted after, so that what fails or is cut off halfway errs towards
+ * counted: it stays in their list, to remove again.
+ */
+async function removed(db: D1Database, store: R2Bucket, who: string, name: string) {
+	// One step, so that two people who remove it at once can't each leave it to the other.
+	const [left, mine] = await db.batch([
+		db
+			.prepare(
+				`DELETE FROM picture WHERE person = ? AND name = ? AND EXISTS
+				 (SELECT 1 FROM picture o WHERE o.name = picture.name AND o.person <> picture.person)
+				 RETURNING 1`
+			)
+			.bind(who, name),
+		db.prepare('SELECT 1 FROM picture WHERE person = ? AND name = ?').bind(who, name)
+	]);
+	if (left.results.length) return true;
+	if (!mine.results.length) return false;
+	// Held to put back: whoever sends it just now may have seen it stored, and stores nothing.
+	const bytes = await (await store.get(name))?.arrayBuffer();
+	if (bytes) await patiently(() => store.delete(name));
+	const count = counting(db, who, name);
+	const [, kept] = await db.batch([
+		db.prepare('DELETE FROM picture WHERE person = ? AND name = ?').bind(who, name),
+		count
+	]);
+	await settle(store, name, count, kept.results.length > 0, bytes);
+	return true;
+}
+
 export const pictures: Route = async (request, env, { path, who }) => {
+	const { method } = request;
 	const asked = NAME.exec(path);
-	if (asked && request.method === 'GET') {
+	if (asked && method === 'GET') {
 		const picture = await env.PICTURES.get(asked[1]);
 		if (!picture) return refuse(say('There is no such picture.'), 404);
 		return new Response(picture.body, {
@@ -73,10 +171,18 @@ export const pictures: Route = async (request, env, { path, who }) => {
 		});
 	}
 
-	if (path !== PICTURES || request.method !== 'POST') return undefined;
+	if (asked ? method !== 'DELETE' : path !== PICTURES || !['GET', 'POST'].includes(method))
+		return undefined;
 	if (!who) return refuse(say('Sign in first.'), 401);
 	// Nothing frees what a guest leaves behind.
 	if (who.guest) return refuse(say('Sign in to send pictures, or use an address.'), 403);
+	const db = await database(env);
+	if (asked) {
+		if (await removed(db, env.PICTURES, who.id, asked[1])) return json({});
+		return refuse(say('There is no such picture.'), 404);
+	}
+	if (method === 'GET') return json(await listed(db, who.id));
+
 	const tooBig = () => refuse(say('That picture is too big.'), 413);
 	if (Number(request.headers.get('content-length') ?? Infinity) > BIGGEST) return tooBig();
 	const bytes = new Uint8Array(await request.arrayBuffer());
@@ -84,9 +190,9 @@ export const pictures: Route = async (request, env, { path, who }) => {
 	const kind = kindOf(bytes);
 	if (!kind) return refuse(say('That is not a picture.'), 415);
 	const name = `${await hash(bytes)}.${kind}`;
-	if (!(await counted(await database(env), who.id, name, bytes.length)))
+	if (!(await counted(db, who.id, name, bytes.length)))
 		return refuse(say('Your pictures are full.'), 413);
 	// After the count: a picture whose storing failed is stored when it is sent again.
-	if (!(await env.PICTURES.head(name))) await env.PICTURES.put(name, bytes);
+	await settle(env.PICTURES, name, counting(db, who.id, name), true, bytes);
 	return Response.json({ address: `${PICTURES}/${name}` });
 };
