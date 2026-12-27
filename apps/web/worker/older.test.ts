@@ -6,6 +6,7 @@ import { fieldOf, valueOf } from './fields';
 import { droppedBy, fromDoc, withPictures, type Older } from './older';
 import { read, type Words } from './say';
 import { signed } from './sheet';
+import { writeSystem } from './system';
 import { Table } from './table';
 import showcase from './testing/showcase.json';
 import type { Thing } from './tree';
@@ -287,7 +288,10 @@ function full(): Doc {
 						tab: 'main',
 						box: { x: 0, y: 0, w: 480, h: 480 }
 					},
-					{ id: 'places', label: 'Places', kind: 'table', ...at, columns: [text] },
+					{
+						...{ id: 'places', label: 'Places', kind: 'table', ...at },
+						columns: [text, { id: 'look', name: 'Look', kind: 'image' }]
+					},
 					{
 						id: 'map',
 						label: 'Town',
@@ -305,7 +309,7 @@ function full(): Doc {
 						{ id: 'rat', cells: { name: 'Rat' } }
 					],
 					places: [
-						{ id: 'inn', cells: { name: 'Inn' } },
+						{ id: 'inn', cells: { name: 'Inn', look: 'https://example.org/inn.png' } },
 						{ id: 'room', cells: { name: 'Room 3' } },
 						{ id: 'well', cells: { name: 'Well' } }
 					],
@@ -505,7 +509,10 @@ describe('a board and a map that rules heard', () => {
 					...{ id: 'gm', name: 'Keeper', tabs: [{ id: 'main', name: 'Main' }] },
 					fields: [
 						{ id: 'board', label: 'Fight', kind: 'board', across: 'X', down: 'Y', ...tab },
-						{ id: 'places', label: 'Places', kind: 'table', columns: [text], ...tab },
+						{
+							...{ id: 'places', label: 'Places', kind: 'table', ...tab },
+							columns: [text, { id: 'look', name: 'Look', kind: 'image' }]
+						},
 						{
 							id: 'map',
 							label: 'Town',
@@ -515,7 +522,9 @@ describe('a board and a map that rules heard', () => {
 							...tab
 						}
 					],
-					values: { places: [{ id: 'inn', cells: { name: 'Inn' } }] }
+					values: {
+						places: [{ id: 'inn', cells: { name: 'Inn', look: 'https://example.org/inn.png' } }]
+					}
 				},
 				goblin('a', 2),
 				goblin('b', 6)
@@ -544,6 +553,130 @@ describe('a board and a map that rules heard', () => {
 		expect(room.held('Fight').map((t) => t.x)).toEqual([3, 5]);
 		does({ t: 'move', id: a.id, to: room.find('Fight').id, x: 1, y: 1 });
 		expect(far()).toBe('4Inn');
+	});
+});
+
+describe('a map of no places', () => {
+	const tab = { tab: 'main', box };
+	const tabs = [{ id: 'main', name: 'Main' }];
+	const name = { id: 'name', name: 'Name', kind: 'text' };
+	const upgrades = (more: object = {}) => ({
+		...{ id: 'map', label: 'Upgrades', kind: 'map', from: 'gm!perks', ...tab },
+		parents: { 'a b': '', '2': 'a b', '3': '2', gone: '2' },
+		...more
+	});
+	const doc = (map: object = {}, bag: object[] = []) => ({
+		version: 3,
+		clocks: [],
+		templates: [{ id: 'basic', name: 'Basic', tabs, fields: [upgrades()] }],
+		characters: [
+			{
+				...{ id: 'gm', name: 'Keeper', tabs },
+				fields: [{ id: 'perks', label: 'Perks', kind: 'table', columns: [name], ...tab }],
+				values: {
+					perks: [
+						{ id: 'a b', cells: { name: 'Core' } },
+						{ id: '2', cells: { name: 'Shield' } },
+						{ id: '3', cells: {} },
+						{ id: '4', cells: { name: 'Lens' } }
+					]
+				}
+			},
+			{
+				...{ id: 'mira', name: 'Mira', tabs },
+				fields: [
+					upgrades(map),
+					{ id: 'line', label: 'Line', kind: 'formula', formula: '"Has "&@map', ...tab },
+					{
+						...{ id: 'picks', label: 'Picks', kind: 'number', ...tab },
+						rules: [{ id: 'count', when: { press: 'map' }, then: ['@picks += 1'] }]
+					},
+					...bag
+				],
+				values: { map: 'a b', picks: 0 }
+			}
+		]
+	});
+	const treeOf = (room: ReturnType<typeof open>) =>
+		fieldOf(
+			room.table.view('gina').things.find((t) => t.name === 'Mira')!,
+			'Upgrades'
+		)!;
+	const drawn = (room: ReturnType<typeof open>) => {
+		const { nodes, loose, value } = treeOf(room);
+		const called = (id: string | null) => nodes!.find((n) => n.id === id)?.name;
+		return [
+			nodes!.map((n) => [n.name, called(n.parent)]),
+			loose!.map((n) => n.name),
+			called(value as string)
+		];
+	};
+	const whole = [
+		[
+			['Core', undefined],
+			['Shield', 'Core'],
+			['', 'Shield']
+		],
+		['Lens'],
+		'Core'
+	];
+
+	it('stays on its sheet as a tree, with what was picked', () => {
+		const older = old(doc());
+		const room = open(older);
+		expect(drawn(room)).toEqual(whole);
+		expect(room.table.tree.all().filter((t) => t.kind === 'scene')).toEqual([]);
+		expect(fieldOf(room.find('Mira'), 'Upgrades')).toMatchObject({
+			kind: 'tree',
+			tab: 'main',
+			box
+		});
+		expect(said(older.left)).toEqual([]);
+		expect(loose(room.table.tree.all())).toEqual([]);
+	});
+
+	it('is read by formulas and heard by rules as it was', () => {
+		const room = open(old(doc()));
+		expect(room.answer('Mira', 'Line')).toBe('Has Core');
+		const { id } = room.find('Mira');
+		const row = treeOf(room).nodes!.find((n) => n.name === 'Shield')!.id;
+		room.table.handle('gina', { t: 'node', id, field: treeOf(room).id, row });
+		room.table.changes();
+		room.table.settle();
+		expect([room.answer('Mira', 'Line'), room.value('Mira', 'Picks')]).toEqual(['Has Shield', 1]);
+	});
+
+	it('is the same in a file of that room', () => {
+		const { table } = open(old(doc()));
+		const file = writeSystem(table.tree, table.about.dice);
+		expect(drawn(open({ file, left: [], pictures: new Map() }))).toEqual(whole);
+	});
+
+	it('is on a template too, where its table is still found', () => {
+		const { file } = old(doc());
+		const [field] = file.templates![0].fields as Record<string, unknown>[];
+		expect(field).toMatchObject({ kind: 'tree', label: 'Upgrades' });
+		expect(field.from).toBe(`{GM}${file.room.holds![0].id}!perks`);
+		expect(field).not.toHaveProperty('value');
+	});
+
+	it('has nothing picked when that row is gone, and draws nothing without its table', () => {
+		const lost = doc();
+		lost.characters[1].values = { map: 'gone', picks: 0 } as never;
+		expect(treeOf(open(old(lost))).value).toBe('');
+		const bare = open(old(doc({ from: undefined })));
+		expect(treeOf(bare)).toMatchObject({ kind: 'tree', value: '' });
+	});
+
+	it('has a name here when it had none, which its sheet goes on not showing', () => {
+		const [mine] = open(old(doc({ label: '' }))).find('Mira').fields;
+		expect(mine).toMatchObject({ kind: 'tree', label: "Tree of a table's rows", hideLabel: true });
+	});
+
+	it('is scenes once a table follows it, which is what a map of places is for', () => {
+		const here = { id: 'here', label: 'Here', kind: 'table', columns: [name], ...tab };
+		const room = open(old(doc({}, [{ ...here, follows: 'mira!map' }])));
+		expect(room.find('Upgrades').kind).toBe('scene');
 	});
 });
 

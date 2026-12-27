@@ -64,7 +64,7 @@ class Moving {
 	private readonly things = new Map<string, string>();
 	/** Each Move by the button it was, since characters made from one template share its id. */
 	private readonly moves = new Map<string, string>();
-	/** By field, the scene that a board or a map is. */
+	/** By field, the scene that a board or a map of places is. */
 	private readonly scenes = new Map<string, { id: string; is: 'board' | 'map' }>();
 	/** By field, the square that a number was of a character who stands on a board. */
 	private readonly stood = new Map<string, Given>();
@@ -76,7 +76,7 @@ class Moving {
 		const stands = new Set<string>();
 		for (const c of doc.characters)
 			for (const f of c.fields) {
-				if (f.kind !== 'board' && f.kind !== 'map') continue;
+				if (f.kind !== 'board' && !(f.kind === 'map' && this.ofPlaces(c, f))) continue;
 				this.scenes.set(`${c.id}!${f.id}`, { id: newId(), is: f.kind });
 				for (const { id, place } of f.kind === 'board' ? spotsOf(doc, f, true).spots : []) {
 					if ('field' in place || stands.has(id)) continue;
@@ -85,6 +85,20 @@ class Moving {
 					this.stood.set(`${id}!${place.down}`, '_down');
 				}
 			}
+	}
+
+	/**
+	 * Whether a map is one of places, whose rows have pictures or whose place a table keeps. Any
+	 * other is a tree of rows, such as what a character learns, and stays on its sheet.
+	 */
+	private ofPlaces(c: Character, f: Field): boolean {
+		const { columns = [], rows = [] } = mapSource(this.doc, f) ?? {};
+		const looks = columns.filter((x) => x.kind === 'image');
+		const kept = ({ follows }: Field) => follows === `${c.id}!${f.id}`;
+		return (
+			rows.some((r) => looks.some((x) => cellOf(r, x))) ||
+			this.doc.characters.some((x) => x.fields.some(kept))
+		);
 	}
 
 	/** An id as a file may hold one. Most are kept, so that a field still answers to its own. */
@@ -255,17 +269,20 @@ class Moving {
 					thing: on.name
 				})
 			);
-		const draws = f.kind === 'table' || (f.kind === 'choice' && !!sourceOf(this.doc, from));
+		const tree = f.kind === 'map' ? { rows: mapSource(this.doc, f)?.rows ?? [] } : undefined;
+		const draws =
+			f.kind === 'table' || (['choice', 'map'].includes(f.kind) && !!sourceOf(this.doc, from));
 		const drawn = draws && from && this.source(on, f.label, from);
 		const held = () => {
 			if (f.kind === 'table') return this.rows(on, f, value as Row[], columns ?? []);
 			if (f.kind === 'image') return this.picture(on, value as string);
+			if (tree) return tree.rows.some((r) => r.id === value) ? this.word(value as string) : '';
 			return typeof value === 'string' ? this.cut(on, f.label, value) : value;
 		};
 		return {
 			id: this.word(f.id),
 			label,
-			kind: f.kind as SystemField['kind'],
+			kind: tree ? 'tree' : (f.kind as SystemField['kind']),
 			...this.place(f),
 			...(choices && { choices }),
 			...(pages && { pages }),
@@ -277,10 +294,19 @@ class Moving {
 			...(formula && { formula: byGm(this.text(on, f.label, formula)) }),
 			...(showIf && { showIf: byGm(this.text(on, f.label, showIf)) }),
 			...(drawn && { from: byGm(drawn) }),
+			...(tree && { parents: this.parents(f, tree.rows) }),
 			...(columns && { columns: columns.map((c) => this.column(on, f, c)) }),
 			...(rules && { rules: this.rules(on, f.label, rules) }),
 			...(value !== undefined && { value: held() as SystemField['value'] })
 		};
+	}
+
+	/** What each row of a tree hangs from. A row that is gone is nowhere on it. */
+	private parents({ parents = {} }: Field, rows: readonly Row[]): Record<string, string> {
+		const there = rows.filter((r) => Object.hasOwn(parents, r.id));
+		return Object.fromEntries(
+			there.map((r) => [this.word(r.id), parents[r.id] && this.word(parents[r.id])])
+		);
 	}
 
 	private place(f: Field) {
@@ -356,7 +382,7 @@ class Moving {
 			if (f.kind === 'button') holds.push(this.move(on, f));
 			else if (f.kind === 'entries') {
 				if (values) holds.push(...this.notes(on, f, valueOf(values, f) as Entry[]));
-			} else if (f.kind !== 'map' && f.kind !== 'board' && !this.gone.has(`${on.id}!${f.id}`)) {
+			} else if (![this.scenes, this.gone].some((x) => x.has(`${on.id}!${f.id}`))) {
 				const label = this.label(on, f, labels);
 				labels.push({ id: f.id, label });
 				const v = values && valueOf(values, f);
@@ -381,7 +407,7 @@ class Moving {
 
 	/** A name that no other field of the thing has, since fields are found by theirs. */
 	private label(on: Layout, f: Field, taken: { id: string; label: string }[]): string {
-		const kind = KIND_NAME[f.kind as keyof typeof KIND_NAME];
+		const kind = KIND_NAME[f.kind === 'map' ? 'tree' : (f.kind as keyof typeof KIND_NAME)];
 		const plain = f.label.replaceAll('{', '(').replaceAll('}', ')').trim();
 		const cut = (plain || kind).slice(0, LIMITS.label);
 		const label =
@@ -404,9 +430,8 @@ class Moving {
 		for (const f of on.fields) {
 			const id = `${on.id}!${f.id}`;
 			if (f.kind === 'button') this.moves.set(id, newId());
-			else if (f.kind === 'map' || f.kind === 'board') {
-				if (!this.scenes.has(id)) this.gone.set(id, short(f.label));
-			} else if (f.kind === 'entries') this.gone.set(id, short(f.label));
+			else if (this.scenes.has(id)) continue;
+			else if (f.kind === 'board' || f.kind === 'entries') this.gone.set(id, short(f.label));
 			else if (++n > LIMITS.fields) {
 				this.gone.set(id, short(f.label));
 				past.push(short(f.label));
@@ -422,7 +447,7 @@ class Moving {
 			);
 	}
 
-	/** A map's tree is scenes inside scenes. */
+	/** The tree of a map of places is scenes inside scenes. */
 	private map(on: Layout, f: Field, c: Character): SystemThing {
 		const src = mapSource(this.doc, f);
 		const { spots, unplaced } = src
@@ -552,7 +577,7 @@ class Moving {
 		const on = { ...t, as: newId(), name: called(t.name, 'Template') };
 		this.sort(on);
 		for (const f of t.fields)
-			if (f.kind === 'entries' || f.kind === 'map' || f.kind === 'board')
+			if (f.kind === 'entries' || f.kind === 'board')
 				this.left.push(
 					say('{field} on the template {thing}: it has no place on one here.', {
 						field: short(f.label),
@@ -579,7 +604,7 @@ class Moving {
 		);
 		const scenes = doc.characters.flatMap((c) =>
 			c.fields.flatMap((f): SystemThing[] => {
-				if (f.kind !== 'map' && f.kind !== 'board') return [];
+				if (!this.scenes.has(`${c.id}!${f.id}`)) return [];
 				if (f.showIf)
 					this.left.push(
 						say('{field} on {thing}: the condition by which it showed.', {
