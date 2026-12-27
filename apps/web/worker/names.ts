@@ -51,7 +51,7 @@ export function namesIn(things: readonly ViewThing[], self: string): Name[] {
 		t.fields.map((f) => ({
 			// Bold or slanted, it is written without its marks.
 			label: plain(labelOf(f)),
-			kind: f.kind,
+			kind: f.kind === 'tree' ? 'map' : f.kind,
 			columns: f.columns as Name['columns'],
 			...more(f.id)
 		}));

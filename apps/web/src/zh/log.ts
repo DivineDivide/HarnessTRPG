@@ -68,6 +68,9 @@ export default {
 	'{thing}: its tabs are now {tabs}': '{thing}：分頁現在是 {tabs}',
 	'{what} now draws on {source}': '{what} 現在以 {source} 為來源',
 	'{what} draws on no table any more': '{what} 不再以表格為來源',
+	'{field}: {row} hangs from {parent}': '{field}：{row} 接在 {parent} 之下',
+	'{field}: {row} is a root': '{field}：{row} 成為根',
+	'{field}: {row} is off the tree': '{field}：{row} 離開樹狀圖',
 
 	everyone: '所有人',
 	nobody: '沒有人',
@@ -165,6 +168,7 @@ export default {
 		'{column} 跟隨它的來源列。請先停止跟隨。',
 	"The table it draws on isn't there any more.": '它的來源表格已經不在了。',
 	"A table can't draw on itself.": '表格不能以自己為來源。',
+	"{row} can't hang below itself.": '{row} 不能接在自己之下。',
 
 	"That can't stand on a sheet.": '那個不能放到卡上。',
 	'A sheet has at most {n} tabs.': '一張卡最多 {n} 個分頁。',

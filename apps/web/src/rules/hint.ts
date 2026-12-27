@@ -89,6 +89,15 @@ export function causes(game: Game, thing: ViewThing): Option[] {
 				const at = placed(x.id === thing.id || x.id === room, x, f.label);
 				if (f.kind === 'clock')
 					return [{ value: `tick ${x.id}!${f.id}`, label: at, icon: 'clock' }];
+				// A tree is pressed by picking a row, which is told to whoever may read its rows.
+				if (f.nodes)
+					return [
+						{
+							value: `press ${x.id === thing.id ? '' : `${x.id}!`}${f.id}`,
+							label: at,
+							icon: 'button'
+						}
+					];
 				// Only whoever may change a table is sent its buttons.
 				return buttonsOf(f).map((c) => ({
 					value: `press ${x.id === thing.id ? '' : `${x.id}!`}${c.id}`,

@@ -2,9 +2,10 @@
 // each line of the log reads to them. It needs no Cloudflare, so all of it is tested plainly.
 import { apply, diff, revert, type Op } from 'engine/sync';
 import { fairDice, type Roller } from './dice';
-import type { Fixed } from './fields';
+import type { Field, Fixed } from './fields';
 import { Answers } from './formulas';
 import { ownWords } from './kinds/formula';
+import { tableOf } from './kinds/tree';
 import { TableError } from './limits';
 import { Buttons } from './play';
 import type { ClientMessage, DiceRules, LogEntry, ServerMessage, View } from './protocol';
@@ -298,7 +299,9 @@ export class Table {
 		const { tree } = this;
 		const v = this.viewer(person);
 		const things = tree.lift([...did, ...to]);
-		const ops = revert({ things, about: this.about }, caughtUp(this, things, did), to);
+		const ops = revert({ things, about: this.about }, caughtUp(this, things, did), to).filter(
+			(op) => !this.untrees(v, op)
+		);
 		const shown = ({ p: [root, id, key, field] }: Op) => {
 			const t = root === 'things' && tree.find(id);
 			if (!t) return false;
@@ -309,7 +312,10 @@ export class Table {
 		};
 		if (!ops.length || (step.pressed && !ops.some(shown))) return false;
 		// Of a press, what its rules did is no one's own, and what it did itself is still theirs.
-		const itself = ({ p }: Op) => p[2] === 'visited' || p[2] === 'marked';
+		const itself = ({ p }: Op) =>
+			p[2] === 'visited' ||
+			p[2] === 'marked' ||
+			(p[4] === 'value' && this.fieldAt(p)?.[1].kind === 'tree');
 		for (const op of step.pressed ? ops.filter(itself) : ops) {
 			// Whoever handed the room over no longer says who its GMs are.
 			if (op.p[0] === 'about') op.p[1] === 'people' ? this.ownerOnly(v) : this.gmOnly(v);
@@ -323,6 +329,23 @@ export class Table {
 		tree.land(things, of('things'));
 		for (const op of of('about')) apply({ about: this.editAbout() }, op);
 		return true;
+	}
+
+	/** The field that an op of a step is about. */
+	private fieldAt([root, id, , field]: Op['p']): [Thing, Field] | undefined {
+		const t = root === 'things' ? this.tree.find(id) : undefined;
+		const f = t?.fields.find((x) => x.id === field);
+		return t && f && [t, f];
+	}
+
+	/**
+	 * Whether it makes a field what it was before someone had it draw a table that this person may
+	 * not read: as another kind it would offer them that table's rows by name.
+	 */
+	private untrees(v: Viewer, { p }: Op): boolean {
+		const at = p[4] === 'kind' ? this.fieldAt(p) : undefined;
+		const from = at?.[1].kind === 'tree' && tableOf(this.answers, ...at, []);
+		return !!from && !this.answers.shows(v, ...from);
 	}
 
 	view(person: string): View {

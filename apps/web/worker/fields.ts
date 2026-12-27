@@ -23,6 +23,7 @@ export const FIELD_KINDS = [
 	'image',
 	'formula',
 	'table',
+	'tree',
 	'clock'
 ] as const;
 export type FieldKind = (typeof FIELD_KINDS)[number];
@@ -38,6 +39,8 @@ export interface Values {
 	image: string;
 	formula: string;
 	table: Row[];
+	/** The id of the row picked. */
+	tree: string;
 	clock: number;
 }
 
@@ -46,6 +49,7 @@ export const SETTINGS = [
 	'formula',
 	'columns',
 	'from',
+	'parents',
 	'choices',
 	'pages',
 	'cards',
@@ -76,8 +80,9 @@ export type Fixed<T> = T extends (infer U)[]
 		: T;
 export type Field = Fixed<FieldData>;
 
-/** The engine keeps clocks apart from fields, as plain numbers. */
-export const engineKind = (kind: FieldKind) => (kind === 'clock' ? 'number' : kind);
+/** The engine keeps clocks apart from fields, as plain numbers, and a tree is its map. */
+export const engineKind = (kind: FieldKind) =>
+	kind === 'clock' ? 'number' : kind === 'tree' ? 'map' : kind;
 
 export const holdsFit = (kind: FieldKind, v: unknown) => fits(engineKind(kind), v);
 

@@ -8,6 +8,7 @@
 //   button 按鈕    rule 規則        Next 推進       Back 倒退         log 紀錄
 //   player 玩家    owner 擁有者     map 地圖        group 隊伍        token 棋子
 //   roll 擲骰      secret roll 暗骰 list 清單       draft 草稿        file 檔案
+//   tree 樹狀圖
 //
 // GM, the names of Excel's functions and its error codes, and dice such as 2d6 stay as they are.
 // The reader is 你. Punctuation is full width. A slot next to a name keeps a space around it.

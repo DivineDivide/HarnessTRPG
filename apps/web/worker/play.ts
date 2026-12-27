@@ -20,6 +20,7 @@ import { labelOf, type Field, type Fixed } from './fields';
 import { Answers, HIDDEN, WHY } from './formulas';
 import { isEvent } from './given';
 import { blankCells, MOST_ROWS } from './kinds/table';
+import { tableOf, type TableAt } from './kinds/tree';
 import { LIMITS } from './limits';
 import { caughtUp, columnsOf, follows, rowsOf, sourceFor, sourcesOf } from './rows';
 import { say, type Said, type Words } from './say';
@@ -43,10 +44,19 @@ export function hearable(table: Table, t: Thing, when: Fixed<When>): (v: Viewer)
 		return from.kind === 'scene' ? (v) => tree.opens(v, from) : nobody;
 	const f = from.fields.find((x) =>
 		'press' in when
-			? x.kind === 'table' && columnsOf(x).some((c) => c.id === field && c.kind === 'button')
+			? (x.kind === 'tree' && x.id === field) ||
+				(x.kind === 'table' && columnsOf(x).some((c) => c.id === field && c.kind === 'button'))
 			: x.kind === 'clock' && x.id === field
 	);
 	if (!f) return nobody;
+	if (f.kind === 'tree') {
+		// That another row was picked is news of its table too.
+		const { answers } = table;
+		const at = tableOf(answers, from, f, []);
+		if (!at) return nobody;
+		const both: TableAt[] = [[from, f], at];
+		return (v) => both.every(([x, y]) => x.id === t.id || answers.shows(v, x, y));
+	}
 	// Its own thing is always open to a rule, as it is to a formula.
 	if (from.id === t.id) return () => true;
 	return 'press' in when ? (v) => tree.edits(v, from) : (v) => table.answers.shows(v, from, f);

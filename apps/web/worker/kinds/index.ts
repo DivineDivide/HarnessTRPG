@@ -13,6 +13,7 @@ import { table } from './table';
 import { tags } from './tags';
 import { text } from './text';
 import { track } from './track';
+import { tree } from './tree';
 import { phrases } from '../say';
 
 /** Where a field is, and who types into it. */
@@ -45,6 +46,7 @@ export const KIND: Record<FieldKind, KindRules> = {
 	image,
 	formula,
 	table,
+	tree,
 	clock
 };
 
@@ -59,6 +61,7 @@ export const PICKABLE: readonly FieldKind[] = [
 	'image',
 	'formula',
 	'table',
+	'tree',
 	'clock'
 ];
 
@@ -76,5 +79,6 @@ export const KIND_NAME: Record<FieldKind, string> = phrases({
 	image: 'Picture',
 	formula: 'Formula',
 	table: 'Table',
+	tree: "Tree of a table's rows",
 	clock: 'Clock'
 });

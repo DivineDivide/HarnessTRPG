@@ -140,7 +140,8 @@ export function fieldText(v: RoomView, t: ViewThing, f: ViewField, whole = false
 	const under = rulesText(v, t, f, names).map((x) => `  ${x}`);
 	if (f.kind !== 'table') {
 		const worked = f.kind === 'formula' && formulaText(f.formula, names);
-		const value = f.why ? `no answer, ${f.why}` : valueText(f.kind, f.value, whole);
+		const held = f.kind === 'tree' ? f.nodes?.find((n) => n.id === f.value)?.name : f.value;
+		const value = f.why ? `no answer, ${f.why}` : valueText(f.kind, held, whole);
 		return [head(worked ? `${value}, from ${worked}` : value), ...under].join('\n');
 	}
 	const rows = rowsOf(f);
