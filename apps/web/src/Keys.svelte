@@ -5,6 +5,16 @@
 
 	let open = $state(false);
 	$effect(() => shortcut({ keys: '?', does: t('Show this list'), run: () => (open = !open) }));
+
+	/** A shortcut joins its keys by +, so the key + itself is told apart here. */
+	const key = (keys: string) => (keys.endsWith('+') ? '+' : written(keys));
+	/** A line for each, though + is there twice: with the Shift that types it, and without. */
+	const lines = $derived(
+		[...shortcuts]
+			.filter((s) => s.does)
+			.map((s) => ({ does: s.does, key: key(s.keys) }))
+			.filter((a, i, all) => i === all.findIndex((b) => a.does === b.does && a.key === b.key))
+	);
 </script>
 
 <svelte:window onkeydown={(e) => e.key === 'Escape' && (open = false)} />
@@ -30,9 +40,9 @@
 				</button>
 			</header>
 			<dl>
-				{#each [...shortcuts].filter((s) => s.does) as s (s)}
+				{#each lines as s (s.does + s.key)}
 					<dt>{s.does}</dt>
-					<dd>{written(s.keys)}</dd>
+					<dd>{s.key}</dd>
 				{/each}
 				<dt>{t('Leave the text box')}</dt>
 				<dd>{written('esc')}</dd>
