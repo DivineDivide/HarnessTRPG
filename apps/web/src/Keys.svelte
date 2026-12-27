@@ -11,6 +11,7 @@
 	/** A line for each, though + is there twice: with the Shift that types it, and without. */
 	const lines = $derived(
 		[...shortcuts]
+			.filter((s) => s.does)
 			.map((s) => ({ does: s.does, key: key(s.keys) }))
 			.filter((a, i, all) => i === all.findIndex((b) => a.does === b.does && a.key === b.key))
 	);
@@ -43,6 +44,8 @@
 					<dt>{s.does}</dt>
 					<dd>{s.key}</dd>
 				{/each}
+				<dt>{t('Leave the text box')}</dt>
+				<dd>{written('esc')}</dd>
 			</dl>
 		</div>
 	</div>

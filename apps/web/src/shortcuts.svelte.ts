@@ -3,8 +3,8 @@ import { SvelteSet } from 'svelte/reactivity';
 export interface Shortcut {
 	/** As 'mod+shift+z', 'delete' or '?'. `mod` is ⌘ on a Mac and Ctrl elsewhere. */
 	keys: string;
-	/** What it does, as the list under ? says it. */
-	does: string;
+	/** What it does, as the list under ? says it. Left out where the list has it by other keys. */
+	does?: string;
 	run: () => void;
 	/** Held down, it still runs once. */
 	once?: true;
@@ -39,8 +39,21 @@ const BRACKETS: Record<string, string> = {
 	BracketRight: ']'
 };
 
+/** What closes at Esc by itself. */
+const OPEN = '[popover=auto]:popover-open, [aria-modal=true]';
+
+/** Esc is for whatever takes it. One that nobody took leaves the text box, which keeps its text. */
+function leave(e: KeyboardEvent): void {
+	const box = e.target as HTMLElement;
+	if (!box.matches('input, textarea') || e.isComposing) return;
+	if (e.defaultPrevented || document.querySelector(OPEN)) return;
+	e.preventDefault();
+	box.blur();
+}
+
 /** Runs the shortcut an event presses. In a text box a press belongs to the text. */
 export function press(e: KeyboardEvent): void {
+	if (e.key === 'Escape') return leave(e);
 	const at = e.target as HTMLElement;
 	if (e.altKey || e.isComposing || at.closest('input, textarea, [contenteditable]')) return;
 	// A letter typed in an open list picks from the list.
