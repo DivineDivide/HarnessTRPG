@@ -59,6 +59,16 @@ export default {
 		'要為所有人刪除 {name} 嗎？刪除後無法復原。',
 	Keep: '保留',
 
+	'Your pictures': '你的圖片',
+	'{used} of {most} MB': '已用 {used}／{most} MB',
+	'{used} of {most} MB, nearly full': '已用 {used}／{most} MB，快滿了',
+	'{n} KB': '{n} KB',
+	'{n} MB': '{n} MB',
+	'Picture {n}': '圖片 {n}',
+	'Remove picture {n}': '移除圖片 {n}',
+	'Remove this picture? Rooms that show it will show none from then on.':
+		'要移除這張圖片嗎？用到它的房間從此不會再顯示圖片。',
+
 	'Start a room': '開新房間',
 	'You will be its GM. Send its link to your players.': '你會是這個房間的 GM。把連結傳給你的玩家。',
 	'Open a file': '開啟檔案',
