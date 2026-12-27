@@ -207,5 +207,12 @@
 			min-width: 28px;
 			opacity: 1;
 		}
+		/* Beside its name, and not on a line of its own under a value as wide as the pane. */
+		.wide > label {
+			order: -2;
+		}
+		.wide > :is(.rows, .x) {
+			order: -1;
+		}
 	}
 </style>
