@@ -20,8 +20,6 @@ export default {
 	'The check that you are a person did not run.': '真人驗證沒有執行。',
 
 	Look: '主題',
-	Aa: '永',
-	'System follows your computer, light or dark.': '「跟隨系統」會依照你電腦的淺色或深色設定。',
 	System: '跟隨系統',
 	Light: '淺色',
 	Dark: '深色',
