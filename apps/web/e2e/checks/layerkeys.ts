@@ -107,6 +107,12 @@ test('⌘] and ⌘[ move what is selected through the layers', async ({ person }
 	await press('ControlOrMeta+z');
 	await everyone('and the next one the press before it', 'top,mid,low');
 
+	await carol.key('ControlOrMeta+BracketRight');
+	await press('ControlOrMeta+BracketRight');
+	await everyone('two quick presses pass two', 'low,top,mid');
+	await press('ControlOrMeta+z');
+	await everyone('each a step of its own', 'top,low,mid');
+
 	const list = await listed();
 	ok('the four are listed while they work', list.join() === FOUR.join(), list);
 	const tips = await carol.js(
@@ -129,7 +135,7 @@ test('⌘] and ⌘[ move what is selected through the layers', async ({ person }
 	await carol.click(`${SHEET} .tools input`);
 	await press('ControlOrMeta+BracketRight');
 	ok('while its name is typed they are not the sheet’s', await free());
-	await everyone('and it stays where it was', 'top,mid,low');
+	await everyone('and it stays where it was', 'top,low,mid');
 });
 
 /** As a Mac writes the keys, wherever this runs. */
