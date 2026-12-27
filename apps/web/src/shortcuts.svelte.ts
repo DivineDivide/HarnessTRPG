@@ -3,8 +3,8 @@ import { SvelteSet } from 'svelte/reactivity';
 export interface Shortcut {
 	/** As 'mod+shift+z', 'delete' or '?'. `mod` is ⌘ on a Mac and Ctrl elsewhere. */
 	keys: string;
-	/** What it does, as the list under ? says it. */
-	does: string;
+	/** What it does, as the list under ? says it. Left out where the list has it by other keys. */
+	does?: string;
 	run: () => void;
 	/** Held down, it still runs once. */
 	once?: true;

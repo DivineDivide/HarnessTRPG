@@ -43,7 +43,7 @@ const shows = (p: Person, what: string, e: string, value: string) =>
 		() => p.js(e)
 	);
 
-test('Esc leaves a text box', async ({ person }) => {
+test('Esc leaves a text box, and Ctrl+Y does it again', async ({ person }) => {
 	const gm = await person('gm', { h: 1000 });
 	await cellar(gm, {}, JSON.stringify(file));
 	await show(gm, 'Bo');
@@ -65,6 +65,16 @@ test('Esc leaves a text box', async ({ person }) => {
 	);
 	await gm.key('n');
 	await shows(gm, 'N turns the clock', turn, '2');
+
+	// What was taken back is done again.
+	await gm.key('ControlOrMeta+z');
+	await shows(gm, 'Ctrl+Z takes the turn back', turn, '1');
+	await gm.key('ControlOrMeta+z');
+	await shows(gm, 'and then the number', said(field('Luck')), '1');
+	await gm.key('ControlOrMeta+y');
+	await shows(gm, 'Ctrl+Y brings the number back', said(field('Luck')), '7');
+	await gm.key('ControlOrMeta+y');
+	await shows(gm, 'and then the turn', turn, '2');
 
 	// A box that sends nothing keeps its words, and nothing is rolled.
 	let lines = (await gm.log()).length;
@@ -121,13 +131,16 @@ test('Esc leaves a text box', async ({ person }) => {
 	await gm.key('Escape');
 	ok('the next Esc leaves the box', !(await typing(gm)));
 
-	// So does the list of keys.
+	// So does the list of keys, which has the one and not the other twice.
 	await gm.key('?');
 	await gm.until(`!!document.querySelector('[aria-modal=true]')`);
 	const listed = (await gm.js(
 		`[...document.querySelectorAll('[aria-modal=true] dt')].map(x=>x.textContent+' '+x.nextElementSibling.textContent)`
 	)) as string[];
 	ok('the list under ? has Esc', listed.includes('Leave the text box Esc'), listed);
+	const again = listed.filter((x) => x.startsWith('Do it again'));
+	ok('and doing it again once', again.length === 1 && !again[0].endsWith('Y'), again);
+	ok('and no line without words', !listed.some((x) => x.startsWith(' ')), listed);
 	await gm.shot('keys');
 	await gm.js(`${luck}.focus()`);
 	await gm.key('Escape');

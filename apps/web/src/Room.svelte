@@ -61,6 +61,7 @@
 	const redo = () => game.ask({ t: 'redo' });
 	$effect(() => shortcut({ keys: 'mod+z', does: t('Take back your last change'), run: undo }));
 	$effect(() => shortcut({ keys: 'mod+shift+z', does: t('Do it again'), run: redo }));
+	$effect(() => shortcut({ keys: 'mod+y', run: redo }));
 </script>
 
 <svelte:window

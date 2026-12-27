@@ -30,7 +30,7 @@
 				</button>
 			</header>
 			<dl>
-				{#each [...shortcuts] as s (s)}
+				{#each [...shortcuts].filter((s) => s.does) as s (s)}
 					<dt>{s.does}</dt>
 					<dd>{written(s.keys)}</dd>
 				{/each}
