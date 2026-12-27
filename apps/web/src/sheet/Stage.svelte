@@ -378,6 +378,15 @@
 	.content :global(span.number) {
 		text-align: left;
 	}
+	/* The number gives way before the + beside it is cut off. */
+	.content :global(.stepper) {
+		flex-shrink: 1;
+		min-width: 0;
+	}
+	.content :global(.stepper > input) {
+		flex-shrink: 1;
+		min-width: 34px;
+	}
 	/* A small box is for its value: no room for bars, nor for buttons beside a number. */
 	@container (max-width: 130px) {
 		.content {
