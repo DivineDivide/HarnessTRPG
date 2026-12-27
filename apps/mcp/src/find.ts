@@ -82,6 +82,12 @@ export function table(v: RoomView, t: ViewThing, label: string): ViewField {
 	return f;
 }
 
+/** The table a tree is sent as drawing, if it is there to read. */
+export function drawnBy(v: RoomView, from: string | undefined): ViewField | undefined {
+	const [id, field] = from?.split('!') ?? [];
+	return v.things.find((t) => t.id === id)?.fields.find((f) => f.id === field);
+}
+
 export function column(f: ViewField, name: string): ViewColumn {
 	const found = columnsOf(f).find((c) => same(c.name, name));
 	if (found) return found;
@@ -98,16 +104,16 @@ export function rowName(f: ViewField, r: ViewRow): string {
 }
 
 /** By its number as `read` shows it, from 1, or by its name. */
-export function row(f: ViewField, which: unknown): ViewRow {
+export function row(f: ViewField, which: unknown, called = (r: ViewRow) => rowName(f, r)): ViewRow {
 	const rows = rowsOf(f);
 	const n = typeof which === 'number' ? which : /^\d+$/.test(String(which)) ? Number(which) : NaN;
 	if (rows[n - 1]) return rows[n - 1];
-	const found = rows.filter((r) => same(rowName(f, r), String(which)));
+	const found = rows.filter((r) => same(called(r), String(which)));
 	if (found.length === 1) return found[0];
 	throw new Refused(
 		found.length
 			? `${found.length} rows of ${f.label} are called ${which}. Say its number.`
-			: `${f.label} has no row ${which}. It has ${rows.length || 'none'}${rows.length ? `: ${named(rows.map((r, i) => `${i + 1} ${rowName(f, r)}`.trim()))}` : ''}.`
+			: `${f.label} has no row ${which}. It has ${rows.length || 'none'}${rows.length ? `: ${named(rows.map((r, i) => `${i + 1} ${called(r)}`.trim()))}` : ''}.`
 	);
 }
 

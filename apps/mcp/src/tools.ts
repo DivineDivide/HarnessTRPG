@@ -7,6 +7,7 @@ import type { ClientMessage, RoomView, ViewField, ViewThing } from '../../web/wo
 import { read } from '../../web/worker/say';
 import { Refused, type Bridge, type Edit } from './bridge';
 import * as find from './find';
+import { hung, hungNow, moves, OFF, type Hung } from './hang';
 import { picture } from './picture';
 import { DOT, fieldText, overview, thingText, troubles } from './show';
 
@@ -110,7 +111,7 @@ export const TOOLS = [
 	{
 		name: 'edit_fields',
 		description:
-			'Adds, changes and removes fields on one thing. Name a new field and give its kind with add; for one that is there, give only what changes. A table’s columns and rows are for edit_table, rules for set_rules, places for arrange.',
+			'Adds, changes and removes fields on one thing. Name a new field and give its kind with add; for one that is there, give only what changes. A table’s columns and rows are for edit_table, rules for set_rules, places for arrange. A tree draws a table’s rows, each below another. You can hang them, but not pick one: people do that in the room.',
 		inputSchema: obj(
 			{
 				thing: THING,
@@ -131,7 +132,17 @@ export const TOOLS = [
 							show_if: SHOW_IF,
 							choices: list({ type: 'string' }, 'What a choice offers'),
 							from: str(
-								'For a choice: the table whose rows it offers instead, as Thing!Table; "" for none'
+								'For a choice: the table whose rows it offers instead; for a tree: the table whose rows it draws. As Thing!Table; "" for none'
+							),
+							hang: list(
+								obj(
+									{
+										row: str('A row of its table, by number or name'),
+										below: str(`The row it hangs from, "" for a root, or "${OFF}" for off the tree`)
+									},
+									['row', 'below']
+								),
+								'For a tree: where its rows hang, in any order. What is left out stays where it is'
 							),
 							boxes: num('How many boxes a track has'),
 							bar: bool('Whether a resource shows as a bar'),
@@ -370,6 +381,7 @@ function typed(kind: string, value: unknown, now: unknown, label: string): strin
 	if (kind === 'formula' || kind === 'button') throw wrong('no value');
 	if (kind === 'clock') throw wrong('no value: people move it in play');
 	if (kind === 'table') throw wrong('its rows from edit_table');
+	if (kind === 'tree') throw wrong('no value: edit_fields hangs its rows, and people pick one');
 	if (typeof value === 'object' && value) throw wrong('text');
 	return String(value ?? '');
 }
@@ -506,12 +518,50 @@ function addField(t: ViewThing, label: string, kind: FieldKind, value: unknown):
 	return { t: 'addField', id: t.id, label, kind, text };
 }
 
+/** Where the list hangs the rows of a tree, which draws `from`, or else what it draws now. */
+function planned(
+	v: RoomView,
+	label: string,
+	f: ViewField | undefined,
+	from: string | undefined,
+	list: Args[]
+): Hung {
+	const now = f?.nodes && f.from;
+	const table = find.drawnBy(v, from ?? now);
+	if (!table)
+		throw new Refused(
+			`${label} draws no table whose rows could hang: name one with from, as Thing!Table.`
+		);
+	return hung(table, f && (from ?? now) === now ? hungNow(f) : {}, list);
+}
+
+async function hangRows(e: Edit, on: { id: string; field: string }, list: Args[]): Promise<void> {
+	const now = () =>
+		e.view.things.find((t) => t.id === on.id)!.fields.find((f) => f.id === on.field)!;
+	const to = planned(e.view, now().label, now(), undefined, list);
+	// A row that comes back on the tree brings what hung from it before, so this looks again.
+	for (;;) {
+		const next = moves(hungNow(now()), to);
+		if (!next.length) return;
+		await e.send(...next.map((m) => ({ t: 'hang' as const, ...on, ...m })));
+	}
+}
+
 async function editFields(e: Edit, a: Args): Promise<ViewThing[]> {
 	const t = find.thing(e.view, need(a, 'thing'));
 	await each(a, 'fields', 'field', async (c) => {
 		const label = need(c, 'field');
 		const add = opt(c, 'add') as FieldKind | undefined;
 		const formula = opt(c, 'formula');
+		const kind = opt(c, 'kind') as FieldKind | undefined;
+		const draws = opt(c, 'from');
+		const from = draws === undefined ? undefined : source(e.view, t, draws);
+		const was = add ? undefined : find.field(e.view, again(e, t), label);
+		const becomes = kind ?? add ?? was!.kind;
+		const hang = c.hang === undefined ? undefined : objects(c, 'hang');
+		if (hang && becomes !== 'tree')
+			throw new Refused(`hang is for a tree, and ${label} is of the kind ${becomes}.`);
+		if (hang) planned(e.view, label, was, from, hang);
 		if (add) {
 			const boxes = add === 'track' && !isBoxes(c.value) ? (count(c, 'boxes') ?? 5) : 0;
 			const start = boxes ? `${count(c, 'value') ?? 0}/${boxes}` : undefined;
@@ -528,18 +578,16 @@ async function editFields(e: Edit, a: Args): Promise<ViewThing[]> {
 			await e.send({ t: 'removeField', ...on });
 			return;
 		}
-		const kind = opt(c, 'kind') as FieldKind | undefined;
 		if (kind) await e.send({ t: 'fieldKind', ...on, kind });
 		const now = find.field(e.view, again(e, t), label);
 		const choices = c.choices === undefined ? undefined : texts(c.choices, 'choices');
 		const showIf = opt(c, 'show_if');
-		const from = opt(c, 'from');
 		const boxes = count(c, 'boxes');
 		await e.send(
 			...(choices ? [{ t: 'choices' as const, ...on, text: choices.join('\n') }] : []),
 			...(from === undefined
 				? []
-				: [{ t: 'drawFrom' as const, ...on, from: source(e.view, t, from) }]),
+				: [{ t: becomes === 'tree' ? ('treeFrom' as const) : ('drawFrom' as const), ...on, from }]),
 			...(formula !== undefined && !(add === 'formula')
 				? [{ t: 'formula' as const, ...on, part: 'formula' as const, text: formula }]
 				: []),
@@ -554,6 +602,7 @@ async function editFields(e: Edit, a: Args): Promise<ViewThing[]> {
 				? []
 				: [{ t: 'renameField' as const, ...on, text: need(c, 'rename') }])
 		);
+		if (hang) await hangRows(e, on, hang);
 	});
 	return [t];
 }
