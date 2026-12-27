@@ -59,7 +59,7 @@ export const TOOLS = [
 	{
 		name: 'join',
 		description:
-			'Joins a room by the link its person made there, under "Your Claude". Says what is in the room. Leaves the room joined before.',
+			'Joins a room by the link its person made there, under "Your agent". Says what is in the room. Leaves the room joined before.',
 		inputSchema: obj({ link: str('The whole link, with what follows its #') }, ['link'])
 	},
 	{

@@ -90,7 +90,7 @@ export default {
 	'rolls by {rules} from now on': '從現在起照 {rules} 擲骰',
 	'does again: {what}': '重做：{what}',
 	'takes back: {what}': '收回：{what}',
-	'with Claude: {what}': '透過 Claude：{what}',
+	'with an agent: {what}': '透過 AI 代理：{what}',
 
 	'the rule on {field} failed. {why}': '{field} 的規則失敗了。{why}',
 	'The rule on {field} fails. {why}': '{field} 的規則會失敗。{why}',
