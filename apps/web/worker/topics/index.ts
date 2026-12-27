@@ -15,6 +15,7 @@ import { room } from './room';
 import { rules } from './rules';
 import { tables } from './tables';
 import { things } from './things';
+import { trees } from './trees';
 
 export const handlers = {
 	...things,
@@ -28,6 +29,7 @@ export const handlers = {
 	...maps,
 	...people,
 	...tables,
+	...trees,
 	...clocks,
 	...rules,
 	...files

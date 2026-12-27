@@ -21,6 +21,9 @@ export function brief({ kind, value }: SystemField): string {
 		}
 		case 'image':
 			return value ? t('A picture') : '';
+		// The id of a row, which says nothing to a person.
+		case 'tree':
+			return '';
 		default:
 			return String(value ?? '');
 	}

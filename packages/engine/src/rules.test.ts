@@ -317,6 +317,16 @@ describe('a map: a press moves it, and its rules count steps', () => {
 		expect(press('cave').why).toBe('that place is gone');
 		expect(get(gm, steps)).toBe(0);
 	});
+
+	it('moves off the map with a blank row, which its rules hear too', () => {
+		const { doc, gm, map, steps, visits, press } = setup();
+		const { undo } = press('');
+		expect([map, steps, visits].map((f) => get(gm, f))).toEqual(['', 1, 0]);
+		expect(doc.log!.at(-1)!.text).toBe('Map Town → — · GM: Steps 0 → 1');
+		expect(press('').ops).toEqual([]);
+		for (const op of undo) apply(doc, op);
+		expect(get(gm, map)).toBe('town');
+	});
 });
 
 describe('a table: a sacrifice button and a cooldown in every row', () => {

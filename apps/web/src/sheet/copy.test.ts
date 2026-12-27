@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readSystem } from '../../worker/system';
 import { Table } from '../../worker/table';
-import type { ViewThing } from '../../worker/protocol';
+import type { ViewField, ViewThing } from '../../worker/protocol';
 import { copyFields, pasteFields } from './copy';
 
 /** Ash with a block of fields that read each other, and Bea, who has some of the same names. */
@@ -70,6 +70,16 @@ describe('copying fields', () => {
 		const dex = bea.fields.find((f) => f.label === 'DEX')!.id;
 		expect(by('Defense').formula).toBe(`@${by('Armor').id} + @${dex} * 2`);
 		expect(by('Defense').showIf).toBe(`@${by('HP 2').id}.max > 1`);
+	});
+
+	it('keeps a tree as it is set up, and nothing of the rows it was sent', () => {
+		const set = { value: 'a', from: 'gm!list', parents: { a: '' } };
+		const nodes = [{ id: 'a', name: 'Secret', parent: null }];
+		const f = { id: 'path', label: 'Path', kind: 'tree', ...set, nodes, loose: nodes };
+		const sheet = { ...ash, fields: [...ash.fields, f as unknown as ViewField] };
+		const copied = copyFields(sheet, ['path'], things);
+		expect(JSON.stringify(copied)).not.toMatch(/Secret/);
+		expect(pasteFields(copied, bea, 'one', things)).toMatchObject([{ kind: 'tree', ...set }]);
 	});
 
 	it('steps aside from what stands there already', () => {

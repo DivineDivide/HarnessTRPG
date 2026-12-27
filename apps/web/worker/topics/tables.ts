@@ -102,7 +102,12 @@ export function called(s: Seen, v: Viewer): Words {
 }
 
 /** One line about a table for each who may read it, starting with whose it is. */
-function tell(table: Table, v: Viewer, t: Thing, line: (r: Viewer) => Words | undefined): Result {
+export function tell(
+	table: Table,
+	v: Viewer,
+	t: Thing,
+	line: (r: Viewer) => Words | undefined
+): Result {
 	const by = t.name === table.nameOf(v.id);
 	return {
 		log: table.tell(v, (r) => {
@@ -604,10 +609,10 @@ export const tables = {
 		);
 	},
 
-	/** Where a table's + takes rows from, or a choice column's list; blank for nowhere. */
+	/** Where a table's + takes rows from, a choice its list, or a tree its rows; blank for nowhere. */
 	drawFrom(table: Table, v: Viewer, m: On & { column?: string; from: string }): Result {
 		const [thing, was] = fieldOn(table, v, m.id, m.field);
-		const list = was.kind === 'choice' && m.column === undefined;
+		const list = (was.kind === 'choice' || was.kind === 'tree') && m.column === undefined;
 		if (!list) fieldOfKind(table, v, m, 'table');
 		const from = sourceSent(table, thing, was, m.from);
 		const set = (o: { from?: string }) => {

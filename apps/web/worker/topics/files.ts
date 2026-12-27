@@ -34,7 +34,8 @@ function known(rules: Rule[] | undefined): Rule[] | undefined {
 
 /** A field as this person has it. One whose formula is not theirs to read is its answer. */
 function fieldFor(f: ViewField): SystemField {
-	const { options: _, off: __, why: ___, offWhy: ____, rules, columns, value, ...rest } = f;
+	const { options: _, off: __, why: ___, offWhy: ____, ...sent } = f;
+	const { nodes: _____, loose: ______, rules, columns, value, ...rest } = sent;
 	const own = known(rules as Rule[] | undefined);
 	const out = { ...rest, ...(own && { rules: own }) } as SystemField;
 	if (f.kind === 'table') {

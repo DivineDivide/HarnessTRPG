@@ -59,8 +59,8 @@ import { apply, equal, get, revert, type Op, type Path } from './sync';
 
 /**
  * What a client asks the room to do. A button in a table names its column and row, a map
- * the row of the node pressed, a board the token. A tick or a step back names the reading
- * it saw.
+ * the row of the node pressed or a blank one for none, a board the token. A tick or a step
+ * back names the reading it saw.
  */
 export type Act =
 	| {
@@ -853,12 +853,13 @@ export function fire(doc: Doc, act: Act, roll: Roll, at = Date.now(), room?: Ask
 			// The move comes first, so its rules read the node pressed.
 			const src = mapSource(doc, f);
 			const to = src?.rows.find((x) => x.id === row);
-			if (!src || !to) return none('that place is gone');
-			if (valueOf(c, f) === to.id) return none();
+			// A blank row is to be nowhere.
+			if (!src || (!to && row !== '')) return none('that place is gone');
+			if (valueOf(c, f) === row) return none();
 			const from = src.rows.find((x) => x.id === valueOf(c, f));
-			w.set(['characters', c.id, 'values', f.id], to.id);
+			w.set(['characters', c.id, 'values', f.id], row);
 			b = f;
-			title = `${f.label} ${from ? nameIn(src, from) : '—'} → ${nameIn(src, to)}`;
+			title = `${f.label} ${from ? nameIn(src, from) : '—'} → ${to ? nameIn(src, to) : '—'}`;
 			moved = true;
 		} else if (c && f?.kind === 'board') {
 			// The pick comes first, so the rules that hear it read the token pressed.
