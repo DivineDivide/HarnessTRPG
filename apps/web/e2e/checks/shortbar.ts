@@ -37,7 +37,8 @@ const file = {
 					}),
 					box('mid', 512, 240, 48, { ...bare, box: { x: 512, y: 240, w: 152, h: 48 } }),
 					box('small', 512, 176, 48, { ...bare, box: { x: 512, y: 176, w: 96, h: 48 } }),
-					box('off', 624, 176, 48, { ...bare, bar: false, box: { x: 624, y: 176, w: 200, h: 48 } })
+					box('off', 624, 176, 48, { ...bare, bar: false, box: { x: 624, y: 176, w: 200, h: 48 } }),
+					box('slim', 848, 176, 80, { bar: false, box: { x: 848, y: 176, w: 144, h: 80 } })
 				]
 			},
 			{
@@ -184,7 +185,7 @@ async function table(person: (name: string, screen?: Screen) => Promise<Person>,
 }
 
 const DESK = { w: 1500, h: 900 };
-const BARS = PLACED.filter((id) => id !== 'off');
+const BARS = PLACED.filter((id) => !['off', 'slim'].includes(id));
 
 test('a number and its bar are whole in every box', async ({ person }) => {
 	const { alice, bob } = await table(person, DESK);
@@ -194,6 +195,12 @@ test('a number and its bar are whole in every box', async ({ person }) => {
 			await p.js(`document.documentElement.dataset.look = '${look}'`);
 			await p.js(`document.fonts.ready.then(() => new Promise(requestAnimationFrame))`);
 			await whole(p, BARS, short, look);
+			const slim = await seen(p, 'slim');
+			ok(
+				`${p.name}, ${look}: a narrow box cuts nothing of a number without its bar`,
+				slim.number,
+				slim
+			);
 			await p.shot(`${p.name}-${look}`);
 		}
 });
