@@ -59,6 +59,16 @@ export default {
 		'要為所有人刪除 {name} 嗎？刪除後無法復原。',
 	Keep: '保留',
 
+	'Your pictures': '你的圖片',
+	'{used} of {most} MB': '已用 {used}／{most} MB',
+	'{used} of {most} MB, nearly full': '已用 {used}／{most} MB，快滿了',
+	'{n} KB': '{n} KB',
+	'{n} MB': '{n} MB',
+	'Picture {n}': '圖片 {n}',
+	'Remove picture {n}': '移除圖片 {n}',
+	'Remove this picture? Rooms that show it will show none from then on.':
+		'要移除這張圖片嗎？用到它的房間從此不會再顯示圖片。',
+
 	'Start a room': '開新房間',
 	'You will be its GM. Send its link to your players.': '你會是這個房間的 GM。把連結傳給你的玩家。',
 	'Open a file': '開啟檔案',
@@ -78,7 +88,7 @@ export default {
 	'There is no such picture.': '沒有這張圖片。',
 	'Sign in to send pictures, or use an address.': '請先登入再上傳圖片，或改用網址。',
 	'That picture is too big.': '這張圖片太大了。',
-	'Your pictures are full.': '你的圖片空間已滿。',
+	'Your pictures are full. Remove some in the lobby.': '你的圖片空間已滿，請到大廳移除一些。',
 	'You have {n} rooms. Delete one first.': '你已經有 {n} 個房間，請先刪除一個。',
 	'{who} has {n} rooms already.': '{who} 已經有 {n} 個房間。',
 	'Sign in to join this room.': '請先登入再加入這個房間。',

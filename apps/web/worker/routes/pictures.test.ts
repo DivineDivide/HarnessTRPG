@@ -113,7 +113,10 @@ describe('/api/pictures', () => {
 		const sent = await Promise.all(Array.from({ length: 14 }, (_, n) => post('carol', big(n))));
 		const full = sent.filter((s) => s.status !== 200);
 		expect(sent.length - full.length).toBe(Math.floor(EACH_KEEPS / 4_000_000));
-		expect(full[0]).toMatchObject({ status: 413, error: 'Your pictures are full.' });
+		expect(full[0]).toMatchObject({
+			status: 413,
+			error: 'Your pictures are full. Remove some in the lobby.'
+		});
 		const mine = sent.findIndex((s) => s.status === 200);
 		expect(await post('carol', big(mine))).toMatchObject({ status: 200 });
 		expect(await post('dave', big(0))).toMatchObject({ status: 200 });

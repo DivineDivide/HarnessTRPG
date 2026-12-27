@@ -1,5 +1,5 @@
 // An agent and a tree in the real room: what it asks the tools for, and what the people there get.
-import { describe, expect, it, onTestFinished } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { fieldOf } from '../../web/worker/fields';
 import type { ViewField } from '../../web/worker/protocol';
 import { Claude, linkTo, Page, room, start } from '../../web/worker/testing/pages';
@@ -57,6 +57,8 @@ const GROWN = [
 ];
 const read = async ({ does }: Agent, thing = 'Bob', field = 'Path') =>
 	(await does('read', { thing, field })).split('\n');
+/** The agent hears of a change by its own socket, maybe after the page does. */
+const soon = (look: () => Promise<void>) => vi.waitFor(look, 5000);
 
 describe('an agent and a tree', () => {
 	it('makes a table and a tree of it in one draft, which is one step once it is agreed to', async () => {
@@ -79,10 +81,10 @@ describe('an agent and a tree', () => {
 			['Blastwave', 'Fireseed'],
 			['Icewall', 'Blastwave']
 		]);
-		expect((await read(agent)).slice(-GROWN.length)).toEqual(GROWN);
+		await soon(async () => expect((await read(agent)).slice(-GROWN.length)).toEqual(GROWN));
 		const [root] = ids.keys();
 		await bob.send({ t: 'node', id: bob.thing('Bob').id, field: field('Path')!.id, row: root });
-		expect((await read(agent))[1]).toBe('  - Fireseed (picked)');
+		await soon(async () => expect((await read(agent))[1]).toBe('  - Fireseed (picked)'));
 		expect(await agent.does('read', { thing: 'Bob' })).toMatch(
 			/^- Path \(tree\): Fireseed; 3 rows$/m
 		);
