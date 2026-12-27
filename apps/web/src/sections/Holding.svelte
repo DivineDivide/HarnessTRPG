@@ -4,6 +4,7 @@
 
 <script lang="ts">
 	import type { Kind } from '../../worker/tree';
+	import Part from '../detail/Part.svelte';
 	import Holds from '../Holds.svelte';
 	import Icon from '../Icon.svelte';
 	import { KIND_LABEL } from '../icons';
@@ -15,6 +16,7 @@
 	let { game, thing }: SectionProps = $props();
 
 	const kinds = (Object.keys(KIND_LABEL) as Kind[]).filter((k) => k !== 'room');
+	const held = $derived(game.holds(thing.id));
 	const templates = $derived(game.conn.view?.templates ?? []);
 	/** A character starts from one of the templates, once there are any. */
 	let choosing = $state(false);
@@ -26,57 +28,78 @@
 	}
 </script>
 
-{#if thing.inside && (thing.edit || game.holds(thing.id).length)}
-	<h3>{t('Holds')}</h3>
-	<Holds {game} {thing} />
-	{#if thing.edit}
-		<div class="add" role="group" aria-label={t('Add to {thing}', { thing: thing.name })}>
-			{#each kinds as kind (kind)}
-				<button
-					aria-label={t('Add {kind}', { kind: t(KIND_LABEL[kind]).toLowerCase() })}
-					aria-expanded={kind === 'character' && templates.length ? choosing : undefined}
-					onclick={() => (kind === 'character' && choosing ? (choosing = false) : add(kind))}
-				>
-					<Icon name="plus" />{t(KIND_LABEL[kind])}
-				</button>
-			{/each}
-		</div>
-		{#if choosing && templates.length}
-			<ul
-				aria-label={t('Start the character from')}
-				{@attach (el) => el.scrollIntoView({ block: 'nearest' })}
+{#snippet counts()}
+	{#each kinds as kind (kind)}
+		{@const n = held.filter((x) => x.kind === kind).length}
+		{#if n}<span class="count"><Icon name={kind} />{n}</span>{/if}
+	{/each}
+{/snippet}
+
+{#snippet form()}
+	<div class="add" role="group" aria-label={t('Add to {thing}', { thing: thing.name })}>
+		{#each kinds as kind (kind)}
+			<button
+				aria-label={t('Add {kind}', { kind: t(KIND_LABEL[kind]).toLowerCase() })}
+				aria-expanded={kind === 'character' && templates.length ? choosing : undefined}
+				onclick={() => (kind === 'character' && choosing ? (choosing = false) : add(kind))}
 			>
+				<Icon name="plus" />{t(KIND_LABEL[kind])}
+			</button>
+		{/each}
+	</div>
+	{#if choosing && templates.length}
+		<ul
+			aria-label={t('Start the character from')}
+			{@attach (el) => el.scrollIntoView({ block: 'nearest' })}
+		>
+			<li>
+				<button class="start" onclick={() => add('character')}>{t('An empty sheet')}</button>
+			</li>
+			{#each templates as x (x.id)}
 				<li>
-					<button class="start" onclick={() => add('character')}>{t('An empty sheet')}</button>
+					<button
+						class="start"
+						onclick={() => {
+							choosing = false;
+							game.send({ t: 'addFrom', parent: thing.id, template: x.id });
+						}}
+					>
+						<Preview thing={x.thing} />
+						<span>{x.thing.name}</span>
+					</button>
+					<button
+						class="drop quiet"
+						aria-label={t('Remove the template {name}', { name: x.thing.name })}
+						data-tip={t('Remove this template')}
+						onclick={() => game.send({ t: 'dropTemplate', template: x.id })}
+					>
+						<Icon name="close" />
+					</button>
 				</li>
-				{#each templates as x (x.id)}
-					<li>
-						<button
-							class="start"
-							onclick={() => {
-								choosing = false;
-								game.send({ t: 'addFrom', parent: thing.id, template: x.id });
-							}}
-						>
-							<Preview thing={x.thing} />
-							<span>{x.thing.name}</span>
-						</button>
-						<button
-							class="drop quiet"
-							aria-label={t('Remove the template {name}', { name: x.thing.name })}
-							data-tip={t('Remove this template')}
-							onclick={() => game.send({ t: 'dropTemplate', template: x.id })}
-						>
-							<Icon name="close" />
-						</button>
-					</li>
-				{/each}
-			</ul>
-		{/if}
+			{/each}
+		</ul>
 	{/if}
+{/snippet}
+
+{#if thing.inside && (thing.edit || held.length)}
+	<Part
+		id="holds"
+		title={t('Holds')}
+		glance={counts}
+		adds={thing.edit
+			? { does: t('Add to {thing}', { thing: thing.name }), form, first: !held.length }
+			: undefined}
+	>
+		<Holds {game} {thing} />
+	</Part>
 {/if}
 
 <style>
+	.count {
+		display: flex;
+		align-items: center;
+		gap: 3px;
+	}
 	.add {
 		display: grid;
 		grid-template-columns: repeat(3, 1fr);
