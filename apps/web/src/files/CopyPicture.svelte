@@ -2,6 +2,7 @@
 	import type { ViewThing } from '../../worker/protocol';
 	import { say } from '../../worker/say';
 	import type { Game } from '../game.svelte';
+	import Icon from '../Icon.svelte';
 	import { t } from '../text';
 	import { copySheet } from './picture';
 
@@ -26,5 +27,9 @@
 </script>
 
 <button class="btn" disabled={doing === 'drawing'} onclick={copy}>
-	{doing === 'drawing' ? t('Drawing…') : doing ? t('Copied') : t('Copy as picture')}
+	<Icon name="scene" />{doing === 'drawing'
+		? t('Drawing…')
+		: doing
+			? t('Copied')
+			: t('Copy as picture')}
 </button>

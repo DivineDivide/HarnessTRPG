@@ -100,7 +100,7 @@ test('lists that come from tables', async ({ person }) => {
 	);
 	await bob.shot('choice-settings');
 	await gm.click('.tree .thing|Smithy');
-	await gm.type('.detail form input', 'Club');
+	await gm.type('.detail .field form input', 'Club');
 	await soon('and a row that was just added', async () =>
 		(await offered(bob, `${field('Arm')}.querySelector('.select')`)).endsWith('/Club')
 	);

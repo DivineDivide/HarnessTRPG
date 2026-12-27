@@ -1,6 +1,6 @@
 /*
  * A look is a set of the variables below, worn by whatever names it in data-look: the page, or
- * one sample in the picker. Each starts from the whole first set, so none leaks into another.
+ * one swatch in the picker. Each starts from the whole first set, so none leaks into another.
  * That set is System, a printed rulebook: ink marks where you are, and red marks what acts.
  */
 :root,
@@ -402,6 +402,11 @@ textarea {
 		background: var(--ink);
 		color: var(--paper);
 	}
+}
+
+.btn > svg.icon {
+	width: 15px;
+	height: 15px;
 }
 
 .btn.main {
