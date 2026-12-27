@@ -1,20 +1,26 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 
-	/** A button that picks a file, for whoever has nothing to drop one with. */
+	/**
+	 * A button that picks a file, for whoever has nothing to drop one with. With nothing to say on it
+	 * there is no button, and `open` alone opens the picker.
+	 */
 	let {
 		pick,
 		disabled = false,
 		children
-	}: { pick: (files: File[]) => void; disabled?: boolean; children: Snippet } = $props();
+	}: { pick: (files: File[]) => void; disabled?: boolean; children?: Snippet } = $props();
 
 	const EXCEL = '.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 	let picker: HTMLInputElement;
+	export const open = () => picker.click();
 </script>
 
-<button type="button" class="btn" {disabled} onclick={() => picker.click()}>
-	{@render children()}
-</button>
+{#if children}
+	<button type="button" class="btn" {disabled} onclick={open}>
+		{@render children()}
+	</button>
+{/if}
 <input
 	bind:this={picker}
 	type="file"
