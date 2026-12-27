@@ -221,6 +221,7 @@ export default {
 	'Zoom in': '放大',
 	'Back to 100%': '回到 100%',
 	'See the whole tab': '顯示整個分頁',
+	"See the sheet's corner at 100%": '以 100% 顯示卡的左上角',
 	'Only fields are copied. What a sheet holds is moved or copied itself.':
 		'只會複製欄位。卡上的東西要另外移動或複製。',
 	'{n} fields': '{n} 個欄位',
