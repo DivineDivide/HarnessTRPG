@@ -29,6 +29,8 @@ export default {
 	'Leave the text box': '離開輸入框',
 	Shortcuts: '快速鍵',
 	'Show this list': '顯示這份清單',
+	'Next character': '下一個角色',
+	'Previous character': '上一個角色',
 	Close: '關閉',
 	Log: '紀錄',
 	Roll: '擲骰',
