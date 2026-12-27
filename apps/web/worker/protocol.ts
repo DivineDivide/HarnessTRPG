@@ -79,6 +79,10 @@ export interface Offers {
 export type ViewField = Field & {
 	/** What a choice offers this person, wherever its list comes from. */
 	options?: readonly string[];
+	/** A tree's rows in the order they are drawn, for whoever may read their table. */
+	nodes?: { id: string; name: string; parent: string | null }[];
+	/** The table's rows that are not on the tree, for those of them who may change the thing. */
+	loose?: { id: string; name: string }[];
 	/** Hidden by its condition. Only those who may change the thing are sent it at all. */
 	off?: true;
 	/** Why its formula has no answer: a phrase. */

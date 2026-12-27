@@ -9,6 +9,9 @@
 	/** A field as a picture shows it: whole, with nothing to press or scroll. */
 	let { field, tables }: { field: ViewField; tables: Tables } = $props();
 
+	const held = $derived(
+		field.kind === 'tree' ? field.nodes?.find((n) => n.id === field.value)?.name : field.value
+	);
 	const rows = $derived(field.kind === 'table' ? (field.value as readonly ViewRow[]) : []);
 	const shown = $derived(
 		((field.columns ?? []) as ViewColumn[]).filter(
@@ -48,7 +51,7 @@
 	{:else if kind === 'text'}
 		<Markdown text={String(v)} {tables} />
 	{:else}
-		<span class:number={kind !== 'choice'}>{v}</span>
+		<span class:number={kind !== 'choice' && kind !== 'tree'}>{v}</span>
 	{/if}
 {/snippet}
 
@@ -59,7 +62,7 @@
 <div class="drawn">
 	{#if !field.hideLabel}<div class="label">{plainName(field.label)}</div>{/if}
 	{#if field.kind !== 'table'}
-		{@render value(field.kind, field.value, plainName(field.label), field.bar !== false)}
+		{@render value(field.kind, held, plainName(field.label), field.bar !== false)}
 	{:else if !rows.length}
 		<span class="none">—</span>
 	{:else if field.cards}

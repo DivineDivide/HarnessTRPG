@@ -21,5 +21,6 @@ export const KIND_WORD: Record<FieldKind, string> = phrases({
 	image: 'Picture',
 	formula: 'Formula',
 	table: 'Table',
+	tree: 'Tree',
 	clock: 'Clock'
 });

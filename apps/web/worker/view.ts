@@ -4,6 +4,7 @@ import { showable } from 'engine/address';
 import { isErr, show } from 'engine/formula';
 import { fieldOf, holdsFit, SETTINGS, valueOf, type Field } from './fields';
 import { HIDDEN, WHY } from './formulas';
+import { treeView } from './kinds/tree';
 import { rulesView } from './play';
 import type { View, ViewField, ViewThing } from './protocol';
 import { optionsOf, tableView } from './rows';
@@ -17,7 +18,8 @@ const SECRET = [
 	'formula',
 	'showIf',
 	'rules',
-	'from'
+	'from',
+	'parents'
 ] as const satisfies readonly (typeof SETTINGS)[number][];
 
 export function viewOf(table: Table, v: Viewer): View {
@@ -90,7 +92,7 @@ function fieldView(table: Table, v: Viewer, t: Thing, f: Field, edit: boolean): 
 	// What it held as another kind is on nobody's screen, so it is not sent either.
 	if (!holdsFit(f.kind, f.value)) f = { ...f, value: valueOf(f) } as Field;
 	const { kind, choices, formula, showIf, columns } = f;
-	const settings = kind === 'table' || columns || SECRET.some((key) => key in f);
+	const settings = kind === 'table' || kind === 'tree' || columns || SECRET.some((key) => key in f);
 	const drawn = kind === 'choice' && (f.from || formula);
 	const options = kind === 'choice' && choices && !drawn ? { options: choices } : undefined;
 	if (!settings) return [options ? { ...f, ...options } : f];
@@ -121,5 +123,6 @@ function fieldView(table: Table, v: Viewer, t: Thing, f: Field, edit: boolean): 
 		if (isErr(on)) shown.offWhy = WHY[on.err];
 	}
 	if (kind === 'table') Object.assign(shown, tableView(table, v, t, f, edit, known));
+	if (kind === 'tree') Object.assign(shown, treeView(table.answers, v, t, f, edit));
 	return [shown as unknown as ViewField];
 }

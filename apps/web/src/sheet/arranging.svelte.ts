@@ -44,6 +44,7 @@ const NEW: Record<FieldKind, string> = phrases({
 	image: 'New picture',
 	formula: 'New formula',
 	table: 'New table',
+	tree: 'New tree',
 	clock: 'New clock'
 });
 /** Held things open on the sheet as big as the fields they are like. */

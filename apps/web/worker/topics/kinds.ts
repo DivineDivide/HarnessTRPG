@@ -5,6 +5,7 @@ import { labelOf, valueOf, type Field, type FieldKind, type Values } from '../fi
 import { shownTo } from '../formulas';
 import { KIND, KIND_NAME } from '../kinds';
 import { MOST_BOXES } from '../kinds/track';
+import { leaveTree } from '../kinds/tree';
 import { readNumber } from '../kinds/typed';
 import { cleanText, TableError } from '../limits';
 import { say } from '../say';
@@ -52,9 +53,11 @@ export const kinds = {
 	fieldKind(table: Table, v: Viewer, m: On & { kind: FieldKind }): Result {
 		const [thing, was] = fieldOn(table, v, m.id, m.field);
 		const kind = pickable(m.kind);
+		const { answers } = table;
 		if (kind === was.kind) return {};
 		const t = table.tree.edit(thing);
 		const f = Object.assign(editField(t, was.id), { kind });
+		if (was.kind === 'tree') leaveTree(answers, v, thing, was, f);
 		if (kind === 'table' && !f.columns) Object.assign(f, KIND.table.start!(''));
 		const names = {
 			field: labelOf(was),

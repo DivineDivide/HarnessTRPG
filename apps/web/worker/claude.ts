@@ -64,6 +64,8 @@ const DRAFTED: ReadonlySet<string> = new Set<ClientMessage['t']>([
 	'moveColumn',
 	'removeColumn',
 	'drawFrom',
+	'treeFrom',
+	'hang',
 	'cards',
 	'pages',
 	'cardPlace',

@@ -75,6 +75,20 @@ describe('what a rule may hear, and what hears it', () => {
 		for (const [value] of [...offered, ...others]) expect(causeOf(whenOf(value))).toBe(value);
 	});
 
+	it('offers a tree to whoever is sent its rows', () => {
+		const path = { id: 'path', label: 'Path', kind: 'tree', value: '' };
+		const [open, shut] = [{ ...path, nodes: [] }, path].map((f) =>
+			thing('ada', 'Ada', 'character', { fields: [f] })
+		);
+		const offered = (ada: ViewThing, to: ViewThing) => {
+			const things = new Map([...game.things, ['ada', ada]]);
+			return causes({ ...game, things } as Game, to).map((o) => [o.value, o.label]);
+		};
+		expect(offered(open, open)).toContainEqual(['press path', 'Path']);
+		expect(offered(open, bo)).toContainEqual(['press ada!path', 'Ada: Path']);
+		expect(offered(shut, bo)).toEqual(causes(game, bo).map((o) => [o.value, o.label]));
+	});
+
 	it('lists what a clock or a button drives', () => {
 		const room = game.things.get('room')!;
 		expect(drivenBy(game, room, room.fields[0]).map((x) => x.label)).toEqual(['Mira: HP']);

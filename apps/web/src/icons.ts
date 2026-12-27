@@ -64,6 +64,7 @@ export const PATHS = {
 	tags: 'M3 5h9l9 7-9 7H3zM7 12h.01',
 	formula: 'M17 4c-3-1-4.500 0-5 4l-1.500 9c-.500 3-2 4-4.500 3M7 10h9',
 	table: 'M3 5h18v14H3zM3 10h18M3 14.500h18M10 5v14',
+	tree: 'M9 3h6v5H9zM3 16h6v5H3zM15 16h6v5h-6zM12 8v4M6 16v-4h12v4',
 	keys: 'M3 6h18v12H3zM7 10h.01M11 10h.01M15 10h.01M7 14h10'
 };
 export type IconName = keyof typeof PATHS;
@@ -79,5 +80,6 @@ export const FIELD_ICON: Record<FieldKind, IconName> = {
 	image: 'scene',
 	formula: 'formula',
 	table: 'table',
+	tree: 'tree',
 	clock: 'clock'
 };

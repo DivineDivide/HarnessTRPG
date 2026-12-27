@@ -17,6 +17,7 @@ import { across } from 'engine/board';
 import { tagsIn, type Column, type Field as EngineField, type Row } from 'engine/doc';
 import { fieldOf, valueOf, type Field, type Fixed } from './fields';
 import { givenOf, SQUARE, type Given } from './given';
+import { picked } from './kinds/tree';
 import { asCharacter, signed } from './sheet';
 import type { Table } from './table';
 import { GM, spanOf, type Thing, type Viewer } from './tree';
@@ -254,7 +255,8 @@ export class Answers {
 		return {
 			...base,
 			other: (id, field) => this.reach(who, t, id, field, know),
-			answer: (id) => (isGiven(base, id) ? this.given(t, id, who, know) : base.answer!(id))
+			answer: (id) =>
+				isGiven(base, id) ? this.given(t, id, who, know) : this.answer(t, id, t, who)
 		};
 	}
 
@@ -282,22 +284,32 @@ export class Answers {
 		return !!t.parent && marks.get(t.parent)?.id === t.id;
 	}
 
+	/**
+	 * What a formula on the thing `on` reads of a formula field, or of a tree: the picked row's
+	 * name, by the same rights as the tree's table. The GM's own names the tree alone, so the GM
+	 * would not know that it tells players who see `on` of a hidden table.
+	 */
+	private answer(t: Thing, id: string, on: Thing, who: Viewer[]): Val {
+		const f = t.fields.find((x) => x.id === id)!;
+		if (f.kind !== 'tree') return this.of(t, f);
+		const own = signed(f.from ?? '').text.startsWith(`${on.id}!`);
+		const name = picked(this, t, f, who.length ? (own ? [] : who) : this.lookers(on));
+		return name === undefined ? { err: HIDDEN } : name || null;
+	}
+
 	private base(t: Thing): Sheet {
 		let sheet = this.sheets.get(t.id);
 		if (!sheet) {
 			const who = this.readers(t);
 			const as = asCharacter(t);
 			const given = givenOf(t, true).map((g) => ({ ...g, tab: '', box: NOWHERE }) as EngineField);
+			const asked = (f: EngineField) => ({ ...f, kind: 'formula' as const });
 			sheet = {
 				...as,
-				// Read by its answer, whatever a rule may do with it.
-				fields: [...as.fields, ...given.map((g) => ({ ...g, kind: 'formula' as const }))],
+				// Read by its answer, whatever a rule may do with it; so is a tree, whose rows are another's.
+				fields: [...as.fields.map((f) => (f.kind === 'map' ? asked(f) : f)), ...given.map(asked)],
 				other: (id, field) => this.reach(who, t, id, field),
-				answer: (id) =>
-					this.of(
-						t,
-						t.fields.find((f) => f.id === id)!
-					),
+				answer: (id) => this.answer(t, id, t, who),
 				cell: this.cells(t, [])
 			};
 			this.sheets.set(t.id, sheet);
@@ -352,9 +364,10 @@ export class Answers {
 		}
 		if (!t || !f) return undefined;
 		// Its own thing is always open to it, as to whoever put it there.
-		if (id === from.id) return this.base(t);
+		const answer = (g: string) => this.answer(t, g, from, who);
+		if (id === from.id) return { ...this.base(t), answer };
 		if (!who.every((v) => this.shows(v, t, f))) return undefined;
-		return { ...this.base(t), cell: this.cells(t, who) };
+		return { ...this.base(t), answer, cell: this.cells(t, who) };
 	}
 }
 

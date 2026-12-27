@@ -14,13 +14,15 @@ const NOWHERE = { x: 0, y: 0, w: 48, h: 48 };
 
 /** The sheet as the engine copies it: each field whole, with the value inside it. */
 function whole(sheet: ViewThing): Character {
-	const fields = sheet.fields.map(({ options: _, off: __, why: ___, ...f }) => ({
-		...f,
-		// A formula's answer is worked out anew where it lands.
-		value: f.kind === 'formula' ? '' : f.value,
-		tab: f.tab ?? '',
-		box: f.box ?? NOWHERE
-	}));
+	const fields = sheet.fields.map(
+		({ options: _, off: __, why: ___, nodes: ____, loose: _____, ...f }) => ({
+			...f,
+			// A formula's answer is worked out anew where it lands.
+			value: f.kind === 'formula' ? '' : f.value,
+			tab: f.tab ?? '',
+			box: f.box ?? NOWHERE
+		})
+	);
 	return { id: sheet.id, name: sheet.name, tabs: sheet.tabs ?? [], fields, values: {} } as never;
 }
 
