@@ -4,6 +4,7 @@
 	import Detail from './Detail.svelte';
 	import Asks from './claude/Asks.svelte';
 	import Adding from './files/Adding.svelte';
+	import FileKeys from './files/FileKeys.svelte';
 	import { Game, PLAYGROUND } from './game.svelte';
 	import Icon from './Icon.svelte';
 	import Keys from './Keys.svelte';
@@ -188,6 +189,7 @@
 	</div>
 
 	<Adding {game} />
+	<FileKeys {game} taking={game.taking} pick={(files) => game.taking.take(files)} />
 	<Asks {game} />
 	<Notice {game} />
 

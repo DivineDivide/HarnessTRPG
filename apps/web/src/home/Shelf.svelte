@@ -3,6 +3,7 @@
 	import { api, why } from '../accounts';
 	import { isOwn, type Bag as Brought } from '../files/bag';
 	import Bag from '../files/Bag.svelte';
+	import FileKeys from '../files/FileKeys.svelte';
 	import Pick from '../files/Pick.svelte';
 	import { Taking } from '../files/taking.svelte';
 	import Icon from '../Icon.svelte';
@@ -100,6 +101,7 @@
 	{#if over}<p class="drop names">{t('Drop the file to open its table')}</p>{/if}
 </main>
 
+<FileKeys {taking} pick={open} busy={!!busy} />
 {#if taking.bag}
 	{#key taking.bag}
 		<Bag bag={taking.bag} act={t('Open room')} take={start} close={() => taking.putAway()} />

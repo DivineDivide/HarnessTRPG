@@ -8,6 +8,8 @@ export interface Shortcut {
 	run: () => void;
 	/** Held down, it still runs once. */
 	once?: true;
+	/** It also runs while a text box has the cursor. */
+	typing?: true;
 }
 
 /** The shortcuts of whatever is on the screen now. */
@@ -31,17 +33,18 @@ export function written(keys: string): string {
 	return held.join('') + key.charAt(0).toUpperCase() + key.slice(1);
 }
 
-/** Runs the shortcut an event presses. In a text box a press belongs to the text. */
+/** Runs the shortcut an event presses. In a text box most presses belong to the text. */
 export function press(e: KeyboardEvent): void {
 	const at = e.target as HTMLElement;
-	if (e.altKey || e.isComposing || at.closest('input, textarea, [contenteditable]')) return;
+	const typing = !!at.closest('input, textarea, [contenteditable]');
+	if (e.altKey || e.isComposing) return;
 	// A letter typed in an open list picks from the list.
 	if (e.defaultPrevented) return;
 	const mod = mac ? e.metaKey : e.ctrlKey;
 	const key = e.key.toLowerCase();
 	// ? is typed with Shift on many keyboards, so its own Shift doesn't count.
 	const name = [mod && 'mod', e.shiftKey && key !== '?' && 'shift', key].filter(Boolean).join('+');
-	const hit = [...shortcuts].filter((s) => s.keys === name).at(-1);
+	const hit = [...shortcuts].filter((s) => s.keys === name && (s.typing || !typing)).at(-1);
 	if (!hit) return;
 	e.preventDefault();
 	if (!(hit.once && e.repeat)) hit.run();
