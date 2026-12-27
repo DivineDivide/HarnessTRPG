@@ -1,9 +1,11 @@
 <script lang="ts">
 	import { markdownName, plainName } from 'engine/markdown';
 	import { untrack } from 'svelte';
+	import { KIND_NAME } from '../worker/kinds';
 	import type { ViewField, ViewThing } from '../worker/protocol';
 	import type { Game } from './game.svelte';
 	import Icon from './Icon.svelte';
+	import { FIELD_ICON } from './icons';
 	import { VALUES } from './kinds';
 	import { PARTS } from './settings';
 	import { t } from './text';
@@ -32,11 +34,17 @@
 	const Value = $derived(VALUES[field.kind].default);
 	const name = $derived(plainName(field.label));
 	let open = $state(untrack(() => fresh));
+
+	/** A long table fills the pane, so in the detail it starts as how many rows it has. */
+	const FEW = 6;
+	const rows = $derived(full && field.kind === 'table' ? (field.value as unknown[]).length : null);
+	// Asked once: a table never folds under the hand that takes out its last row.
+	let unrolled = $state(untrack(() => fresh || (!!rows && rows <= FEW && !field.cards)));
 </script>
 
 <div
 	class="field"
-	class:wide={VALUES[field.kind].wide}
+	class:wide={VALUES[field.kind].wide && (rows === null || unrolled)}
 	class:other
 	class:off={field.off}
 	data-field="{thing.id}!{field.id}"
@@ -49,16 +57,24 @@
 					class="set"
 					aria-expanded={open}
 					aria-label={t('Settings of {field}', { field: name })}
+					data-tip={t(KIND_NAME[field.kind])}
 					onclick={() => (open = !open)}
 				>
-					{@html markdownName(field.label)}
+					<Icon name={FIELD_ICON[field.kind]} />{@html markdownName(field.label)}
 				</button>
 			{:else}
 				{@html markdownName(field.label)}
 			{/if}
 		</label>
 	{/if}
-	{#key field.kind}<Value {game} {thing} {field} id={uid} {bare} />{/key}
+	{#if rows !== null}
+		<button id={uid} class="rows" aria-expanded={unrolled} onclick={() => (unrolled = !unrolled)}>
+			{rows === 1 ? t('1 row') : t('{n} rows', { n: rows })}<Icon name="fold" />
+		</button>
+	{/if}
+	{#if rows === null || unrolled}
+		{#key field.kind}<Value {game} {thing} {field} id={uid} {bare} />{/key}
+	{/if}
 	{#if other}
 		<span class="typing">
 			<b>{game.nameOf(other.person)}</b>
@@ -131,8 +147,35 @@
 	.set {
 		color: inherit;
 		text-align: left;
-		text-decoration: underline dotted 1px;
-		text-underline-offset: 3px;
+	}
+	.set > :global(svg) {
+		width: 13px;
+		height: 13px;
+		margin-right: 6px;
+		vertical-align: -1px;
+	}
+	@media (hover: hover) {
+		.set:hover {
+			color: var(--ink);
+			text-decoration: underline dotted 1px;
+			text-underline-offset: 3px;
+		}
+	}
+	.rows {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		min-height: var(--hit);
+		padding: 0 6px;
+		color: var(--muted);
+	}
+	.rows > :global(svg) {
+		width: 9px;
+		height: 9px;
+		stroke-width: 2.4;
+	}
+	.rows[aria-expanded='true'] > :global(svg) {
+		transform: rotate(90deg);
 	}
 	.set[aria-expanded='true'] {
 		color: var(--ink);

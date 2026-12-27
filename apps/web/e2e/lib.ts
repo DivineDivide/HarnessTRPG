@@ -20,6 +20,8 @@ export interface Screen {
 	h?: number;
 	mobile?: boolean;
 	dark?: boolean;
+	/** The detail as a first visitor meets it. Else every part of it is open, for a story to use. */
+	folded?: boolean;
 	/** What their browser is set to, such as zh-TW. */
 	locale?: string;
 }
@@ -87,8 +89,13 @@ const NATIVE = `[
 	})
 ].map((e) => e.outerHTML.slice(0, 80))`;
 
+/** The parts of the detail that fold, and what the + of two of them opens. */
+const PARTS = 'around access fields fields+ holds holds+ more people table files you agent'.split(
+	' '
+);
+
 async function join(browser: Browser, info: TestInfo, name: string, screen: Screen) {
-	const { w = 1360, h = 800, mobile = false, dark = false, locale = 'en-US' } = screen;
+	const { w = 1360, h = 800, mobile = false, dark = false, folded, locale = 'en-US' } = screen;
 	const context = await browser.newContext({
 		viewport: { width: w, height: h },
 		locale,
@@ -96,6 +103,11 @@ async function join(browser: Browser, info: TestInfo, name: string, screen: Scre
 		isMobile: mobile,
 		hasTouch: mobile
 	});
+	if (!folded)
+		await context.addInitScript(
+			(open) => (localStorage['harness-detail'] ??= open),
+			JSON.stringify(Object.fromEntries(PARTS.map((id) => [id, true])))
+		);
 	const page = await context.newPage();
 	const session = await context.newCDPSession(page);
 	const cdp = session.send.bind(session);
@@ -206,6 +218,13 @@ async function join(browser: Browser, info: TestInfo, name: string, screen: Scre
 		/** What the list with this label shows. */
 		picked: (label: string) =>
 			js(`document.getElementById(${field(label)}).textContent.trim()`) as Promise<string>,
+		/** Opens a table in the detail, which starts as how many rows it has. */
+		unroll: async (label: string) =>
+			click(
+				await place(
+					`[...document.querySelectorAll('.detail .field')].find(x=>x.querySelector('label')?.textContent.trim()===${JSON.stringify(label)})?.querySelector('.rows')`
+				)
+			),
 		/** Opens a system from the lobby's shelf. */
 		book: (title: string) => click(`.book .title|${title}`),
 		/** The log, latest first. */

@@ -136,6 +136,23 @@ export default {
 	'Remove the template {name}': '移除範本 {name}',
 	'Remove this template': '移除這個範本',
 
+	'Around it': '周圍',
+	'What {thing} is in or reads': '{thing} 所在與讀取的東西',
+	'What {thing} holds or feeds': '{thing} 持有與供應的東西',
+	'Holds {thing}': '持有 {thing}',
+	'In {thing}': '在 {thing} 裡',
+	'{field} hears it': '{field} 會聽到它',
+	'{field} reads its {other}': '{field} 讀取它的 {other}',
+	'Its {other} reads {field}': '它的 {other} 讀取 {field}',
+	'{n} more': '還有 {n} 個',
+	'Place and access': '位置與權限',
+	'{what}: {who}': '{what}：{who}',
+	'Add a field': '新增欄位',
+	'Find a field': '尋找欄位',
+	'No field is called that.': '沒有這個名稱的欄位。',
+	More: '更多',
+	'Let in': '已進來',
+
 	'Your agent': '你的 AI 代理',
 	'Let your agent in': '讓你的 AI 代理 進來',
 	'It sees what you see here, and changes it when you ask.':

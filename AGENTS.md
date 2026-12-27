@@ -75,7 +75,7 @@ A feature is files of its own, so that two of them don't meet in one file:
 | what a thing's window shows             | `src/bodies/<kind>.svelte`                                       |
 | how a sheet is arranged                 | `src/sheet/`                                                     |
 | a way to show a scene                   | `src/scene/`                                                     |
-| a part of the detail                    | `src/sections/<Part>.svelte`, with its `order`                   |
+| a part of the detail, which folds       | `src/sections/<Part>.svelte`, with its `order`, in a `Part`      |
 | a part of the lobby                     | `src/home/<Part>.svelte`                                         |
 | another language                        | `src/zh/` is the pattern; its name goes in `language.svelte.ts`  |
 | an address under `/api/`                | `worker/routes/<topic>.ts`                                       |
