@@ -9,6 +9,7 @@
 	import { t } from '../text';
 	import { Arranging } from './arranging.svelte';
 	import { itemsOf, tooNarrow } from './items';
+	import { layers } from './layers';
 	import Placed from './Placed.svelte';
 	import Stage from './Stage.svelte';
 	import Tabs from './Tabs.svelte';
@@ -83,6 +84,10 @@
 			...(hands.binding === 'unbind'
 				? [{ keys: 'mod+shift+g', does: t('Unbind'), run: bind }]
 				: []),
+			...layers().map(({ to, name, keys }) => ({
+				...{ keys, does: name, once: true as const },
+				run: () => hands.layer(to)
+			})),
 			{ keys: 'delete', ...remove },
 			{ keys: 'backspace', ...remove }
 		]);
