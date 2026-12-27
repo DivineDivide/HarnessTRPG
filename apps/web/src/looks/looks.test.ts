@@ -62,6 +62,20 @@ const READ: [text: string, on: string, solid?: number][] = [
 	['--on-binding', '--binding']
 ];
 
+const mixed = (a: Rgb, b: Rgb, part: number) => a.map((v, i) => v * part + b[i] * (1 - part));
+
+/** How much of the ink is in the full part of a bar that lies behind its number, wherever one does. */
+const BEHIND = ['../kinds/resource/Value.svelte', '../files/Drawn.svelte'].map((file) => {
+	const part = fs.readFileSync(new URL(file, import.meta.url), 'utf8');
+	const mix = /background: color-mix\(in srgb, var\(--ink\) (\d+)%, var\(--paper\)\)/.exec(part);
+	return Number(mix?.[1]) / 100;
+});
+
+test('a bar behind a number is the same on a sheet and in its picture', () => {
+	expect(BEHIND[0]).toBeGreaterThan(0);
+	expect(BEHIND[1]).toBe(BEHIND[0]);
+});
+
 test('contrast is measured as WCAG does', () => {
 	expect(contrast([0, 0, 0], [255, 255, 255])).toBeCloseTo(21);
 	expect(contrast([119, 119, 119], [255, 255, 255])).toBeCloseTo(4.48, 2);
@@ -80,6 +94,15 @@ describe.each(LOOKS.map((l) => l.id))('%s', (id) => {
 		});
 		expect(faint).toEqual([]);
 	});
+
+	test.each(['light', 'dark'] as const)(
+		'a number can be read on a bar behind it, %s side',
+		(side) => {
+			const [ink, paper] = [colour(set, '--ink', side), colour(set, '--paper', side)];
+			for (const part of BEHIND)
+				expect(contrast(ink, mixed(ink, paper, part))).toBeGreaterThanOrEqual(4.5);
+		}
+	);
 
 	test('the empty page is as light or dark as the look', () => {
 		const early = /<style>([\s\S]*)<\/style>/.exec(page)![1];

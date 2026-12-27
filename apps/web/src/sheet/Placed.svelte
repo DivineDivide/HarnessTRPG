@@ -20,6 +20,10 @@
 
 {#if picture}
 	<img src={picture} alt={sheet.name} draggable="false" referrerpolicy="no-referrer" />
+{:else if field?.kind === 'resource' && field.bar !== false}
+	<div class="gauge" class:named={!field.hideLabel}>
+		<FieldRow {game} thing={sheet} {field} bare={field.hideLabel} />
+	</div>
 {:else if field}
 	<FieldRow {game} thing={sheet} {field} bare={field.hideLabel} />
 {:else if held?.kind === 'move'}
@@ -47,6 +51,42 @@
 		width: 100%;
 		height: 100%;
 		object-fit: contain;
+	}
+	/*
+	 * In a box, `1lh` of this container is the height a number needs with its bar below it. Only a
+	 * unit can bring that into a container query, and the number's own part asks for it there.
+	 */
+	@container (min-height: 0) {
+		.gauge {
+			--name: 0px;
+			--below: 19px;
+			container: gauge / size;
+			position: absolute;
+			inset: 0;
+			padding-block: inherit;
+			overflow: auto;
+			scrollbar-width: inherit;
+			line-height: calc(var(--name) + var(--hit) + var(--below));
+		}
+		.named {
+			--name: 1.4em;
+		}
+		/* The padding beside it is its own: a box hides − and + by the width of this container. */
+		.gauge > :global(*) {
+			margin: 0;
+			padding-inline: 10px;
+			line-height: 1.4;
+		}
+	}
+	@container (max-width: 130px) {
+		.gauge > :global(*) {
+			padding-inline: 6px;
+		}
+	}
+	@media (pointer: coarse) {
+		.gauge {
+			--below: 26px;
+		}
 	}
 	.press {
 		height: 100%;

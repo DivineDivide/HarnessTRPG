@@ -254,6 +254,31 @@ test('one press for all, a button in a row, and what counts down', async ({ pers
 		await gm.settled();
 	}
 
+	// A new character has them from the start, also one that a player makes.
+	await show(alice, 'Mira');
+	await alice.click('.side .add button|Character');
+	await alice.until(`document.activeElement?.classList.contains('name')`, 'a name to type');
+	await alice.write('Wolf');
+	await alice.key('Enter');
+	await alice.click('.tree .thing|Wolf', 2);
+	const wolf = `document.querySelector('.window[aria-label="Wolf"]')`;
+	const heads = `[...(${wolf}?.querySelectorAll('th')??[])].map(e=>e.textContent.trim()).filter(Boolean).join()`;
+	await shows(alice, 'its window has the table', heads, 'Name,Stacks,Left');
+	await alice.unroll('Statuses');
+	await alice.type('.detail [aria-label="New row in Statuses"]', 'Stun');
+	await alice.click(await alice.place(`${cell('Statuses', 0, 'Left')}?.querySelector('textarea')`));
+	await alice.write('1');
+	await alice.key('Enter');
+	await alice.settled();
+	for (const n of [1, 2]) {
+		await gm.click('.clocks [aria-label="Turn: Next"]');
+		await gm.settled();
+		await shows(alice, `turn ${n} leaves 0`, said(cell('Statuses', 0, 'Left')), '0');
+	}
+	await alice.shot('new-character');
+	await gm.click('.clocks [aria-label="Turn: Back"]');
+	await gm.click('.clocks [aria-label="Turn: Back"]');
+
 	// Saved and opened anew, it all still works.
 	await gm.settled();
 	await byHand(gm, { t: 'export' });

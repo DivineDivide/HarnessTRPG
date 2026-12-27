@@ -1,5 +1,9 @@
+import { fieldOf } from '../fields';
+import { READY } from '../kinds/table';
 import { cleanName, TableError } from '../limits';
+import { roomClock } from '../play';
 import { say, type Said } from '../say';
+import { sign } from '../sheet';
 import type { Result, Table } from '../table';
 import { KINDS, type Kind, type Viewer } from '../tree';
 import { NEW_THING } from '../protocol';
@@ -33,6 +37,8 @@ export const things = {
 			cleanName(named ? m.name : (m.called ?? NEW_THING[m.kind])),
 			parent
 		);
+		if (t.kind === 'character')
+			fieldOf(t, 'Statuses')!.columns = READY.Statuses(roomClock(table, v, t), (x) => sign(v, x));
 		const what = named ? t.name : A[t.kind];
 		const line = say('adds {what} to {where}', { what, where: parent.name });
 		return {

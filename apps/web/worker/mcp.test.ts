@@ -1,5 +1,5 @@
 // The MCP server as Claude runs it, against the real room: `apps/mcp` over stdio.
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { build, Server } from '../../mcp/testing/claude';
 import { fieldOf } from './fields';
 import type { ViewRow } from './protocol';
@@ -248,7 +248,8 @@ describe('the MCP server', () => {
 		await gina.until(() => gina.view.asks.length === 1);
 		await gina.send({ t: 'settle', id: gina.view.asks[0].id, apply: true });
 		await gina.hit('Cultist', '-1');
-		const read = await done(tool, 'read', { thing: 'Bob', field: 'Spy' });
+		// The agent hears of the GM's yes by its own socket, maybe after the GM does.
+		const read = await vi.waitFor(() => done(tool, 'read', { thing: 'Bob', field: 'Spy' }), 5000);
 		expect(read).toMatch(/^The GM applied what you asked for/);
 		expect(read).toMatch(/no answer/);
 		expect(server.said.slice(from)).not.toMatch(/The cellar \(|Iron chest|Torn page|Ledger/);
