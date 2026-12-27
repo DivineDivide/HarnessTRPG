@@ -320,6 +320,8 @@ test('a table is set up, laid out as cards and flipped', async ({ person }) => {
 	await gm.click(await gm.place(box));
 	await gm.write('=Stacks*2+1');
 	await gm.key('Enter');
+	// Its answer changes how tall the settings are, and so where the cell is.
+	await gm.settled();
 	const stacks = await gm.place(`${cell('Statuses', 1, 'Stacks')}.querySelector('textarea')`);
 	await gm.click(stacks);
 	await gm.write('4');
