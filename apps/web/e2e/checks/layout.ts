@@ -1,3 +1,4 @@
+import { byHand, open as visit } from '../cellar';
 import { BASE, make, ok, soon, test, wait, type At, type Person } from '../lib';
 
 test('arranging a sheet', async ({ person }) => {
@@ -635,4 +636,45 @@ test('arranging a sheet', async ({ person }) => {
 		async () => order
 	);
 	await m.shot('m-column');
+});
+
+test('a wide sheet opens in full view', async ({ person }) => {
+	const wide = (id: string, name: string) => ({
+		...{ id, kind: 'character', name, open: 'all', tabs: [{ id: 'main', name: 'Main' }] },
+		fields: [
+			{ id: 'hp', label: 'HP', kind: 'number', value: 1, tab: 'main' },
+			{ id: 'mp', label: 'MP', kind: 'number', value: 1, tab: 'main' }
+		].map((f, i) => ({ ...f, box: { x: i * 800, y: 0, w: 160, h: 600 } }))
+	});
+	const room = {
+		...{ kind: 'room', name: 'Table' },
+		holds: [wide('mira01', 'Mira'), wide('wolf01', 'Wolf')]
+	};
+	const id = await make('carol', { file: JSON.stringify({ format: 2, dice: 'DiceBot', room }) });
+	const carol = await person('carol');
+	const alice = await person('alice', { w: 1500, h: 900 });
+	await visit(carol, id, 'carol');
+	await visit(alice, id, 'alice');
+	const whole = (name: string) =>
+		alice.js(`(() => {
+			const [w, all] = ['.window[aria-label="${name}"]', '.playground'].map((s) => document.querySelector(s)?.getBoundingClientRect());
+			return !!w && w.left >= all.left && w.right <= all.right && w.top >= all.top && w.bottom <= all.bottom;
+		})()`);
+
+	const mira = `[...document.querySelectorAll('.tree .thing')].find(x=>x.textContent.trim()==='Mira')`;
+	const { things: all } = JSON.parse(carol.frames.find((f) => f.includes('"full"'))!).view;
+	const hers = all.find((t: { name: string }) => t.name === 'Mira').id;
+	await byHand(carol, { t: 'owner', id: hers, owner: 'alice' });
+	await alice.until(`${mira}.dataset.tip.includes('Alice')`, 'hers');
+	await alice.js(`localStorage.clear()`);
+	await visit(alice, id, 'alice');
+	await soon('her own character, on a first visit', () => whole('Mira'));
+
+	await alice.js(`localStorage.clear()`);
+	const corner = await alice.js(
+		`(({ right, bottom }) => [right - 40, bottom - 40])(document.querySelector('.playground').getBoundingClientRect())`
+	);
+	await alice.drag('.tree .thing|Wolf', corner as At);
+	await soon('and one dropped near the corner', () => whole('Wolf'));
+	await alice.shot('wide');
 });

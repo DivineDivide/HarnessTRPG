@@ -97,8 +97,8 @@ export class Desk {
 				id,
 				w: Math.max(MIN.w, w),
 				h: Math.max(MIN.h, h),
-				x: at ? at.x - 60 : Math.min(step, Math.max(4, this.width - w - 8)),
-				y: at ? at.y - 16 : Math.min(step, Math.max(4, this.height - h - 8)),
+				x: Math.min(at ? at.x - 60 : step, Math.max(4, this.width - w - 8)),
+				y: Math.min(at ? at.y - 16 : step, Math.max(4, this.height - h - 8)),
 				z: 0
 			});
 		}
