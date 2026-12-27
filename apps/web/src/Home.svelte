@@ -3,6 +3,7 @@
 	import { ACCOUNTS, account, api, why } from './accounts';
 	import Account from './home/Account.svelte';
 	import Look from './home/Look.svelte';
+	import Pictures from './home/Pictures.svelte';
 	import Rooms from './home/Rooms.svelte';
 	import Shelf from './home/Shelf.svelte';
 	import SignIn from './home/SignIn.svelte';
@@ -34,7 +35,7 @@
 		{#if error}<p class="error" role="alert">{told(error)}</p>{/if}
 		{#if site && (ACCOUNTS.length || member)}<Account {me} onchange={ask} />{/if}
 		{#if site && !member}<div class="in"><SignIn {site} /></div>{/if}
-		{#if me}{#key me.id}<Rooms {me} />{/key}{/if}
+		{#if me}{#key me.id}<Rooms {me} />{#if member}<Pictures />{/if}{/key}{/if}
 		<Look />
 	</header>
 	<Shelf />
