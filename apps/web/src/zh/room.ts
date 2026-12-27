@@ -107,6 +107,7 @@ export default {
 	Done: '完成',
 	Arrange: '編排',
 	'Arrange this sheet': '編排這張卡',
+	'Finish arranging': '完成編排',
 	'Move {thing} with the arrow keys': '用方向鍵移動 {thing}',
 	'Back to its size': '回到原本大小',
 	'Fill the playground': '填滿桌面',
