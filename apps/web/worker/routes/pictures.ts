@@ -191,7 +191,7 @@ export const pictures: Route = async (request, env, { path, who }) => {
 	if (!kind) return refuse(say('That is not a picture.'), 415);
 	const name = `${await hash(bytes)}.${kind}`;
 	if (!(await counted(db, who.id, name, bytes.length)))
-		return refuse(say('Your pictures are full.'), 413);
+		return refuse(say('Your pictures are full. Remove some in the lobby.'), 413);
 	// After the count: a picture whose storing failed is stored when it is sent again.
 	await settle(env.PICTURES, name, counting(db, who.id, name), true, bytes);
 	return Response.json({ address: `${PICTURES}/${name}` });

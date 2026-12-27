@@ -78,7 +78,7 @@ export default {
 	'There is no such picture.': '沒有這張圖片。',
 	'Sign in to send pictures, or use an address.': '請先登入再上傳圖片，或改用網址。',
 	'That picture is too big.': '這張圖片太大了。',
-	'Your pictures are full.': '你的圖片空間已滿。',
+	'Your pictures are full. Remove some in the lobby.': '你的圖片空間已滿，請到大廳移除一些。',
 	'You have {n} rooms. Delete one first.': '你已經有 {n} 個房間，請先刪除一個。',
 	'{who} has {n} rooms already.': '{who} 已經有 {n} 個房間。',
 	'Sign in to join this room.': '請先登入再加入這個房間。',
