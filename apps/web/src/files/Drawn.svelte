@@ -2,12 +2,35 @@
 	import { showable } from 'engine/address';
 	import { placed } from 'engine/cards';
 	import type { Column, Resource } from 'engine/doc';
+	import type { Box } from 'engine/layout';
 	import { plainName, type Tables } from 'engine/markdown';
 	import type { ViewColumn, ViewField, ViewRow } from '../../worker/protocol';
 	import Markdown from '../kinds/text/Markdown.svelte';
 
 	/** A field as a picture shows it: whole, with nothing to press or scroll. */
-	let { field, tables }: { field: ViewField; tables: Tables } = $props();
+	let {
+		field,
+		tables,
+		box
+	}: {
+		field: ViewField;
+		tables: Tables;
+		/** Where it stands on its sheet, if it has a place there. */
+		box?: Box;
+	} = $props();
+
+	/** How high a number with its bar below it is on a sheet, and the name over them. */
+	const BOTH = 49;
+	const NAME = 21;
+	/** The edge and padding of a box there, above and below: less in a narrow one. */
+	const around = $derived(box && box.w <= 132 ? 10 : 14);
+	/** Where the sheet has no room for both, the bar lies behind the number here too. */
+	const behind = $derived(
+		field.kind === 'resource' &&
+			field.bar !== false &&
+			!!box &&
+			box.h - around < BOTH + (field.hideLabel ? 0 : NAME)
+	);
 
 	const held = $derived(
 		field.kind === 'tree' ? field.nodes?.find((n) => n.id === field.value)?.name : field.value
@@ -59,7 +82,7 @@
 	{#if !r.off?.includes(c.id)}{@render value(c.kind, r.cells[c.id], c.name, !!c.bar)}{/if}
 {/snippet}
 
-<div class="drawn">
+<div class="drawn" class:behind style:min-height={behind ? `${box!.h - 10}px` : undefined}>
 	{#if !field.hideLabel}<div class="label">{plainName(field.label)}</div>{/if}
 	{#if field.kind !== 'table'}
 		{@render value(field.kind, held, plainName(field.label), field.bar !== false)}
@@ -122,6 +145,26 @@
 		display: block;
 		height: 100%;
 		background: var(--red);
+	}
+	.behind {
+		display: grid;
+		align-content: center;
+		isolation: isolate;
+	}
+	.behind .label {
+		color: inherit;
+	}
+	.behind .bar {
+		position: absolute;
+		z-index: -1;
+		inset: 0;
+		height: auto;
+		margin: 0;
+		border: 0;
+	}
+	.behind .bar i {
+		background: color-mix(in srgb, var(--ink) 20%, var(--paper));
+		box-shadow: inset 0 -3px var(--ink);
 	}
 	.track {
 		display: flex;
