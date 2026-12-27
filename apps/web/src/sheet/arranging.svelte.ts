@@ -67,7 +67,8 @@ export class Arranging {
 	/** What is selected, the last one being the one named in the tools. */
 	private picked = $state.raw<string[]>([]);
 	private drag = $state.raw<Rects>({});
-	private soon = $state.raw<Rects>({});
+	/** What is sent and not answered yet, so that a next step starts from there. */
+	private soon = $state.raw<Record<string, Partial<Box>>>({});
 	/** Drawn over empty sheet, to select what it touches. */
 	net = $state.raw<Rect | null>(null);
 	/** What is on its way here from the Add list. */
@@ -195,8 +196,10 @@ export class Arranging {
 
 	layer(to: Layer): void {
 		const items = this.of().items.map((i) => ({ id: i.id, tab: i.tab, box: this.boxNow(i) }));
-		const z = relayer(items, this.chosen, to);
-		this.send(Object.entries(z).map(([id, z]) => ({ id, box: { z } })));
+		const moved = Object.entries(relayer(items, this.chosen, to));
+		const soon = moved.map(([id, z]) => [id, { ...this.soon[id], z }]);
+		this.soon = { ...this.soon, ...Object.fromEntries(soon) };
+		this.send(moved.map(([id, z]) => ({ id, box: { z } })));
 	}
 
 	/** Hides the names of the selected fields, or shows them once all are hidden. */
