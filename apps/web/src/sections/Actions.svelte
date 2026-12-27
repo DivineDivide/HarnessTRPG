@@ -1,56 +1,30 @@
 <script module lang="ts">
-	export const order = 90;
+	export const order = 5;
 </script>
 
 <script lang="ts">
+	import Icon from '../Icon.svelte';
 	import { t } from '../text';
 	import type { SectionProps } from '.';
 
+	/** What is done with a thing in play. The rest is under More. */
 	let { game, thing }: SectionProps = $props();
 
-	const holder = $derived(thing.parent ? game.things.get(thing.parent) : undefined);
-	const holds = $derived(game.holds(thing.id).length);
-	let removing = $state(false);
+	const shut = $derived(!game.desk.win(thing.id));
+	const shows = $derived(thing.kind !== 'room' && game.me.gm);
 </script>
 
-<div class="buttons">
-	{#if !game.desk.win(thing.id)}
-		<button class="btn" onclick={() => game.open(thing.id)}>{t('Open window')}</button>
-	{/if}
-	{#if thing.kind !== 'room'}
-		{#if game.me.gm}
-			<button class="btn" onclick={() => game.ask({ t: 'show', id: thing.id })}>
-				{t('Show to everyone')}
+{#if shut || shows}
+	<div class="buttons">
+		{#if shut}
+			<button class="btn" onclick={() => game.open(thing.id)}>
+				<Icon name="window" />{t('Open window')}
 			</button>
 		{/if}
-		{#if thing.edit}
-			{#if holder?.edit}
-				<button class="btn" onclick={() => game.send({ t: 'copy', id: thing.id })}>
-					{t('Copy')}
-				</button>
-			{/if}
-			{#if removing}
-				<button
-					class="btn main"
-					onclick={() => {
-						removing = false;
-						game.send({ t: 'remove', id: thing.id });
-					}}
-				>
-					{holds
-						? t('Remove {thing} and all it holds', { thing: thing.name })
-						: t('Remove {thing}', { thing: thing.name })}
-				</button>
-				<button class="btn" onclick={() => (removing = false)}>{t('Keep it')}</button>
-			{:else}
-				<button class="btn" onclick={() => (removing = true)}>{t('Remove…')}</button>
-			{/if}
+		{#if shows}
+			<button class="btn" onclick={() => game.ask({ t: 'show', id: thing.id })}>
+				<Icon name="eye" />{t('Show to everyone')}
+			</button>
 		{/if}
-	{/if}
-</div>
-
-<style>
-	.buttons {
-		margin-top: 20px;
-	}
-</style>
+	</div>
+{/if}
