@@ -12,6 +12,8 @@ import { Refused } from './bridge';
 
 const LISTED = 30;
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+/** A name that holds line breaks would read as more lines of a list. */
+export const oneLine = (s: string) => s.replace(/\s+/g, ' ').trim();
 const named = (all: string[]) =>
 	all.slice(0, LISTED).join(', ') + (all.length > LISTED ? ` and ${all.length - LISTED} more` : '');
 
