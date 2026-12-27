@@ -307,7 +307,13 @@
 			{hands ? t('Drag a field here from the list above.') : t('Nothing on this tab yet.')}
 		</p>
 	{/if}
-	<Zoom z={view.z} zoom={(z) => look(zoomAt(view, z))} fit={() => look(fit(boxes, w, h, MARGIN))} />
+	<Zoom
+		z={view.z}
+		front={game.desk.top?.id === sheet.id}
+		zoom={(z) => look(zoomAt(view, z))}
+		fit={() => look(fit(boxes, w, h, MARGIN))}
+		home={() => look(opening([], w, h, MARGIN))}
+	/>
 </div>
 
 <style>
