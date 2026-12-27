@@ -12,7 +12,7 @@ import type {
 } from '../../web/worker/protocol';
 import { read, type Words } from '../../web/worker/say';
 import { GM } from '../../web/worker/tree';
-import { callIt, columnsOf, pathOf, roomOf, rowName, rowsOf } from './find';
+import { callIt, columnsOf, oneLine, pathOf, roomOf, rowName, rowsOf } from './find';
 
 /** The dots of a sheet are 16px apart, and Claude counts in them. */
 export const DOT = 16;
@@ -115,6 +115,33 @@ function rowText(f: ViewField, r: ViewRow, i: number, whole: boolean): string {
 	return `${i + 1}. ${cells.join(' | ')}${r.follows?.length ? ' (follows its source)' : ''}`;
 }
 
+/**
+ * The picked row of a tree and how many it has, and with `whole` the rows themselves. One without
+ * rows says no more than that it is empty: its reader may not be let read the table it draws.
+ */
+function treeText(v: RoomView, t: ViewThing, f: ViewField, whole: boolean) {
+	const { nodes, loose = [], value } = f;
+	if (!nodes) return { says: valueText(f.kind, ''), rows: [] };
+	const called = (n: { name: string }) => cut(oneLine(n.name), whole) || '(no name)';
+	const picked = [...nodes, ...loose].find((n) => n.id === value);
+	const says = [
+		picked ? called(picked) : value ? 'a row off the tree' : 'none picked',
+		`${nodes.length} rows`,
+		whole && f.from && `draws the rows of ${stored(v, t, f.from)}`
+	];
+	const marked = (n: { id: string; name: string }) =>
+		`${called(n)}${n.id === value ? ' (picked)' : ''}`;
+	const depth = new Map<string | null, number>([[null, 0]]);
+	const rows = nodes.map((n) => {
+		// Each comes after what it hangs from.
+		const deep = depth.get(n.parent)! + 1;
+		depth.set(n.id, deep);
+		return `${'  '.repeat(deep)}- ${marked(n)}`;
+	});
+	if (loose.length) rows.push(`  not on the tree: ${loose.map(marked).join(', ')}`);
+	return { says: says.filter(Boolean).join('; '), rows: whole ? rows : [] };
+}
+
 /** A field on one line, or with `whole` all there is of it. */
 export function fieldText(v: RoomView, t: ViewThing, f: ViewField, whole = false): string {
 	const names = namesOn(v, t);
@@ -138,10 +165,13 @@ export function fieldText(v: RoomView, t: ViewThing, f: ViewField, whole = false
 	const head = (says: string) =>
 		`- ${f.label} (${f.kind}): ${[says, ...more].filter(Boolean).join('; ')}`;
 	const under = rulesText(v, t, f, names).map((x) => `  ${x}`);
+	if (f.kind === 'tree') {
+		const { says, rows } = treeText(v, t, f, whole);
+		return [head(says), ...under, ...rows].join('\n');
+	}
 	if (f.kind !== 'table') {
 		const worked = f.kind === 'formula' && formulaText(f.formula, names);
-		const held = f.kind === 'tree' ? f.nodes?.find((n) => n.id === f.value)?.name : f.value;
-		const value = f.why ? `no answer, ${f.why}` : valueText(f.kind, held, whole);
+		const value = f.why ? `no answer, ${f.why}` : valueText(f.kind, f.value, whole);
 		return [head(worked ? `${value}, from ${worked}` : value), ...under].join('\n');
 	}
 	const rows = rowsOf(f);
