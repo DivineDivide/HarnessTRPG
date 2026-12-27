@@ -83,9 +83,9 @@ describe('a draft', () => {
 		);
 		const heard = (p: string) => read(readEntry(result.log!, p) ?? '');
 		expect(result.log!.who).toBe('Gina (GM)');
-		expect(heard('gina')).toMatch(/^with Claude: .*Might.*; .*; .*; and 2 more$/);
+		expect(heard('gina')).toMatch(/^with an agent: .*Might.*; .*; .*; and 2 more$/);
 		expect(lines('gina').map((w) => read(w))[2]).toBe('Cultist is now Priest');
-		expect(heard('bob')).toMatch(/^with Claude: [^;]*Might[^;]*; [^;]*HP[^;]*; [^;]*Ada[^;]*$/);
+		expect(heard('bob')).toMatch(/^with an agent: [^;]*Might[^;]*; [^;]*HP[^;]*; [^;]*Ada[^;]*$/);
 		expect(heard('bob')).not.toMatch(/Cultist|Priest|more/);
 		expect(lines('bob').map((w) => !!w)).toEqual([true, false, false, true, true]);
 		const { step } = table.changes();
@@ -293,7 +293,7 @@ describe('a Claude in a room', () => {
 		const land = { draft: 'draft-01', list: rename(gina, 'Bob', 'Bram'), asked: 'x' };
 		expect(await claude.ask({ t: 'land', ...land })).toMatchObject({ t: 'landed', waits: false });
 		await bob.until(() => !!bob.thing('Bram'));
-		expect(gina.lines().at(-1)).toMatch(/^Gina \(GM\): with Claude: /);
+		expect(gina.lines().at(-1)).toMatch(/^Gina \(GM\): with an agent: /);
 		const lines = gina.log.length;
 		// Sent again, as after a lost answer.
 		expect(await claude.ask({ t: 'land', ...land })).toMatchObject({ t: 'landed', waits: false });
@@ -337,7 +337,7 @@ describe('a Claude in a room', () => {
 		expect(await gina.send({ t: 'settle', id: 'draft-03', apply: true })).toBeUndefined();
 		await bob.until(() => bob.view.asks[0]?.came === 'applied');
 		expect(bob.thing('Brom')).toBeTruthy();
-		expect(gina.lines().at(-1)).toMatch(/^Bob: with Claude: /);
+		expect(gina.lines().at(-1)).toMatch(/^Bob: with an agent: /);
 		await gina.send({ t: 'undo' });
 		expect(gina.thing('Bob')).toBeTruthy();
 		expect(gina.lines().at(-1)).toMatch(/^Gina \(GM\): takes back: /);

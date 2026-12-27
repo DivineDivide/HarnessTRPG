@@ -175,7 +175,7 @@ export function run(table: Table, person: string, seed: string, list: unknown): 
 		if (!own.length) return undefined;
 		const what = joined(own.slice(0, LOGGED));
 		const n = own.length - LOGGED;
-		return say('with Claude: {what}', {
+		return say('with an agent: {what}', {
 			what: n > 0 ? say('{what}; and {n} more', { what, n }) : what
 		});
 	});

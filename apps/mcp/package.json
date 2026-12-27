@@ -2,7 +2,7 @@
 	"name": "harness-trpg-mcp",
 	"version": "0.1.0",
 	"private": true,
-	"description": "Lets your own Claude into a HarnessTRPG room: it reads what you see there, and changes it when you ask.",
+	"description": "Lets your own agent into a HarnessTRPG room: it reads what you see there, and changes it when you ask.",
 	"license": "AGPL-3.0-or-later",
 	"type": "module",
 	"bin": {

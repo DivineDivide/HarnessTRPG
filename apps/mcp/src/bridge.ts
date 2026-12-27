@@ -102,7 +102,7 @@ export class Bridge {
 		// Nothing of what was given is said back: a link that is nearly right still holds a key.
 		if (!key)
 			throw new Refused(
-				'That is no link to a room. It looks like https://…/r/ab12cd34#… and is made in the room, under "Your Claude".'
+				'That is no link to a room. It looks like https://…/r/ab12cd34#… and is made in the room, under "Your agent".'
 			);
 		if (scheme === 'http' && !HERE.test(host))
 			throw new Refused('That link is not encrypted, so the key would be sent for anyone to read.');
@@ -137,7 +137,7 @@ export class Bridge {
 		if (!this.room) throw new Refused(NOT_JOINED);
 		if (this.over)
 			throw new Refused(
-				`${this.over} Ask the person for a new link: in the room's detail, under "Your Claude".`
+				`${this.over} Ask the person for a new link: in the room's detail, under "Your agent".`
 			);
 		if (this.ws?.readyState === WebSocket.OPEN) return;
 		this.lost();
@@ -331,4 +331,4 @@ export class Bridge {
 }
 
 const NOT_JOINED =
-	'Not in a room yet. Ask the person for their link and call join with it: they make it in the room\'s detail, under "Your Claude".';
+	'Not in a room yet. Ask the person for their link and call join with it: they make it in the room\'s detail, under "Your agent".';

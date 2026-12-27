@@ -41,6 +41,13 @@ describe('Chinese', () => {
 		expect(differ).toEqual([]);
 	});
 
+	it('calls an agent an agent, whoever makes it', () => {
+		const named = [...Object.entries(zh).flat(), ...phrases.keys()].filter((p) =>
+			/claude/i.test(p)
+		);
+		expect(named).toEqual([]);
+	});
+
 	it('says every phrase in a way that this test can find', () => {
 		const odd = [...unknown].filter(([code]) => !LISTED.some((x) => x.test(code)));
 		expect(odd).toEqual([]);

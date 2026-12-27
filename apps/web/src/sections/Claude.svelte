@@ -13,7 +13,7 @@
 	const view = $derived(game.conn.view!);
 	const ask = $derived(view.asks.find((a) => a.who === view.me.id));
 	const link = $derived(game.key && `${location.origin}${location.pathname}#${game.key}`);
-	const command = `claude mcp add harness-trpg -- npx -y ${server}`;
+	const command = `npx -y ${server}`;
 	let copied = $state('');
 
 	async function copy(text: string) {
@@ -40,7 +40,7 @@
 {/snippet}
 
 {#if thing.kind === 'room'}
-	<h3>{t('Your Claude')}</h3>
+	<h3>{t('Your agent')}</h3>
 	{#if ask}
 		<div class="asked">
 			<b>
@@ -58,8 +58,11 @@
 	{/if}
 	{#if link && view.claude}
 		<ol>
-			{@render part(t('Add the server to Claude, once'), command)}
-			{@render part(t('Give Claude this link. It is shown only now, and it is yours alone.'), link)}
+			{@render part(t('Add this MCP server to your agent, once'), command)}
+			{@render part(
+				t('Give your agent this link. It is shown only now, and it is yours alone.'),
+				link
+			)}
 		</ol>
 		<div class="buttons">
 			<button class="btn main" onclick={() => (game.key = '')}>{t('Done')}</button>
@@ -70,7 +73,7 @@
 			<button class="btn" onclick={turnOff}>{t('Turn it off')}</button>
 			<button
 				class="btn"
-				data-tip={t('The link you gave Claude before stops working')}
+				data-tip={t('The link you gave your agent before stops working')}
 				onclick={() => game.ask({ t: 'claude', on: true })}
 			>
 				{t('Make a new link')}
@@ -79,7 +82,7 @@
 	{:else}
 		<div class="buttons">
 			<button class="btn" onclick={() => game.ask({ t: 'claude', on: true })}>
-				{t('Let your Claude in')}
+				{t('Let your agent in')}
 			</button>
 		</div>
 		<p class="muted">

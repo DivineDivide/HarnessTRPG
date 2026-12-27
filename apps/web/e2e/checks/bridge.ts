@@ -21,7 +21,7 @@ async function letIn(p: Person) {
 	if (await p.has('[aria-label="Show the tree"]')) await p.tap('[aria-label="Show the tree"]');
 	await room(p);
 	if (await p.has('[aria-label="Show the detail"]')) await p.tap('[aria-label="Show the detail"]');
-	await p.click(button('Let your Claude in'));
+	await p.click(button('Let your agent in'));
 	await p.until(`document.querySelectorAll('.detail ol code').length===2`, 'the link');
 	const [command, link] = await p.js(
 		`[...document.querySelectorAll('.detail ol code')].map(e=>e.textContent)`
@@ -96,7 +96,7 @@ test('a player’s Claude drafts, and a GM agrees or not', async ({ person }) =>
 	const said = await card(carol);
 	ok(
 		'the GM reads who asks, for what, and what would change',
-		/Bob’s Claude asks Give me a rope and two torches adds Rope to Bo adds Torches to Bo/i.test(
+		/Bob’s agent asks Give me a rope and two torches adds Rope to Bo adds Torches to Bo/i.test(
 			said
 		),
 		said
@@ -127,7 +127,7 @@ test('a player’s Claude drafts, and a GM agrees or not', async ({ person }) =>
 	await carol.click(`${asking} button|Apply`);
 	await soon('Bo has them', () => holds(bob, 'Rope'));
 	const line = (await carol.log())[0];
-	ok('the log names Bob and his Claude', /Bob: with Claude: adds Rope to Bo/.test(line), line);
+	ok('the log names Bob and his Claude', /Bob: with an agent: adds Rope to Bo/.test(line), line);
 	await carol.shot('claude-applied');
 	const heardYes = await told(server, 'review');
 	ok('his Claude hears that too', /The GM applied/.test(heardYes), heardYes);
@@ -204,7 +204,7 @@ test('a player’s Claude drafts, and a GM agrees or not', async ({ person }) =>
 	await room(bob);
 	await bob.click(button('Turn it off'));
 	await bob.until(
-		`!!${`[...document.querySelectorAll('.detail button')].find(e=>e.textContent.trim()==='Let your Claude in')`}`
+		`!!${`[...document.querySelectorAll('.detail button')].find(e=>e.textContent.trim()==='Let your agent in')`}`
 	);
 	const off = await told(server, 'read');
 	ok('turned off, it says so plainly', /^refused: This key opens no room.*new link/.test(off), off);
@@ -229,7 +229,7 @@ test('a GM’s Claude changes the room at once', async ({ person }) => {
 	await told(server, 'apply', { asked: 'new names' });
 	await soon('it is in the room', () => holds(bob, 'Mirabel'));
 	const line = (await bob.log())[0];
-	ok('one line, without what is hidden', /with Claude: Mira is now Mirabel$/.test(line), line);
+	ok('one line, without what is hidden', /with an agent: Mira is now Mirabel$/.test(line), line);
 	ok('nor is that sent', !leaked(bob, ['Priest', SECRET.name], from).length);
 	ok('undone from Claude', /Taken back/.test(await told(server, 'undo')));
 	await soon('all of it', async () => (await holds(bob, 'Mira')) && !(await holds(bob, 'Mirabel')));

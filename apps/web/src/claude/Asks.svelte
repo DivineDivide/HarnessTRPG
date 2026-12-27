@@ -23,8 +23,8 @@
 		if (now?.came && was?.id === now.id && !was.came)
 			game.tell(
 				now.came === 'applied'
-					? say('The GM applied what your Claude asked for.')
-					: say('The GM turned down what your Claude asked for.')
+					? say('The GM applied what your agent asked for.')
+					: say('The GM turned down what your agent asked for.')
 			);
 		was = now;
 	});
@@ -33,7 +33,7 @@
 </script>
 
 {#if ask}
-	{@const title = t('{name}’s Claude asks', { name: game.nameOf(ask.who) })}
+	{@const title = t('{name}’s agent asks', { name: game.nameOf(ask.who) })}
 	{#if small}
 		<button class="btn small" onclick={() => (later = '')}>{title}</button>
 	{:else}
