@@ -1,5 +1,4 @@
 <script lang="ts">
-	import type { Layer } from 'engine/layout';
 	import type { FieldKind } from '../../worker/fields';
 	import type { ViewThing } from '../../worker/protocol';
 	import type { Game } from '../game.svelte';
@@ -11,6 +10,7 @@
 	import { sizeFor, type Arranging } from './arranging.svelte';
 	import type { Items } from './items';
 	import { KIND_WORD, OFFERED, READY_TABLES, type ReadyTable } from './kinds';
+	import { layers } from './layers';
 
 	/** What the hands on a sheet can take: kinds of field, what has no place yet, and tools. */
 	let {
@@ -52,13 +52,6 @@
 	const none = $derived(!hands.chosen.length);
 	const fields = $derived(hands.group.filter((i) => i.field));
 	const bare = $derived(!!fields.length && fields.every((i) => i.field!.hideLabel));
-
-	const LAYERS: [Layer, IconName, string][] = $derived([
-		['front', 'front', t('To the front')],
-		['forward', 'forward', t('One forward')],
-		['backward', 'backward', t('One back')],
-		['back', 'behind', t('Behind all')]
-	]);
 
 	const land = (p: Piece, at?: { x: number; y: number }) =>
 		p.id ? hands.put(p.id, p.kind, at) : hands.add(p.kind as FieldKind, at, p.ready);
@@ -155,8 +148,8 @@
 		!hands.binding,
 		hands.binding === 'unbind' ? 'mod+shift+g' : 'mod+g'
 	)}
-	{#each LAYERS as [to, icon, name] (to)}
-		{@render tool(icon, name, () => hands.layer(to), none)}
+	{#each layers() as { to, icon, name, keys } (to)}
+		{@render tool(icon, name, () => hands.layer(to), none, keys)}
 	{/each}
 	{@render tool('copy', t('Copy'), () => hands.copy(), !fields.length, 'mod+c')}
 	{@render tool('paste', t('Paste'), () => hands.paste(), false, 'mod+v')}
