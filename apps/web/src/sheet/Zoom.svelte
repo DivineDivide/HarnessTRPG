@@ -1,16 +1,48 @@
 <script lang="ts">
 	import Icon from '../Icon.svelte';
+	import { shortcut } from '../shortcuts.svelte';
 	import { t } from '../text';
 
-	let { z, zoom, fit }: { z: number; zoom: (to: number) => void; fit: () => void } = $props();
+	let {
+		z,
+		front,
+		zoom,
+		fit,
+		home
+	}: {
+		z: number;
+		/** Whether its window is in front, where the keys go. */
+		front: boolean;
+		zoom: (to: number) => void;
+		fit: () => void;
+		home: () => void;
+	} = $props();
+
+	const into = () => zoom(z * 1.25);
+	const out = () => zoom(z / 1.25);
+
+	$effect(() => {
+		if (!front) return;
+		const nearer = { does: t('Zoom in'), run: into };
+		const offs = [
+			// Many keyboards type + with Shift, and = without it on the same key.
+			{ keys: '+', ...nearer },
+			{ keys: 'shift++', ...nearer },
+			{ keys: '=', ...nearer },
+			{ keys: '-', does: t('Zoom out'), run: out },
+			{ keys: 'shift+1', does: t('See the whole tab'), run: fit },
+			{ keys: 'shift+0', does: t("See the sheet's corner at 100%"), run: home }
+		].map(shortcut);
+		return () => offs.forEach((off) => off());
+	});
 </script>
 
 <div class="zoom" role="group" aria-label={t('Zoom')}>
-	<button aria-label={t('Zoom out')} data-tip={t('Zoom out')} onclick={() => zoom(z / 1.25)}>
+	<button aria-label={t('Zoom out')} data-tip={t('Zoom out')} onclick={out}>
 		<Icon name="minus" />
 	</button>
 	<button data-tip={t('Back to 100%')} onclick={() => zoom(1)}>{Math.round(z * 100)}%</button>
-	<button aria-label={t('Zoom in')} data-tip={t('Zoom in')} onclick={() => zoom(z * 1.25)}>
+	<button aria-label={t('Zoom in')} data-tip={t('Zoom in')} onclick={into}>
 		<Icon name="plus" />
 	</button>
 	<button aria-label={t('See the whole tab')} data-tip={t('See the whole tab')} onclick={fit}>

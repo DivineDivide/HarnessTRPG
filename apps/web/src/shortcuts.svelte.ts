@@ -38,7 +38,10 @@ export function press(e: KeyboardEvent): void {
 	// A letter typed in an open list picks from the list.
 	if (e.defaultPrevented) return;
 	const mod = mac ? e.metaKey : e.ctrlKey;
-	const key = e.key.toLowerCase();
+	// Shift makes a digit another sign, and not the same one everywhere, so it goes by its place.
+	// Except for ?, which is one of those signs on some keyboards.
+	const digit = e.shiftKey && e.key !== '?' && /^Digit(\d)$/.exec(e.code)?.[1];
+	const key = digit || e.key.toLowerCase();
 	// ? is typed with Shift on many keyboards, so its own Shift doesn't count.
 	const name = [mod && 'mod', e.shiftKey && key !== '?' && 'shift', key].filter(Boolean).join('+');
 	const hit = [...shortcuts].filter((s) => s.keys === name).at(-1);
