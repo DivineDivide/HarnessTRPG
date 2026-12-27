@@ -74,7 +74,9 @@ const START: Record<Kind, Start[]> = {
 	character: [
 		{ label: 'HP', kind: 'resource', value: { cur: 10, max: 10 } },
 		{ label: 'Notes', kind: 'text', value: '' },
-		picture
+		picture,
+		// The ready table: `things.add` gives it its columns, which count by the room's clock.
+		{ label: 'Statuses', kind: 'table', columns: [], value: [] }
 	],
 	move: [{ label: 'Dice', kind: 'text', value: '1d100' }],
 	backpack: [],
