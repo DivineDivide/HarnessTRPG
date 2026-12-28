@@ -60,6 +60,8 @@ game's rules: people apply them.
 - **`apps/mcp`** is the server that a person's Claude runs on their own computer to join a room: one
   file when it is packed, with nothing to install. `tools.ts` turns names into the room's messages,
   and `show.ts` a view into text. It knows no rule on who may do what: the room answers that.
+  `load.ts` puts a list from a file into a table, `file.ts` reads it, and only from a campaign
+  folder, which `folder.ts` makes.
 - **`systems/*.json`** are the tables the site offers to start from, in the form a saved table
   has (`worker/system.ts`).
 

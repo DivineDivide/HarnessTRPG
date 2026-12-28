@@ -1,5 +1,9 @@
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { request } from 'node:http';
-import { Server } from '../../../mcp/testing/claude';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { build, Server } from '../../../mcp/testing/claude';
 import { byHand, cellar, heard, leaked, SECRET } from '../cellar';
 import { BASE, ok, soon, test, type Person } from '../lib';
 
@@ -254,4 +258,52 @@ test('a GM’s Claude changes the room at once', async ({ person }) => {
 	await soon('agreed by a finger', async () => !(await carol.has(asking)));
 	ok('none of the browser’s own controls', !(await carol.native()).length, await carol.native());
 	await Promise.all([server.stop(), his.server.stop()]);
+});
+
+test('a GM prepares in a campaign folder, and brings a list into the room', async ({ person }) => {
+	const carol = await person('gm', { h: 900 });
+	const bob = await person('bob');
+	await cellar(carol, { bob });
+	const { link, server: first } = await letIn(carol);
+	await first.stop();
+
+	const top = mkdtempSync(join(tmpdir(), 'campaigns-'));
+	const made = spawnSync(process.execPath, [build(), 'new', 'mine'], { cwd: top });
+	ok('one command makes the folder', made.status === 0, String(made.stderr));
+	const server = await Server.start(process.execPath, [build()], join(top, 'mine'));
+	const file = join(top, 'mine', 'data', 'beasts.csv');
+	const write = (hp: number) =>
+		writeFileSync(file, `Name,HP,Attack\nMudcrawler,${hp},"Bite, claw"\nReedstalker,18,Spear\n`);
+	write(12);
+	await told(server, 'join', { link });
+	const list = { file, thing: SECRET.name, table: 'Beasts' };
+	await told(server, 'edit_fields', {
+		thing: SECRET.name,
+		fields: [{ field: 'Beasts', add: 'table' }]
+	});
+	const from = bob.frames.length;
+	const loaded = await told(server, 'load', list);
+	ok('its rows are in the draft', /2 rows: 2 new, 0 changed/.test(loaded), loaded);
+	await told(server, 'apply', { asked: 'Load my beasts' });
+	await carol.click(`.tree .thing|${SECRET.name}`);
+	await soon('the GM reads them on the page', () =>
+		carol.js(
+			`[...document.querySelectorAll('.detail input,.detail textarea')].some(e=>e.value==='Mudcrawler')`
+		)
+	);
+	await carol.shot('claude-loaded');
+
+	write(9);
+	const again = await told(server, 'load', list);
+	ok('loaded again, only what differs changes', /Mudcrawler: HP 12 → 9\n/.test(again), again);
+	await told(server, 'discard');
+	const open = await told(server, 'load', { ...list, thing: 'Bo', table: 'Bag' });
+	ok('a table that players read is left alone', /^refused: Players can see/.test(open), open);
+	await bob.quiet();
+	ok(
+		'and Bob’s page was sent nothing of it',
+		!leaked(bob, ['Mudcrawler', 'Reedstalker', 'Beasts'], from).length
+	);
+	await server.stop();
+	rmSync(top, { recursive: true });
 });
