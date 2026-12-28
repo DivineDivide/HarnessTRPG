@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { BASE, make, ok, soon, test, wait, type Person } from '../lib';
 
 test('files, chess and a full room', async ({ person }) => {
@@ -46,19 +45,16 @@ test('files, chess and a full room', async ({ person }) => {
 	await a.shot('c2');
 
 	// Export, then open the file as another person.
-	const saved = a.page.waitForEvent('download');
 	await a.click('.tree .thing|Chess');
-	await a.click('.side button|Export file');
-	const path = await (await saved).path();
-	const file = readFileSync(path, 'utf8');
+	const { name, bytes, text } = await a.saves(() => a.click('.side button|Export file'));
 	ok(
-		'the export is readable JSON',
-		JSON.parse(file).room.holds.length === 2 && file.includes('\n\t')
+		'the export holds readable JSON',
+		JSON.parse(text).room.holds.length === 2 && text.includes('\n\t')
 	);
 	const h = await person('home');
 	await h.go(BASE);
 	await h.until(`document.querySelectorAll('.book').length>2`);
-	const chess = { name: 'Chess.json', mimeType: 'application/json', buffer: Buffer.from(file) };
+	const chess = { name, mimeType: 'application/octet-stream', buffer: bytes };
 	await h.page.setInputFiles('input[type=file]', chess);
 	await h.until(`document.querySelectorAll('.map .thing').length===31`, 'the file opens');
 	ok('the file opens as a new room', true);

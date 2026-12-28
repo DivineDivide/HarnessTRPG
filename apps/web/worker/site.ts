@@ -28,6 +28,15 @@ export interface Pictures {
 	most: number;
 }
 
+/**
+ * A file that the site keeps, wherever a room names one: its folder, and the hash of its bytes, so
+ * that it has the same address on every site. Another kind of file is another folder here.
+ */
+export const KEPT = /(?<![\w.-])\/api\/(pictures\/[0-9a-f]{64}\.(?:webp|png|jpg|gif|svg))/g;
+
+/** What a text names of what the site keeps, each once. */
+export const keptIn = (text: string): string[] => [...new Set(text.match(KEPT))];
+
 /** Settings only the live site has. Without them nobody is an admin and no room can be tried. */
 export interface Optional {
 	/** Addresses, comma separated. */

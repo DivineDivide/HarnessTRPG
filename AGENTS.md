@@ -54,7 +54,9 @@ game's rules: people apply them.
 - **`apps/web/src`** is the page: `Tree` on the left, a playground of `Window`s in the middle,
   `Detail` and `Log` on the right. `game.svelte.ts` is what they share, `connection.svelte.ts`
   the socket, `desk.svelte.ts` one person's own windows, kept in their browser and never sent.
-  `files/` reads files into a room and writes them out: a room only ever receives our own form.
+  `files/` reads files into a room and writes them out: a room only ever receives our own form. What
+  it saves is a `.trpg`, a zip of the room and of the files it names (`zip.ts`); another kind of
+  file is another folder in `KEPT` (`worker/site.ts`).
 - **`apps/mcp`** is the server that a person's Claude runs on their own computer to join a room: one
   file when it is packed, with nothing to install. `tools.ts` turns names into the room's messages,
   and `show.ts` a view into text. It knows no rule on who may do what: the room answers that.

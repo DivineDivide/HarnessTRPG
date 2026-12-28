@@ -13,6 +13,7 @@
 	"dependencies": {
 		"bcdice": "^4.10.0",
 		"engine": "*",
+		"fflate": "^0.8.4",
 		"html-to-image": "1.11.13",
 		"jose": "^6.2.13"
 	},

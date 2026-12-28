@@ -1,11 +1,13 @@
 import ExcelJS from 'exceljs';
-import { describe, expect, it } from 'vitest';
+import { zipSync, strToU8 } from 'fflate';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { View, ViewThing } from '../../worker/protocol';
 import { Table } from '../../worker/table';
 import showcase from '../../worker/testing/showcase.json';
 import { told } from '../text';
 import { firstPlace, leftHere, placesFor } from './adding';
-import { becomes, read, type Bag } from './bag';
+import { becomes, opensAtOnce, read, type Bag } from './bag';
+import { pack } from './zip';
 
 const file = (name: string, body: BlobPart, type = '') => new File([body], name, { type });
 const json = (name: string, data: unknown) => file(name, JSON.stringify(data));
@@ -15,16 +17,23 @@ const book = async (fill: (sheet: ExcelJS.Worksheet) => void, name = 'Ada.xlsx')
 	return file(name, (await wb.xlsx.writeBuffer()) as ArrayBuffer);
 };
 
+const lines = (bag: Bag) => becomes(bag).map(({ text }) => text);
+
 describe('a file someone brings', () => {
 	it('is seen as what it becomes', async () => {
 		const old = await read(json('Old.json', showcase));
-		expect(becomes(old).join(', ')).toBe(
-			'2 characters, 4 tables, 2 Moves from buttons, 1 clock, 1 template'
-		);
+		expect(lines(old)).toEqual([
+			'2 characters',
+			'4 tables',
+			'2 Moves from buttons',
+			'1 clock',
+			'1 template'
+		]);
 		const lamp = await read(
 			json('Lamp.json', { format: 2, thing: { kind: 'item', name: 'Lamp' } })
 		);
-		expect([lamp.name, becomes(lamp)]).toEqual(['Lamp', ['1 item']]);
+		expect([lamp.name, lines(lamp)]).toEqual(['Lamp', ['1 item']]);
+		expect(becomes(lamp)[0]).toEqual({ part: 'item', text: '1 item', names: ['Lamp'], left: [] });
 	});
 
 	it('keeps a field called formula or from as it was typed', async () => {
@@ -54,7 +63,7 @@ describe('a file someone brings', () => {
 		);
 		expect(bag.card!.checks).toMatchObject([{ at: 'B2', ours: '6', excel: '6', ok: true }]);
 		expect(bag.card!.left).toMatchObject([{ at: 'D9', text: '41' }]);
-		expect(becomes(bag)).toEqual(['1 character']);
+		expect(lines(bag)).toEqual(['1 character']);
 	});
 
 	it('is refused with what is wrong with it', async () => {
@@ -63,6 +72,8 @@ describe('a file someone brings', () => {
 			[file('a.xlsx', 'words'), 'it is no Excel workbook'],
 			[file('a.xlsx', zip), 'it is no Excel workbook'],
 			[file('a.docx', zip), 'it is no Excel workbook'],
+			[file('a.trpg', zip), 'it is damaged'],
+			[file('a.trpg', zipSync({ 'notes.txt': strToU8('Hi') })), 'it is damaged'],
 			[book(() => {}, 'a.xlsx'), 'found nothing to make fields from'],
 			[file('a.xls', new Uint8Array([0xd0, 0xcf, 0x11, 0xe0])), 'save it as .xlsx first'],
 			[file('a.png', 'x', 'image/png'), 'it is a picture'],
@@ -73,6 +84,60 @@ describe('a file someone brings', () => {
 			[json('a.json', { format: 2, thing: { kind: 'item' } }), 'A thing needs a name.']
 		];
 		for (const [given, why] of wrong) await expect(read(await given)).rejects.toThrow(why);
+	});
+});
+
+describe('a file of this site', () => {
+	afterEach(() => vi.unstubAllGlobals());
+	const [here, gone] = ['a', 'b'].map((x) => `/api/pictures/${x.repeat(64)}.webp`);
+	/** A site that keeps the first of them only. */
+	const site = () =>
+		vi.stubGlobal('fetch', async (address: string) =>
+			address === here ? new Response('pixels') : new Response('', { status: 404 })
+		);
+	const room = (...pictures: string[]) => ({
+		format: 2,
+		dice: 'DiceBot',
+		room: {
+			kind: 'room',
+			name: 'Cellar',
+			holds: pictures.map((value) => ({
+				kind: 'item',
+				name: 'Lamp',
+				fields: [{ label: 'Picture', kind: 'image', value }]
+			}))
+		}
+	});
+	const told_ = (bag: Bag) =>
+		becomes(bag).map(({ text, left }) => [text, ...left.map(told)].join(' | '));
+
+	it('brings its pictures, which are seen before it opens', async () => {
+		site();
+		const { file: saved } = await pack(JSON.stringify(room(here, here)));
+		const bag = await read(file('Cellar.trpg', saved));
+		expect([bag.name, told_(bag)]).toEqual(['Cellar', ['2 items', '1 picture']]);
+		expect([...bag.pictures.keys()]).toEqual([here]);
+		expect(opensAtOnce(bag)).toBe(false);
+	});
+
+	it('opens at once when all of it is here', async () => {
+		site();
+		expect(opensAtOnce(await read(json('Cellar.json', room(here))))).toBe(true);
+		const { file: saved } = await pack(JSON.stringify(room()));
+		expect(opensAtOnce(await read(file('Cellar.trpg', saved)))).toBe(true);
+	});
+
+	it('says on their own lines what it lacks and what has no place here', async () => {
+		site();
+		const missing = '0 pictures | 1 picture, which is missing from the file.';
+		expect(told_(await read(json('Cellar.json', room(gone))))).toEqual(['1 item', missing]);
+		const newer = zipSync({
+			'data.json': strToU8(JSON.stringify(room())),
+			'sounds/rain.mp3': strToU8('drip')
+		});
+		expect(told_(await read(file('Cellar.trpg', newer)))).toEqual([
+			'Also in the file | 1 file of a kind that this site can’t keep.'
+		]);
 	});
 });
 
@@ -122,17 +187,18 @@ describe('where a file goes', () => {
 	it('says what stays behind there', async () => {
 		const as = views();
 		const bag = await read(json('Old.json', showcase));
-		const left = (b: Bag, who: string) => leftHere(b, as(who)).map(told);
-		const turn = 'Turn: this room has one of its own, which rules go by here.';
+		const left = (b: Bag, who: string) =>
+			leftHere(b, as(who)).map(({ on, says }) => `${on}: ${told(says)}`);
+		const turn = 'clock: Turn: this room has one of its own, which rules go by here.';
 		expect(left(bag, 'gina')).toEqual([turn]);
-		expect(left(bag, 'bob')).toEqual([turn, 'Its templates: only the GM keeps any.']);
+		expect(left(bag, 'bob')).toEqual([turn, 'template: Its templates: only the GM keeps any.']);
 		const thing = { kind: 'move', name: 'Hit' };
 		const clocks = [{ id: 'a!b', label: 'Round', value: 2 }];
 		const move = await read(
 			json('Hit.json', { format: 2, dice: 'Cthulhu:English', thing, clocks })
 		);
-		const dice = 'Call of Cthulhu, 6th edition: this room goes on rolling by Plain dice.';
+		const dice = 'move: Call of Cthulhu, 6th edition: this room goes on rolling by Plain dice.';
 		expect(left(move, 'gina')).toEqual([dice]);
-		expect(left(move, 'bob')).toEqual(['Round: only the GM adds one to a room.', dice]);
+		expect(left(move, 'bob')).toEqual(['clock: Round: only the GM adds one to a room.', dice]);
 	});
 });

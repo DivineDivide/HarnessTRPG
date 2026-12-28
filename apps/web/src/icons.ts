@@ -20,6 +20,8 @@ export const PATHS = {
 	backpack: 'M6 21V10a6 6 0 0 1 12 0v11zM9.500 4.500V3h5v1.500M6 15h12M10 15v2.500h4V15',
 	item: 'M12 3l8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9',
 	note: 'M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7',
+	picture: 'M5 3h14v18H5zM5 17l4-5 3 3.500 3-3 4 4.500M14.500 7.500h.01',
+	alert: 'M12 3L1.500 21h21zM12 10v5M12 18h.01',
 	clock: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 7v5l3.500 2.500',
 	button: 'M3 7h18v10H3zM8 12h8',
 	fold: 'M8 4l9 8-9 8',

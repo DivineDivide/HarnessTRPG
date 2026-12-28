@@ -55,6 +55,7 @@ const READ: [text: string, on: string, solid?: number][] = [
 	['--red', '--paper'],
 	['--on-red', '--red'],
 	['--ink', '--red-soft'],
+	['--on-alert', '--alert'],
 	['--on-bar', '--bar'],
 	// A window's kind, beside its name.
 	['--on-bar', '--bar', 0.7],

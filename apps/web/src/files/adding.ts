@@ -1,6 +1,7 @@
 import type { DiceRules, View, ViewThing } from '../../worker/protocol';
 import { DICE_RULES } from '../../worker/protocol';
-import { say, type Words } from '../../worker/say';
+import type { Left, Part } from '../../worker/older';
+import { say } from '../../worker/say';
 import type { SystemField, SystemThing } from '../../worker/system';
 import type { Kind } from '../../worker/tree';
 import type { Option } from '../Select.svelte';
@@ -34,32 +35,47 @@ export function firstPlace(view: View, places: Option[], asked: string): string 
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
 /** What of a file this room, or this person, leaves out: said before it is added. */
-export function leftHere({ file, old }: Bag, view: View): Words[] {
-	const out: Words[] = [];
+export function leftHere({ file, old }: Bag, view: View): Left[] {
+	const out: Left[] = [];
 	const room = view.things.find((x) => x.id === view.room);
 	const given = roomOf(file)?.fields;
-	const names = [
-		...(Array.isArray(given) ? (given as SystemField[]) : []),
-		...('clocks' in file ? (file.clocks ?? []) : [])
-	].map((f) => f.label);
-	for (const name of names) {
+	const fields: { label: string; on: Part }[] = [
+		...(Array.isArray(given) ? (given as SystemField[]) : []).map(({ label, kind }) => ({
+			label,
+			on: kind === 'table' || kind === 'clock' ? kind : ('rest' as const)
+		})),
+		...(('clocks' in file && file.clocks) || []).map(({ label }) => ({
+			label,
+			on: 'clock' as const
+		}))
+	];
+	for (const { label: name, on } of fields) {
 		if (room?.fields.some((f) => same(f.label, name)))
-			out.push(say('{name}: this room has one of its own, which rules go by here.', { name }));
-		else if (!room?.edit) out.push(say('{name}: only the GM adds one to a room.', { name }));
+			out.push({
+				on,
+				says: say('{name}: this room has one of its own, which rules go by here.', { name })
+			});
+		else if (!room?.edit)
+			out.push({ on, says: say('{name}: only the GM adds one to a room.', { name }) });
 	}
 	const templates = ('templates' in file && file.templates) || [];
-	if (templates.length && !view.me.gm) out.push(say('Its templates: only the GM keeps any.'));
+	if (templates.length && !view.me.gm)
+		out.push({ on: 'template', says: say('Its templates: only the GM keeps any.') });
 	for (const { name } of view.me.gm ? templates : [])
 		if (view.templates?.some((x) => x.thing.name === name))
-			out.push(say('The template {name}: this room has one of that name.', { name }));
+			out.push({
+				on: 'template',
+				says: say('The template {name}: this room has one of that name.', { name })
+			});
 	const moves = (x: SystemThing): boolean => x.kind === 'move' || !!x.holds?.some(moves);
 	const { dice } = file;
 	if (!old && dice && dice !== view.dice && thingsIn(file).some(moves))
-		out.push(
-			say('{own}: this room goes on rolling by {here}.', {
+		out.push({
+			on: 'move',
+			says: say('{own}: this room goes on rolling by {here}.', {
 				own: say(DICE_RULES[dice as DiceRules]),
 				here: say(DICE_RULES[view.dice])
 			})
-		);
+		});
 	return out;
 }

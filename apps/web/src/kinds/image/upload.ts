@@ -12,7 +12,11 @@ export async function upload(file: Blob): Promise<string> {
 				: say('That is not a picture.')
 		);
 	});
-	const body = await (await fetch(small)).blob();
+	return send(await (await fetch(small)).blob());
+}
+
+/** Has the site keep a picture as it is, so that the same one has the same address everywhere. */
+export async function send(body: Blob): Promise<string> {
 	const answer = await fetch(asked('/api/pictures'), { method: 'POST', body })
 		.then((r) => r.json())
 		.catch(() => ({ said: say('The picture was not sent. Try again.') }));

@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { BASE, make, ok, soon, test, type Person } from '../lib';
 
 const [SAVE, OPEN] = ['ControlOrMeta+s', 'ControlOrMeta+o'];
@@ -15,11 +14,7 @@ const room = (name: string, holds: object[]) => ({
 });
 
 /** Presses ⌘S, and reads the file that comes. */
-async function saved(p: Person): Promise<string> {
-	const came = p.page.waitForEvent('download', SOON);
-	await p.key(SAVE);
-	return readFileSync(await (await came).path(), 'utf8');
-}
+const saved = async (p: Person) => (await p.saves(() => p.key(SAVE))).text;
 /** Presses ⌘O, and picks a file. */
 async function opened(p: Person, given: ReturnType<typeof file>) {
 	const chooser = p.page.waitForEvent('filechooser', SOON);
