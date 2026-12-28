@@ -17,6 +17,8 @@ export const LIMITS = {
 	room: 10_000_000
 } as const;
 
+export const bytes = (s: string) => new TextEncoder().encode(s).byteLength;
+
 export function cleanName(name: unknown): string {
 	if (typeof name !== 'string' || !name.trim()) throw new TableError(say('A thing needs a name.'));
 	return name.trim().slice(0, LIMITS.name);

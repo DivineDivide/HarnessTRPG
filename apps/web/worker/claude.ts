@@ -49,6 +49,7 @@ const DRAFTED: ReadonlySet<string> = new Set<ClientMessage['t']>([
 	'pickRow',
 	'unfollow',
 	'cell',
+	'fillRows',
 	'tickCell',
 	'tagCell',
 	'untagCell',

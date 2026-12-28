@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { CAPS } from './caps';
 import { distinct, run } from './claude';
 import { fieldOf } from './fields';
-import type { ClientMessage, View } from './protocol';
+import type { ClientMessage, View, ViewField } from './protocol';
 import { read } from './say';
 import { readEntry, Table } from './table';
 import { Claude, Page, room, sleep, start, wait, watch } from './testing/pages';
@@ -56,6 +56,41 @@ describe('a draft', () => {
 		expect(made('a')).toBe(made('a'));
 		expect(made('a')).not.toBe(made('b'));
 		expect(new Set(made('a').match(/"id":"[^"]+"/g)).size).toBeGreaterThan(8);
+	});
+
+	it('fills a thousand rows as one change, with the same ids each time', () => {
+		const { table, thing, at, by } = game();
+		by('gina', { t: 'addField', id: thing('Cultist').id, label: 'Foes', text: '', kind: 'table' });
+		for (const name of ['HP', 'AC', 'Attack', 'Notes'])
+			by('gina', { t: 'addColumn', ...at('Cultist', 'Foes'), name, kind: 'text' });
+		const before = JSON.stringify(table.tree.all());
+		const columns = fieldOf(thing('Cultist'), 'Foes')!.columns!;
+		const rows = Array.from({ length: 1000 }, (_, i) => ({
+			cells: Object.fromEntries(columns.map((c) => [c.id, `${c.name} ${i}`]))
+		}));
+		const draft = list({ t: 'fillRows', ...at('Cultist', 'Foes'), rows });
+		const made = (seed: string) => {
+			const twin = table.twin();
+			run(twin, 'gina', seed, draft);
+			return JSON.stringify(twin.tree.all());
+		};
+		const once = made('a');
+		expect(made('a')).toBe(once);
+		expect(made('b')).not.toBe(once);
+
+		const { result, lines } = run(table, 'gina', 'a', draft);
+		expect(JSON.stringify(table.tree.all())).toBe(once);
+		expect(lines('gina').map((w) => read(w))).toEqual(['Cultist: 1000 rows added to Foes']);
+		expect(lines('bob')).toEqual(['']);
+		expect(readEntry(result.log!, 'bob')).toBeUndefined();
+		const { step } = table.changes();
+		table.settle();
+		const kept = fieldOf(thing('Cultist'), 'Foes')!.value as readonly { id: string }[];
+		expect(new Set(kept.map((r) => r.id)).size).toBe(1000);
+		expect(table.takeBack('gina', step, false)).toBe(true);
+		table.changes();
+		table.settle();
+		expect(JSON.stringify(table.tree.all())).toBe(before);
 	});
 
 	it('leaves the table it was tried on a twin of untouched', () => {
@@ -301,6 +336,37 @@ describe('a Claude in a room', () => {
 		await gina.send({ t: 'undo' });
 		expect(gina.thing('Bob')).toBeTruthy();
 		expect(await claude.refused({ t: 'undo', draft: 'draft-01' })).toBe('Nothing to take back.');
+	});
+
+	it('fills a thousand rows of a hidden table that no player is sent a word of', async () => {
+		const { name, gina, bob } = await table();
+		const claude = await Claude.open(name, await Claude.key(gina));
+		const { id } = gina.thing('Cultist');
+		await gina.send({ t: 'addField', id, label: 'Foes', text: '', kind: 'table' });
+		const foes = () => fieldOf(gina.thing('Cultist'), 'Foes')! as unknown as ViewField;
+		for (const name of ['HP', 'AC', 'Attack', 'Notes'])
+			await gina.send({ t: 'addColumn', id, field: foes().id, name, kind: 'text' });
+		const rows = Array.from({ length: 1000 }, (_, i) => ({
+			cells: Object.fromEntries(foes().columns!.map((c) => [c.id, `Secret ${c.name} ${i}`]))
+		}));
+		const fill = list({ t: 'fillRows', id, field: foes().id, rows });
+		const sent = bob.got.length;
+
+		const tried = await claude.ask({ t: 'try', draft: 'draft-01', list: fill });
+		if (tried.t !== 'tried') throw new Error(JSON.stringify(tried));
+		expect(tried.lines.map((w) => read(w))).toEqual(['Cultist: 1000 rows added to Foes']);
+		expect(foes().value).toEqual([]);
+		const landed = await claude.ask({ t: 'land', draft: 'draft-01', list: fill, asked: '' });
+		expect(landed).toMatchObject({ t: 'landed', waits: false });
+		await gina.until(() => (foes().value as unknown[]).length === 1000);
+		expect(gina.lines().at(-1)).toMatch(/with an agent: Cultist: 1000 rows added to Foes$/);
+		expect(await gina.send({ t: 'undo' })).toBeUndefined();
+		expect(foes().value).toEqual([]);
+
+		await gina.hit('Bob', '-1');
+		await bob.until(() => bob.got.length > sent);
+		expect(bob.got.slice(sent), 'only the blow').toHaveLength(1);
+		expect(JSON.stringify(bob.got)).not.toMatch(/Secret|Foes|rows/);
 	});
 
 	it('undoes its own draft, whatever its person did since', async () => {
