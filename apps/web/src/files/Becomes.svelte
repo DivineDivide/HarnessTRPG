@@ -13,10 +13,6 @@
 	const HINTED = 5;
 	const icon = (part: Part): IconName =>
 		part === 'template' ? 'copy' : part === 'rest' ? 'file' : part;
-	const brief = ([a, b, ...more]: string[]) =>
-		more.length > 1
-			? t('{a}, {b} and {n} more', { a, b, n: more.length })
-			: [a, b, ...more].filter(Boolean).join(', ');
 	const hint = ({ left }: Line) =>
 		[
 			t('What stays behind'),
@@ -28,7 +24,7 @@
 {#snippet what({ part, text, names }: Line)}
 	<Icon name={icon(part)} />
 	<b>{text}</b>
-	<span class="names">{brief(names)}</span>
+	<span class="names">{names.join(', ')}</span>
 {/snippet}
 
 <ul class="lines">
