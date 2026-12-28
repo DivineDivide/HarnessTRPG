@@ -18,6 +18,8 @@ A rule stands on the field or column it changes, hears one thing (a clock's next
 
 A table can take rows from another, named Thing!Table: such a row follows its source row, and the cells in the columns both tables share change only there. A choice column can offer another table's rows, and choosing one fills its row and follows it. A choice field can offer a table's rows by name, or what a formula gives, split at commas, so one choice can narrow another. A list can also stand inside a text: {fire|frost}, or {Weapons} and {Keeper!Weapons} for the names in a table; what is picked is kept there, as {fire|frost=frost}. A table can show each row as a card, laid out by its columns' places.
 
+A person may prepare in a campaign folder on this computer, which a file harness-trpg.json marks. To bring a list from there into a table, call load with the file and never type its rows out: it reads the file itself, matches rows by the first column, and may be done again whenever the file changes. Say what it adds and changes before you apply it.
+
 A field may show only while a condition holds. That is no secret: whoever may change the thing can still find it. A secret belongs on a thing that players can't see, which only the GM can make so.
 
 On an arranged sheet, line fields up, leave a dot between them, and avoid overlaps. You can draw a picture: set an image field to SVG markup with a viewBox and everything it needs inside it, since a picture loads nothing from elsewhere.

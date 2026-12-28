@@ -47,6 +47,7 @@ describe('the MCP server', () => {
 			'edit_things',
 			'edit_fields',
 			'edit_table',
+			'load',
 			'set_rules',
 			'arrange',
 			'review',
