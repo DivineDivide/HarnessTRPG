@@ -3,8 +3,8 @@ import { recast } from 'engine/formula';
 import { parse } from 'engine/io';
 import { describe, expect, it } from 'vitest';
 import { fieldOf, valueOf } from './fields';
-import { droppedBy, fromDoc, withPictures, type Older } from './older';
-import { read, type Words } from './say';
+import { droppedBy, fromDoc, withPictures, type Left, type Older } from './older';
+import { read } from './say';
 import { signed } from './sheet';
 import { writeSystem } from './system';
 import { Table } from './table';
@@ -27,7 +27,7 @@ const open = (older: Older) => {
 			)!.value
 	};
 };
-const said = (left: Words[]) => left.map((w) => read(w));
+const said = (left: Left[]) => left.map(({ says }) => read(says));
 const old = (doc: unknown) => fromDoc(parse(JSON.stringify(doc)), 'Old');
 
 /** What a room's formulas, conditions, sources, followed rows and rules name that isn't there. */
@@ -371,6 +371,19 @@ describe('the rules of an older sheet', () => {
 	});
 });
 
+it('puts each picture where the site keeps it now, also in the text of a note', () => {
+	const [was, now, same] = ['1', '2', '3'].map((x) => `/api/pictures/${x.repeat(64)}.png`);
+	const room = (a: string) => ({
+		format: 2 as const,
+		thing: {
+			kind: 'note' as const,
+			name: 'Map',
+			fields: { Picture: a, Text: `Here: ![](${a}) ![](${same}).` }
+		}
+	});
+	expect(withPictures(room(was), new Map([[was, now]]))).toEqual(room(now));
+});
+
 describe('all an older sheet could hold', () => {
 	const older = old(full());
 	const kept = new Map([...older.pictures.keys()].map((word) => [word, '/api/pictures/a.png']));
@@ -455,18 +468,19 @@ describe('all an older sheet could hold', () => {
 	});
 
 	it('says what stays behind, and why', () => {
-		expect(said(older.left).sort()).toMatchInlineSnapshot(`
+		const on = older.left.map(({ on, says }) => `${on}: ${read(says)}`);
+		expect(on.sort()).toMatchInlineSnapshot(`
 			[
-			  "Aim on Mira is called Aim 2 here.",
-			  "Fight on Keeper: the numbers X, Y stay as they are, and what read them reads the token’s square.",
-			  "Hit on Mira: a Move always shows, so its condition is on its dice.",
-			  "Long on Mira: all past its first 20000 letters.",
-			  "Many on Mira names Talents, which stays behind.",
-			  "Talents on Mira: each entry is a note now, and the list’s own name stays behind.",
-			  "Talents on the template Hero: it has no place on one here.",
-			  "The log.",
-			  "Town on Keeper: where the group stood on it.",
-			  "{Curly} on Mira is called (Curly) here.",
+			  "character: Aim on Mira is called Aim 2 here.",
+			  "character: Long on Mira: all past its first 20000 letters.",
+			  "character: Many on Mira names Talents, which stays behind.",
+			  "character: {Curly} on Mira is called (Curly) here.",
+			  "move: Hit on Mira: a Move always shows, so its condition is on its dice.",
+			  "note: Talents on Mira: each entry is a note now, and the list’s own name stays behind.",
+			  "rest: The log.",
+			  "scene: Fight on Keeper: the numbers X, Y stay as they are, and what read them reads the token’s square.",
+			  "scene: Town on Keeper: where the group stood on it.",
+			  "template: Talents on the template Hero: it has no place on one here.",
 			]
 		`);
 	});

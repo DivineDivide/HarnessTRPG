@@ -59,6 +59,10 @@ export async function fromExcel(file: File): Promise<Bag> {
 	if (!character.fields.length) refuse(say('nothing in it became a field'));
 	const older = fromDoc({ version: 3, clocks: [], templates: [], characters: [character] }, name);
 	readSystem(older.file);
-	if (unread) older.left.push(say('{n} pictures of a kind that a page can’t show.', { n: unread }));
+	if (unread)
+		older.left.push({
+			on: 'picture',
+			says: say('{n} pictures of a kind that a page can’t show.', { n: unread })
+		});
 	return { name, ...older, card: { left, checks } };
 }

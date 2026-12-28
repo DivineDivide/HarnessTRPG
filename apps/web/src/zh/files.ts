@@ -122,6 +122,16 @@ export default {
 		'範本 {thing} 的 {field}：這裡的範本放不了它。',
 	'{field} on {thing}: the condition by which it showed.': '{thing} 的 {field}：它的顯示條件。',
 	'The templates past the first {n}.': '第 {n} 個以後的範本。',
+	'Also in the file': '檔案裡還有',
+	'1 picture, which is missing from the file.': '1 張圖片，檔案裡沒有它。',
+	'{n} pictures, which are missing from the file.': '{n} 張圖片，檔案裡沒有它們。',
+	'1 file of a kind that this site can’t keep.': '1 個這個網站無法保存的檔案。',
+	'{n} files of a kind that this site can’t keep.': '{n} 個這個網站無法保存的檔案。',
+	'Saved without 1 picture, which this site no longer has.':
+		'已儲存，但少了 1 張圖片，這個網站已經沒有它了。',
+	'Saved without {n} pictures, which this site no longer has.':
+		'已儲存，但少了 {n} 張圖片，這個網站已經沒有它們了。',
+	'The file was not saved. Try again.': '檔案沒有儲存，請再試一次。',
 	'The log.': '紀錄。',
 	'The ready-made statuses.': '現成的狀態。',
 	'The rules on clocks.': '時鐘上的規則。',

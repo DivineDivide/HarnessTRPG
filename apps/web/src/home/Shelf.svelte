@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { DICE_RULES, type Listed } from '../../worker/protocol';
 	import { api, why } from '../accounts';
-	import { isOwn, type Bag as Brought } from '../files/bag';
+	import { opensAtOnce, type Bag as Brought } from '../files/bag';
 	import Bag from '../files/Bag.svelte';
 	import FileKeys from '../files/FileKeys.svelte';
 	import Pick from '../files/Pick.svelte';
@@ -10,9 +10,6 @@
 	import { t, told } from '../text';
 	import { when } from './when';
 	import type { Words } from '../../worker/say';
-
-	/** Bytes of a file that may be the site's own: a room takes none that is bigger. */
-	const OWN = 10_000_000;
 
 	let systems = $state<Listed[]>([]);
 	let busy = $state('');
@@ -39,13 +36,15 @@
 		}
 	}
 
-	/** The site's own file opens at once. What must be turned into one is seen first. */
+	/** A room that is whole opens at once. What brings pictures or leaves some behind is seen first. */
 	async function open(files: File[]) {
 		if (!files.length || busy) return;
 		error = '';
-		const text = files.length === 1 && files[0].size < OWN ? await files[0].text() : '';
-		if (isOwn(text)) await make({ file: text });
-		else await taking.take(files);
+		const bag = await taking.read(files);
+		if (!bag) return;
+		// One thing makes no room, which the site says before any picture is sent.
+		if (opensAtOnce(bag) || 'thing' in bag.file) await make({ file: JSON.stringify(bag.file) });
+		else taking.bag = bag;
 	}
 
 	async function start(file: Brought['file']) {

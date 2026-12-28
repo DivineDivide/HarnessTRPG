@@ -25,22 +25,32 @@ import { KIND_NAME } from './kinds';
 import { MOST_COLUMNS, MOST_ROWS } from './kinds/table';
 import { LIMITS } from './limits';
 import { say, type Words } from './say';
+import { KEPT } from './site';
 import {
 	ID,
 	MOST_TABS,
 	MOST_TEMPLATES,
+	type AnyFile,
 	type SystemField,
 	type SystemFile,
 	type SystemThing
 } from './system';
-import { GM, newId } from './tree';
+import { GM, newId, type Kind } from './tree';
 
 export interface Older {
 	file: SystemFile;
 	/** The pictures written into it, by the word that stands in the file for each. */
 	pictures: Map<string, string>;
-	/** What could not come along, or not as it was: a phrase each. */
-	left: Words[];
+	left: Left[];
+}
+
+/** What a file becomes, by the kind of thing; `rest` is what becomes none. */
+export type Part = Exclude<Kind, 'room'> | 'table' | 'clock' | 'template' | 'picture' | 'rest';
+
+/** What could not come along, or not as it was, and with which kind of thing it is told. */
+export interface Left {
+	on: Part;
+	says: Words;
 }
 
 /** The most squares of a scene's map, each way. */
@@ -57,7 +67,7 @@ const called = (name: string, or: string) => name.trim().slice(0, LIMITS.name) |
 
 class Moving {
 	readonly pictures = new Map<string, string>();
-	readonly left: Words[] = [];
+	readonly left: Left[] = [];
 	private readonly room = newId();
 	private readonly token = `picture-${newId()}`;
 	private readonly words = new Map<string, string>();
@@ -135,13 +145,18 @@ class Moving {
 		});
 	}
 
+	private leave(on: Part, says: Words) {
+		this.left.push({ on, says });
+	}
+
 	private missing(on: Layout, where: string, what: string) {
 		const line = say('{field} on {thing} names {what}, which stays behind.', {
 			field: short(where),
 			thing: on.name,
 			what
 		});
-		if (!this.left.some((x) => JSON.stringify(x) === JSON.stringify(line))) this.left.push(line);
+		if (!this.left.some((x) => JSON.stringify(x.says) === JSON.stringify(line)))
+			this.leave(on.is, line);
 	}
 
 	private rules(on: Layout, where: string, rules: Rule[] | undefined): Rule[] | undefined {
@@ -172,7 +187,8 @@ class Moving {
 	private picture(on: Layout | null, address: string): string {
 		if (!address.startsWith('data:')) {
 			if (address && !/^(https:\/\/|\/(?!\/))/.test(address))
-				this.left.push(
+				this.leave(
+					'picture',
 					say(
 						'{thing}: a picture’s address starts with neither https:// nor /, so it won’t show.',
 						{
@@ -190,7 +206,8 @@ class Moving {
 
 	private cut(on: Layout, where: string, text: string): string {
 		if (text.length <= LIMITS.text) return text;
-		this.left.push(
+		this.leave(
+			on.is,
 			say('{field} on {thing}: all past its first {n} letters.', {
 				field: short(where),
 				thing: on.name,
@@ -247,7 +264,8 @@ class Moving {
 	}
 
 	private past(on: Layout, where: string, most: Words) {
-		this.left.push(
+		this.leave(
+			'table',
 			say('{field} on {thing}: all past the first {most}.', {
 				field: short(where),
 				thing: on.name,
@@ -263,7 +281,8 @@ class Moving {
 		if (f.columns && f.columns.length > MOST_COLUMNS)
 			this.past(on, f.label, say('{n} columns', { n: MOST_COLUMNS }));
 		if (f.follows)
-			this.left.push(
+			this.leave(
+				'scene',
 				say('{field} on {thing} no longer follows the map: its row stays as it is.', {
 					field: short(f.label),
 					thing: on.name
@@ -316,7 +335,8 @@ class Moving {
 	private move(on: Layout, f: Field): SystemThing {
 		const { showIf } = f;
 		if (showIf)
-			this.left.push(
+			this.leave(
+				'move',
 				say('{field} on {thing}: a Move always shows, so its condition is on its dice.', {
 					field: short(f.label),
 					thing: on.name
@@ -342,7 +362,8 @@ class Moving {
 	private notes(on: Layout, f: Field, entries: Entry[]): SystemThing[] {
 		const { box, showIf } = f;
 		const high = Math.floor((box.h + SNAP) / entries.length / SNAP) * SNAP;
-		this.left.push(
+		this.leave(
+			'note',
 			entries.length
 				? say(
 						'{field} on {thing}: each entry is a note now, and the list’s own name stays behind.',
@@ -392,7 +413,8 @@ class Moving {
 			}
 		}
 		if (on.tabs.length > MOST_TABS)
-			this.left.push(
+			this.leave(
+				on.is,
 				say('{thing}: the tabs past the first {n}. What was on them is under its sheet.', {
 					thing: on.name,
 					n: MOST_TABS
@@ -413,7 +435,8 @@ class Moving {
 		const label =
 			uniqueLabel(cut, taken) === cut ? cut : uniqueLabel(cut.slice(0, LIMITS.label - 4), taken);
 		if (plain && label !== f.label.trim())
-			this.left.push(
+			this.leave(
+				on.is,
 				say('{field} on {thing} is called {now} here.', {
 					field: short(f.label),
 					thing: on.name,
@@ -438,7 +461,8 @@ class Moving {
 			}
 		}
 		if (past.length)
-			this.left.push(
+			this.leave(
+				on.is,
 				say('{thing} holds at most {n} fields, so not: {fields}.', {
 					thing: on.name,
 					n: LIMITS.fields,
@@ -469,7 +493,8 @@ class Moving {
 			off: true as const
 		}));
 		if (valueOf(c, f))
-			this.left.push(
+			this.leave(
+				'scene',
 				say('{field} on {thing}: where the group stood on it.', {
 					field: short(f.label),
 					thing: on.name
@@ -504,7 +529,8 @@ class Moving {
 		const [columns, rows] = [most((s) => s.x, f.box.w), most((s) => s.y, f.box.h)];
 		const at = (s: (typeof spots)[0]): [number, number] => {
 			if (s.x > columns || s.y > rows)
-				this.left.push(
+				this.leave(
+					'scene',
 					say('{thing} stood past the {n} squares that a map has at most.', {
 						thing: s.name,
 						n: MOST_SQUARES
@@ -530,7 +556,8 @@ class Moving {
 				holds.push({ ...people.get(s.id)!, at: at(s) });
 				people.delete(s.id);
 			} else
-				this.left.push(
+				this.leave(
+					'scene',
 					say('{thing} stands in one scene only, so not on {field} too.', {
 						thing: s.name,
 						field: short(f.label)
@@ -553,7 +580,7 @@ class Moving {
 	/** What a board read from fields that a scene doesn't, or not by that name. */
 	private tokens(on: Layout, f: Field) {
 		const say_ = (p: string, name: string) =>
-			this.left.push(say(p, { field: short(f.label), thing: on.name, name }));
+			this.leave('scene', say(p, { field: short(f.label), thing: on.name, name }));
 		const used = (label?: string) =>
 			!!label && this.doc.characters.some((c) => c.fields.some((x) => same(x.label, label)));
 		if (f.across && f.down)
@@ -574,11 +601,17 @@ class Moving {
 	}
 
 	private template(t: Template): SystemThing {
-		const on = { ...t, as: newId(), name: called(t.name, 'Template') };
+		const on: Layout = {
+			...t,
+			is: 'template',
+			as: newId(),
+			name: called(t.name, 'Template')
+		};
 		this.sort(on);
 		for (const f of t.fields)
 			if (f.kind === 'entries' || f.kind === 'board')
-				this.left.push(
+				this.leave(
+					on.is,
 					say('{field} on the template {thing}: it has no place on one here.', {
 						field: short(f.label),
 						thing: on.name
@@ -591,6 +624,7 @@ class Moving {
 		const { doc } = this;
 		const on = (c: Character): Layout => ({
 			...c,
+			is: 'character',
 			as: this.things.get(c.id)!,
 			name: called(c.name, 'Character')
 		});
@@ -606,7 +640,8 @@ class Moving {
 			c.fields.flatMap((f): SystemThing[] => {
 				if (!this.scenes.has(`${c.id}!${f.id}`)) return [];
 				if (f.showIf)
-					this.left.push(
+					this.leave(
+						'scene',
 						say('{field} on {thing}: the condition by which it showed.', {
 							field: short(f.label),
 							thing: on(c).name
@@ -618,16 +653,16 @@ class Moving {
 		const clocks: SystemField[] = [];
 		for (const k of doc.clocks) {
 			const label = this.label(
-				{ id: '', as: this.room, name, tabs: [], fields: [] },
+				{ is: 'clock', id: '', as: this.room, name, tabs: [], fields: [] },
 				{ ...k, label: k.name || 'Clock', kind: 'clock' } as never,
 				clocks as { id: string; label: string }[]
 			);
 			clocks.push({ id: this.word(k.id), label, kind: 'clock', value: k.now });
 		}
 		if (doc.templates.length > MOST_TEMPLATES)
-			this.left.push(say('The templates past the first {n}.', { n: MOST_TEMPLATES }));
+			this.leave('template', say('The templates past the first {n}.', { n: MOST_TEMPLATES }));
 		const templates = doc.templates.slice(0, MOST_TEMPLATES).map((t) => this.template(t));
-		if (doc.log?.length) this.left.push(say('The log.'));
+		if (doc.log?.length) this.leave('rest', say('The log.'));
 		return {
 			format: 2,
 			dice: 'DiceBot',
@@ -646,6 +681,7 @@ class Moving {
 /** Whose fields a formula names by their ids alone, and the id it is known by here. */
 interface Layout extends Pick<Character, 'id' | 'name' | 'tabs' | 'fields'> {
 	as: string;
+	is: Part;
 }
 
 export function fromDoc(doc: Doc, name: string): Older {
@@ -655,21 +691,24 @@ export function fromDoc(doc: Doc, name: string): Older {
 }
 
 /** What version 2 kept that version 3 drops without a word, read from the file as it was. */
-export function droppedBy(old: unknown): Words[] {
+export function droppedBy(old: unknown): Left[] {
 	const { version, presets, clocks, characters } = old as Record<string, unknown>;
 	if (version !== 1 && version !== 2) return [];
 	const some = (list: unknown, has: (x: Record<string, unknown>) => unknown) =>
 		Array.isArray(list) && list.some((x) => x && has(x));
 	const rules = (x: Record<string, unknown>) => Array.isArray(x.rules) && x.rules.length > 0;
-	const out: Words[] = [];
-	if (Array.isArray(presets) && presets.length) out.push(say('The ready-made statuses.'));
-	if (some(clocks, rules)) out.push(say('The rules on clocks.'));
-	if (some(characters, (c) => some(c.statuses, rules))) out.push(say('The rules on statuses.'));
+	const out: Left[] = [];
+	if (Array.isArray(presets) && presets.length)
+		out.push({ on: 'rest', says: say('The ready-made statuses.') });
+	if (some(clocks, rules)) out.push({ on: 'clock', says: say('The rules on clocks.') });
+	if (some(characters, (c) => some(c.statuses, rules)))
+		out.push({ on: 'character', says: say('The rules on statuses.') });
 	return out;
 }
 
 /** The file with its pictures where the site keeps them. One that isn't kept leaves none. */
-export function withPictures(file: SystemFile, at: ReadonlyMap<string, string>): SystemFile {
-	const swap = (_: string, v: unknown) => (typeof v === 'string' ? (at.get(v) ?? v) : v);
+export function withPictures<F extends AnyFile>(file: F, at: ReadonlyMap<string, string>): F {
+	const swap = (_: string, v: unknown) =>
+		typeof v === 'string' ? (at.get(v) ?? v.replace(KEPT, (a) => at.get(a) ?? a)) : v;
 	return JSON.parse(JSON.stringify(file, swap));
 }

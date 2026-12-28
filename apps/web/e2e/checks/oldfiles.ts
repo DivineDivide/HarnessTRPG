@@ -51,6 +51,8 @@ const drop = (p: Person, on: string, { name, mimeType, buffer }: Given) =>
 const dialog = (p: Person) =>
 	p.js(`document.querySelector('[role=dialog]')?.innerText ?? ''`) as Promise<string>;
 const seen = (p: Person) => p.until(`!!document.querySelector('[role=dialog]')`, 'what it becomes');
+const tip = (p: Person) =>
+	p.js(`document.querySelector('.tip:popover-open')?.textContent ?? ''`) as Promise<string>;
 const names = (p: Person) =>
 	p.js(`[...document.querySelectorAll('.tree .thing')].map((e) => e.textContent.trim())`);
 
@@ -67,13 +69,11 @@ test('an old sheet opens as a room, and a workbook joins it', async ({ person },
 	);
 	await drop(g, '.desk', json('Old table.json', SHOWCASE.toString()));
 	await seen(g);
-	const said = await dialog(g);
 	ok(
-		'it says what the old sheet becomes',
-		/2 characters, 4 tables, 2 Moves from buttons, 1 clock, 1 template/.test(said),
-		said
+		'it says what the old sheet becomes, and that nothing stays behind',
+		(await g.lines()).join() === '2 characters,4 tables,2 Moves from buttons,1 clock,1 template',
+		await g.lines()
 	);
-	ok('and that nothing stays behind', !/stays behind/.test(said));
 	ok('with controls of the site’s own', !(await g.native()).length, await g.native());
 	await g.shot('becomes');
 	await g.key('Escape');
@@ -284,13 +284,9 @@ test('files between rooms carry only what their bringer may', async ({ person })
 		(t: { name: string }) => t.name === 'Cultist'
 	).id as string;
 
-	const file = async (p: Person) => {
-		const saved = p.page.waitForEvent('download');
-		await p.click('.side button|Export file');
-		return readFileSync(await (await saved).path(), 'utf8');
-	};
+	const file = (p: Person) => p.saves(() => p.click('.side button|Export file'));
 	await b.click('.tree .thing|Cellar');
-	const room = await file(b);
+	const { text: room } = await file(b);
 	const leaks = ['Cultist', cultist, '73411', 'Truth', 'Poisoner'].filter((x) => room.includes(x));
 	ok('Bob’s export has nothing in it that is hidden from him', !leaks.length, leaks);
 	const [rook, butler] = JSON.parse(room).room.holds;
@@ -336,12 +332,18 @@ test('files between rooms carry only what their bringer may', async ({ person })
 	await p.tap('.side button[aria-label="Show the detail"]');
 	const chooser = p.page.waitForEvent('filechooser');
 	await p.tap('.side button|Add a file');
-	await (await chooser).setFiles(json('Rook.json', alone));
+	await (
+		await chooser
+	).setFiles({
+		name: alone.name,
+		mimeType: 'application/octet-stream',
+		buffer: alone.bytes
+	});
 	await seen(p);
 	ok(
 		'it says that its clock comes along',
-		/1 character, 1 item, 1 clock/.test(await dialog(p)),
-		await dialog(p)
+		(await p.lines()).join() === '1 character,1 item,1 clock',
+		await p.lines()
 	);
 	ok(
 		'the page is no wider than the phone',
@@ -407,13 +409,19 @@ test('pictures of an old file, and files that are none', async ({ person }) => {
 	);
 	await drop(g, '.desk', drawn);
 	await seen(g);
-	const said = await dialog(g);
-	ok('it counts the note and the picture', /1 character, 1 note, 1 picture/.test(said), said);
 	ok(
-		'and lists what stays behind',
-		/What stays behind[^]*Songs on Ivy[^]*The log\./.test(said),
-		said
+		'it counts the note and the picture, and marks where something stays behind',
+		(await g.lines()).join() === '1 character,1 note!,1 picture,Also in the file!',
+		await g.lines()
 	);
+	await g.hover('[data-part=rest] .one');
+	await soon(
+		'a mark says what when pointed at',
+		async () => /What stays behind\s+The log\./.test(await tip(g)),
+		() => tip(g)
+	);
+	await g.click('[data-part=note] .one');
+	ok('and when pressed', /Songs on Ivy: each entry/.test(await dialog(g)), await dialog(g));
 	await g.shot('left');
 	await g.click('[role=dialog] button|Open room');
 	await soon(

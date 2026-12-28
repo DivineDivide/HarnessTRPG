@@ -20,6 +20,9 @@
 	--red: light-dark(#cf2a1b, #ff6f58);
 	--on-red: light-dark(#fff, #141414);
 	--red-soft: light-dark(#fbe5e1, #42201a);
+	/* A mark on what has a problem, the same in every look. */
+	--alert: #f6bd2b;
+	--on-alert: #141414;
 	/* The line under a heading. */
 	--rule: var(--ink);
 	/* The people at the table, white on each. */

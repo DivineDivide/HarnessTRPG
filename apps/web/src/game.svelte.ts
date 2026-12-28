@@ -5,6 +5,7 @@ import { say, type Words } from '../worker/say';
 import { GM, mapSize, type Kind } from '../worker/tree';
 import { Connection } from './connection.svelte';
 import { CELL, Desk, MIN } from './desk.svelte';
+import { save } from './files/save';
 import { Taking } from './files/taking.svelte';
 import { Pointers } from './pointers.svelte';
 import { squaresOf, Tokens, type Spot } from './scene/tokens.svelte';
@@ -110,8 +111,13 @@ export class Game {
 				this.ears.forEach((ear) => ear(m.by, m.m));
 			} else if (m.t === 'rtc') void this.pointers.take(m.m);
 			else if (m.t === 'over') this.close();
-			else if (m.t === 'file') download(`${m.name}.json`, m.json);
+			else if (m.t === 'file') void this.save(m.name, m.json);
 		};
+	}
+
+	private async save(name: string, text: string): Promise<void> {
+		const gone = await save(name, text).catch(() => say('The file was not saved. Try again.'));
+		if (gone) this.tell(gone);
 	}
 
 	/** Leaves the room. */
@@ -257,12 +263,4 @@ export class Game {
 		this.carried = null;
 		this.tokens.release();
 	}
-}
-
-function download(name: string, text: string): void {
-	const a = document.createElement('a');
-	a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-	a.download = name;
-	a.click();
-	URL.revokeObjectURL(a.href);
 }

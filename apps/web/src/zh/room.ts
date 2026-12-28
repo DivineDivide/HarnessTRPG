@@ -218,6 +218,7 @@ export default {
 	'{own}: this room goes on rolling by {here}.': '{own}：這個房間仍照 {here} 擲骰。',
 	"{name} can't be opened: {why}.": '無法開啟 {name}：{why}。',
 	'it is too big': '檔案太大',
+	'it is damaged': '檔案已損壞',
 	'it is no Excel workbook': '它不是 Excel 活頁簿',
 	'it is of an older Excel, so save it as .xlsx first': '它是舊版 Excel 檔案，請先另存為 .xlsx',
 	'it is a picture, for a picture field': '它是圖片，請放進圖片欄位',

@@ -1,4 +1,6 @@
 // What a check is written with: people, each in a browser of their own, and what must be true.
+import { strFromU8, unzipSync } from 'fflate';
+import { readFileSync } from 'node:fs';
 import { test as base, expect, type Browser, type TestInfo } from '@playwright/test';
 
 /** The site this run started, with a database nobody else uses. */
@@ -215,6 +217,21 @@ async function join(browser: Browser, info: TestInfo, name: string, screen: Scre
 		size: (width: number, height: number) => page.setViewportSize({ width, height }),
 		/** Controls the browser drew, or in a font that isn't ours. There must be none. */
 		native: () => js(NATIVE) as Promise<string[]>,
+		/** The room's file that this saves: its name, its bytes, the room's text and what is beside it. */
+		saves: async (does: () => Promise<unknown>) => {
+			const came = page.waitForEvent('download', { timeout: PATIENCE });
+			await does();
+			const file = await came;
+			const bytes = readFileSync(await file.path());
+			const { 'data.json': room, ...beside } = unzipSync(bytes);
+			const text = strFromU8(room);
+			return { name: file.suggestedFilename(), bytes, text, beside: Object.keys(beside).sort() };
+		},
+		/** What this shows of a file: a line for each kind of thing, `!` where some stays behind. */
+		lines: () =>
+			js(
+				`[...document.querySelectorAll('[role=dialog] [data-part]')].map((e)=>e.querySelector('b').textContent+(e.querySelector('.alert')?'!':''))`
+			) as Promise<string[]>,
 		/** What the list with this label shows. */
 		picked: (label: string) =>
 			js(`document.getElementById(${field(label)}).textContent.trim()`) as Promise<string>,
