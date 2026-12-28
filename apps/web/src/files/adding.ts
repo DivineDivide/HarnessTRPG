@@ -34,9 +34,17 @@ export function firstPlace(view: View, places: Option[], asked: string): string 
 
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
+/** Whether this person is sent what a formula names as `thing!field`. */
+function has({ things }: View, id: string): boolean {
+	const [thing, field] = id.split('!');
+	const x = things.find((t) => t.id === thing);
+	// What every thing has, such as its square, has an id that no field is given.
+	return !!x && (!field || field.startsWith('_') || x.fields.some((f) => f.id === field));
+}
+
 /** What of a file this room, or this person, leaves out: said before it is added. */
-export function leftHere({ file, old }: Bag, view: View): Left[] {
-	const out: Left[] = [];
+export function leftHere({ file, old, loose = [] }: Bag, view: View): Left[] {
+	const out = loose.filter(({ names }) => !names.every((id) => has(view, id))).map((x) => x.left);
 	const room = view.things.find((x) => x.id === view.room);
 	const given = roomOf(file)?.fields;
 	const fields: { label: string; on: Part }[] = [

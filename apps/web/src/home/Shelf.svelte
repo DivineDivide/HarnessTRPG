@@ -103,7 +103,13 @@
 <FileKeys {taking} pick={open} busy={!!busy} />
 {#if taking.bag}
 	{#key taking.bag}
-		<Bag bag={taking.bag} act={t('Open room')} take={start} close={() => taking.putAway()} />
+		<Bag
+			bag={taking.bag}
+			act={t('Open room')}
+			more={taking.bag.loose?.map((x) => x.left)}
+			take={start}
+			close={() => taking.putAway()}
+		/>
 	{/key}
 {/if}
 

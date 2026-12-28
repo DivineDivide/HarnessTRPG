@@ -7,6 +7,7 @@ import { say, type Words } from '../../worker/say';
 import { keptIn } from '../../worker/site';
 import type { AnyFile, SystemThing } from '../../worker/system';
 import { t } from '../text';
+import type { Loose } from './loose';
 import { ENDING } from './save';
 import type { Unpacked } from './zip';
 
@@ -18,6 +19,8 @@ export interface Bag {
 	pictures: ReadonlyMap<string, string | Blob>;
 	/** What stays behind, or comes along changed. */
 	left: Left[];
+	/** What names something outside of the file, which the room it goes to may have. */
+	loose?: Loose[];
 	/** Of the older sheet, whose buttons are Moves here. */
 	old?: true;
 	/** Of an Excel workbook: its formulas' answers beside Excel's, and the cells left over. */
@@ -99,9 +102,9 @@ async function fromText({ text, pictures, strange }: Unpacked, name: string): Pr
 	return { ...bag, pictures: new Map([...bag.pictures, ...pictures]), left };
 }
 
-/** Of the site's own format and all here, so that there is nothing to see before it opens. */
-export const opensAtOnce = ({ old, card, pictures, left }: Bag): boolean =>
-	!old && !card && !pictures.size && !left.length;
+/** Of the site's own format and whole, so that there is nothing to see before it opens. */
+export const opensAtOnce = ({ old, card, pictures, left, loose }: Bag): boolean =>
+	!old && !card && !pictures.size && !left.length && !loose?.length;
 
 const PARTS = [
 	'character',
