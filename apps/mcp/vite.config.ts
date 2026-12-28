@@ -6,6 +6,8 @@ export default defineConfig({
 	build: {
 		ssr: 'src/main.ts',
 		target: 'node22',
+		// The packages built in ask that their notices go with them.
+		license: { fileName: 'licenses.md' },
 		rollupOptions: { output: { banner: '#!/usr/bin/env node', codeSplitting: false } }
 	}
 });
