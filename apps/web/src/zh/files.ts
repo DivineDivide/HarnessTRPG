@@ -122,6 +122,7 @@ export default {
 		'範本 {thing} 的 {field}：這裡的範本放不了它。',
 	'{field} on {thing}: the condition by which it showed.': '{thing} 的 {field}：它的顯示條件。',
 	'The templates past the first {n}.': '第 {n} 個以後的範本。',
+	'{field} on {thing} names something that isn’t here.': '{thing} 的 {field} 用到這裡沒有的東西。',
 	'Also in the file': '檔案裡還有',
 	'1 picture, which is missing from the file.': '1 張圖片，檔案裡沒有它。',
 	'{n} pictures, which are missing from the file.': '{n} 張圖片，檔案裡沒有它們。',

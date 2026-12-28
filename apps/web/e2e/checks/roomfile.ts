@@ -187,3 +187,70 @@ test('a room’s file brings its pictures to a site that has none of them', asyn
 	await soon('and the picture in the letter', () => drawn(letter));
 	await alice.shot('opened');
 });
+
+test('a file says which formulas will read nothing where it goes', async ({ person }) => {
+	const formula = (label: string, text: string) => ({ label, kind: 'formula', formula: text });
+	const hp = { id: 'hp', label: 'HP', kind: 'number', value: 7 };
+	const id = await make('carol', {
+		file: JSON.stringify({
+			format: 2,
+			dice: 'DiceBot',
+			room: {
+				kind: 'room',
+				name: 'Forge',
+				holds: [
+					{ id: 'smith1', kind: 'character', name: 'Smith', fields: [hp] },
+					{
+						...{ id: 'blade1', kind: 'item', name: 'Blade' },
+						fields: [
+							{ id: 'edge', label: 'Edge', kind: 'number', value: 4 },
+							formula('Twice', '@edge * 2'),
+							formula('Bond', '{GM}@{smith1!hp} + 1')
+						]
+					}
+				]
+			}
+		})
+	});
+	const gm = await person('gm');
+	const answer = (label: string) =>
+		gm.js(
+			`[...document.querySelectorAll('.detail .field')].find((x)=>x.innerText.trim().startsWith('${label}'))?.innerText.replace(/\\s+/g,' ')`
+		) as Promise<string>;
+	await gm.go(`${BASE}/r/${id}?as=carol`);
+	await gm.until(`document.querySelectorAll('.tree .thing').length>2`);
+	await gm.click('.tree .thing|Blade');
+	await soon(
+		'both work at home',
+		async () => /8/.test(await answer('Twice')) && /8/.test(await answer('Bond'))
+	);
+	const blade = await gm.saves(() => gm.click('.side button|Export file'));
+	await bring(gm, blade.name, blade.bytes);
+	ok(
+		'back in its room nothing is marked',
+		(await gm.lines()).join() === '1 item',
+		await gm.lines()
+	);
+	await gm.click('[role=dialog] button|Cancel');
+
+	const other = await make('carol', { system: 'empty' });
+	await gm.go(`${BASE}/r/${other}?as=carol`);
+	await gm.until(`!!document.querySelector('.tree .thing')`);
+	await bring(gm, blade.name, blade.bytes);
+	ok('in another room its line is', (await gm.lines()).join() === '1 item!', await gm.lines());
+	await gm.click('[data-part=item] .one');
+	const said = await dialog(gm);
+	ok(
+		'with the one formula that leads out of the file',
+		/Bond on Blade names something/.test(said) && !/Twice/.test(said),
+		said
+	);
+	await gm.shot('formula');
+	await gm.click('[role=dialog] button|Add');
+	await gm.settled();
+	await soon(
+		'and so it is: that one reads nothing, and the other works',
+		async () => /8/.test(await answer('Twice')) && /#REF!/.test(await answer('Bond')),
+		async () => [await answer('Twice'), await answer('Bond')]
+	);
+});

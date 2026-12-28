@@ -342,9 +342,16 @@ test('files between rooms carry only what their bringer may', async ({ person })
 	await seen(p);
 	ok(
 		'it says that its clock comes along',
-		(await p.lines()).join() === '1 character,1 item,1 clock',
+		(await p.lines()).join() === '1 character!,1 item!,1 clock',
 		await p.lines()
 	);
+	await p.tap('[data-part=character] .one');
+	await soon(
+		'and which formulas read what was hidden from him',
+		async () => /Odds on Rook names something that isn’t here/.test(await dialog(p)),
+		() => dialog(p)
+	);
+	ok('but not what that was', !/Cultist|73411/.test(await dialog(p)));
 	ok(
 		'the page is no wider than the phone',
 		await p.js(`document.documentElement.scrollWidth <= 390`)

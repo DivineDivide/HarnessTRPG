@@ -1,6 +1,7 @@
 import ExcelJS from 'exceljs';
 import { zipSync, strToU8 } from 'fflate';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { Left } from '../../worker/older';
 import type { View, ViewThing } from '../../worker/protocol';
 import { Table } from '../../worker/table';
 import showcase from '../../worker/testing/showcase.json';
@@ -17,6 +18,7 @@ const book = async (fill: (sheet: ExcelJS.Worksheet) => void, name = 'Ada.xlsx')
 	return file(name, (await wb.xlsx.writeBuffer()) as ArrayBuffer);
 };
 
+const SYSTEMS = import.meta.glob('../../../../systems/*.json', { eager: true, import: 'default' });
 const lines = (bag: Bag) => becomes(bag).map(({ text }) => text);
 
 describe('a file someone brings', () => {
@@ -138,6 +140,61 @@ describe('a file of this site', () => {
 		expect(told_(await read(file('Cellar.trpg', newer)))).toEqual([
 			'Also in the file | 1 file of a kind that this site can’t keep.'
 		]);
+	});
+});
+
+describe('what a file names outside of itself', () => {
+	const field = (id: string, more: object) => ({ id, label: id.toUpperCase(), ...more });
+	const formula = (id: string, text: string) => field(id, { kind: 'formula', formula: text });
+	const number = (id: string) => field(id, { kind: 'number', value: 1 });
+	const marks = (bag: Bag, more: Left[] = (bag.loose ?? []).map((x) => x.left)) =>
+		more.map(({ on, says }) => `${on}: ${told(says)}`);
+
+	it('is nothing for a whole room, whatever names whatever in it', async () => {
+		const rule = { id: 'r', when: { tick: 'room1!turn' }, then: ['@{rook1!hp} -= @hp'] };
+		const holds = [
+			{
+				...{ id: 'rook1', kind: 'character', name: 'Rook' },
+				fields: [number('hp'), formula('sum', '@hp + @{lamp1!oil} + @{lamp1!_across}')]
+			},
+			{ id: 'lamp1', kind: 'item', name: 'Lamp', fields: [number('oil'), number('hp')] }
+		];
+		(holds[1].fields[1] as { rules?: object[] }).rules = [rule];
+		const fields = [field('turn', { kind: 'clock', value: 1 })];
+		const room = { id: 'room1', kind: 'room', name: 'Cellar', fields, holds };
+		const bag = await read(json('Cellar.json', { format: 2, dice: 'DiceBot', room }));
+		expect(marks(bag)).toEqual([]);
+		for (const system of Object.values(SYSTEMS))
+			expect(marks(await read(json('Ours.json', system)))).toEqual([]);
+	});
+
+	it('is told on the line of the thing, unless the room it goes to has it', async () => {
+		const as = views();
+		const rook = as('gina').things.find((x) => x.name === 'Rook')!;
+		const room = as('gina').room;
+		const turn = as('gina').things.find((x) => x.id === room)!.fields[0].id;
+		const thing = {
+			...{ id: 'blade1', kind: 'item', name: 'Blade' },
+			fields: [
+				formula('own', '@edge + @{blade1!edge}'),
+				number('edge'),
+				formula('far', '@{nobody1!hp} + 1'),
+				formula('hidden', '#REF! + 1'),
+				formula('near', `@{${room}!${turn}} + @{${rook.id}!_across}`),
+				field('hits', {
+					kind: 'table',
+					columns: [{ id: 'by', name: 'By', kind: 'formula', formula: '@{nobody1!hp}' }],
+					value: []
+				})
+			]
+		};
+		const bag = await read(json('Blade.json', { format: 2, thing }));
+		const says = (on: string, of: string) =>
+			`${on}: ${of} on Blade names something that isn’t here.`;
+		const lost = [says('item', 'FAR'), says('item', 'HIDDEN'), says('table', 'HITS')];
+		expect(marks(bag, leftHere(bag, as('gina')))).toEqual(lost);
+		expect(marks(bag)).toEqual([...lost.slice(0, 2), says('item', 'NEAR'), lost[2]]);
+		expect(opensAtOnce(bag)).toBe(false);
 	});
 });
 

@@ -16,6 +16,7 @@ import {
 } from '../../worker/system';
 import { Tree } from '../../worker/tree';
 import type { Bag } from './bag';
+import { looseIn } from './loose';
 
 /** The same file, checked as the room checks it, with each field in full. */
 function checked(file: AnyFile): AnyFile {
@@ -30,8 +31,10 @@ function checked(file: AnyFile): AnyFile {
 }
 
 export function fromJson(data: unknown, name: string): Bag {
-	if (typeof (data as { format?: unknown } | null)?.format === 'number')
-		return { name, file: checked(data as AnyFile), pictures: new Map(), left: [] };
+	if (typeof (data as { format?: unknown } | null)?.format === 'number') {
+		const file = checked(data as AnyFile);
+		return { name, file, pictures: new Map(), left: [], loose: looseIn(file) };
+	}
 	try {
 		const { file, pictures, left } = fromDoc(validate(data), name);
 		readSystem(file);
