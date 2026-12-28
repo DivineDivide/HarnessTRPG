@@ -4,6 +4,7 @@ import { lay, room, spot } from 'engine/cards';
 import { blank, fits, tagsIn, uniqueLabel, type Cell, type Column, type Row } from 'engine/doc';
 import { onSheet, type Box } from 'engine/layout';
 import { nameColumn, type Source } from 'engine/source';
+import { equal } from 'engine/sync';
 import {
 	labelOf,
 	valueOf,
@@ -29,7 +30,7 @@ import {
 } from '../kinds/table';
 import { MOST_BOXES } from '../kinds/track';
 import { readNumber } from '../kinds/typed';
-import { cleanLabel, cleanText, TableError } from '../limits';
+import { bytes, cleanLabel, cleanText, LIMITS, TableError } from '../limits';
 import { roomClock } from '../play';
 import {
 	columnsOf,
@@ -53,6 +54,8 @@ import { fieldOfKind, type On } from './kinds';
 type OnRow = On & { row: string };
 type OnColumn = On & { column: string };
 type OnCell = OnRow & OnColumn;
+/** Cells by their columns, as typed: of the row with this id, or of a new one. */
+type Filled = { row?: string; cells: Record<string, string> };
 
 const gone = () => new TableError(say('That is gone.'));
 
@@ -130,6 +133,40 @@ const tellRow = (
 		[was, now].every((s) => shows(s, r, c)) ? line(called(was, r), labelOf(now.f)) : undefined
 	);
 
+/**
+ * One line about all the rows that were added, and changed in these columns. Nobody is told of,
+ * or can count, a row changed only where they are shown nothing.
+ */
+function tellRows(
+	table: Table,
+	v: Viewer,
+	was: Omit<Seen, 'r'>,
+	added: Row[],
+	changed: ReadonlyMap<string, ReadonlySet<Fixed<Column>>>
+): Result {
+	const t = table.tree.get(was.t.id);
+	const now = { answers: table.answers, t, f: t.fields.find((x) => x.id === was.f.id)! };
+	const rows = new Map(rowsOf(now.f).map((r) => [r.id, r]));
+	const edited = rowsOf(was.f).filter((r) => changed.has(r.id));
+	const on = (s: Omit<Seen, 'r'>, c: Fixed<Column>, r: Fixed<Row>) =>
+		s.answers.onCell(s.t, s.f, c, r) === true;
+	const open = edited.filter((r) =>
+		[...changed.get(r.id)!].some((c) => on(was, c, r) && on(now, c, rows.get(r.id)!))
+	);
+	const field = labelOf(now.f);
+	const some = (s: Omit<Seen, 'r'>, list: readonly Fixed<Row>[], to: Viewer) =>
+		list.length === 1 ? called({ ...s, r: list[0] }, to) : say('{n} rows', { n: list.length });
+	return tell(table, v, t, (r) => {
+		if (!now.answers.shows(r, t, now.f)) return undefined;
+		const saw = was.answers.shows(r, was.t, was.f);
+		const theirs = table.tree.edits(r, t) ? edited : saw ? open : [];
+		const a = added.length && say('{row} added to {field}', { row: some(now, added, r), field });
+		const b =
+			theirs.length && say('{row} changed in {field}', { row: some(was, theirs, r), field });
+		return a && b ? say('{a}; {b}', { a, b }) : a || b || undefined;
+	});
+}
+
 /** A line on how a table is set up. A column with a condition is news to its editors alone. */
 function tellSet(
 	table: Table,
@@ -171,6 +208,13 @@ function recastCells(rows: Row[], was: Fixed<Column>, now: Column, at: Typing): 
 		}
 	}
 	for (const r of rows) if (held(r, now) === undefined) Object.assign(r.cells, blankCells([now]));
+}
+
+/** What to call a row that is refused: the name typed for it, or it had, or its place in the list. */
+function wordsFor({ answers, t, f, r }: Seen, cells: Filled['cells'], i: number): Words {
+	const typed: unknown = cells[nameColumn({ columns: columnsOf(f) as Column[] })?.id ?? ''];
+	const name = (typeof typed === 'string' && typed.trim()) || rowName(answers, t, f, r).trim();
+	return name ? name.slice(0, 60) : say('row {n}', { n: i + 1 });
 }
 
 const refuseMore = (what: Words) => {
@@ -222,20 +266,44 @@ function cellLine(was: Fixed<Row>, c: Fixed<Column>, names: boolean) {
 	};
 }
 
-/** A cell to change, which its row's source must not hold. */
-function cellOn(table: Table, v: Viewer, m: OnCell) {
-	const [thing, f] = fieldOfKind(table, v, m, 'table');
-	const r = find(rowsOf(f), m.row);
-	const c = find(columnsOf(f), m.column);
+/** Refuses a cell that is worked out, pressed, or held by its row's source. */
+function typable(c: Fixed<Column>, src: Source | undefined): void {
 	if (c.kind === 'formula' || c.kind === 'button')
 		throw new TableError(say("{field} can't be typed into.", { field: c.name }));
-	const src = r.link && sourcesOf(table.answers, thing)(r);
 	if (src && follows(src, c))
 		throw new TableError(
 			say('{column} follows the row it was taken from. Stop following it first.', {
 				column: c.name
 			})
 		);
+}
+
+/** What a cell holds once this is typed into it. */
+function typedCell(now: Field, text: string, at: Typing): Cell {
+	// A blank number is no number, as it is in a sheet of cells.
+	if (!text.trim() && now.kind === 'number') return '';
+	const to = KIND[now.kind].typed(now, text, at);
+	if (to.kind && to.kind !== now.kind)
+		throw new TableError(say('{field} is a number: type 7, or -7.', { field: labelOf(now) }));
+	return to.value as Cell;
+}
+
+function putCell(row: Row, c: Fixed<Column>, value: Cell, src: Source | undefined): void {
+	// Blank is no cell at all, as nothing was ever typed there.
+	if (value === '' || (Array.isArray(value) && !value.length)) delete row.cells[c.id];
+	else row.cells[c.id] = value;
+	// Typed over, the choice that brought its source's row is made no more. A link whose
+	// source is gone would take this cell again if it came back.
+	if (row.link && (!src || c.from)) delete row.link;
+}
+
+/** A cell to change, which its row's source must not hold. */
+function cellOn(table: Table, v: Viewer, m: OnCell) {
+	const [thing, f] = fieldOfKind(table, v, m, 'table');
+	const r = find(rowsOf(f), m.row);
+	const c = find(columnsOf(f), m.column);
+	const src = r.link && sourcesOf(table.answers, thing)(r);
+	typable(c, src);
 	return { thing, f, r, c, src };
 }
 
@@ -256,14 +324,7 @@ function setCell(
 		thing,
 		f,
 		r,
-		(row) => {
-			// Blank is no cell at all, as nothing was ever typed there.
-			if (v_ === '' || (Array.isArray(v_) && !v_.length)) delete row.cells[c.id];
-			else row.cells[c.id] = v_;
-			// Typed over, the choice that brought its source's row is made no more. A link whose
-			// source is gone would take this cell again if it came back.
-			if (row.link && (!src || c.from)) delete row.link;
-		},
+		(row) => putCell(row, c, v_, src),
 		cellLine(r, c, names),
 		c
 	);
@@ -384,14 +445,56 @@ export const tables = {
 	/** Text as typed: -7 takes seven off a number, 2/6 is two boxes ticked of six. */
 	cell(table: Table, v: Viewer, m: OnCell & { text: string }): Result {
 		const text = cleanText(m.text);
-		return setCell(table, v, m, undefined, (now, thing) => {
-			// A blank number is no number, as it is in a sheet of cells.
-			if (!text.trim() && now.kind === 'number') return '';
-			const to = KIND[now.kind].typed(now, text, { table, v, thing });
-			if (to.kind && to.kind !== now.kind)
-				throw new TableError(say('{field} is a number: type 7, or -7.', { field: labelOf(now) }));
-			return to.value;
+		return setCell(table, v, m, undefined, (now, thing) =>
+			typedCell(now, text, { table, v, thing })
+		);
+	},
+
+	/** Many rows as one change, each as if typed by hand after the last. One bad cell refuses all. */
+	fillRows(table: Table, v: Viewer, m: On & { rows: Filled[] }): Result {
+		const [thing, was] = fieldOfKind(table, v, m, 'table');
+		const whole = (x: Filled) => !!x?.cells && typeof x.cells === 'object';
+		if (!Array.isArray(m.rows) || !m.rows.every(whole)) throw gone();
+		const more = m.rows.filter((x) => x.row === undefined).length;
+		if (rowsOf(was).length + more > MOST_ROWS)
+			refuseMore(say('A table holds at most {n} rows.', { n: MOST_ROWS }));
+		const before = { answers: table.answers, t: thing, f: was };
+		const source = sourcesOf(before.answers, thing);
+		const f = editTable(table, thing, was);
+		const rows = new Map(f.value.map((r) => [r.id, r]));
+		const added: Row[] = [];
+		const changed = new Map<string, Set<Fixed<Column>>>();
+		m.rows.forEach(({ row, cells }, i) => {
+			const isNew = row === undefined;
+			const r: Row | undefined = isNew
+				? { id: newId(), cells: blankCells(columnsOf(was), f.value) }
+				: rows.get(row);
+			if (!r) throw gone();
+			for (const [id, text] of Object.entries(cells)) {
+				const c = find(columnsOf(was), id);
+				const { link } = r;
+				const old = r.cells[id];
+				try {
+					const src = source(r);
+					typable(c, src);
+					putCell(r, c, typedCell(asField(r, c), cleanText(text), { table, v, thing }), src);
+				} catch (e) {
+					if (!(e instanceof TableError)) throw e;
+					const at = { row: wordsFor({ ...before, r }, cells, i), column: c.name, why: e.said };
+					throw new TableError(say('{row}, {column}: {why}', at));
+				}
+				if (isNew || (equal(old, r.cells[id]) && link === r.link)) continue;
+				changed.set(r.id, (changed.get(r.id) ?? new Set()).add(c));
+			}
+			if (!isNew) return;
+			f.value.push(r);
+			added.push(r);
 		});
+		if (!added.length && !changed.size) return {};
+		// Kept without what takes it back, it could never be undone.
+		if (bytes(JSON.stringify(table.tree.step())) > LIMITS.row)
+			throw new TableError(say('That is too much to change at once. Do it in parts.'));
+		return tellRows(table, v, before, added, changed);
 	},
 
 	tickCell(table: Table, v: Viewer, m: OnCell & { box: number; on: boolean }): Result {

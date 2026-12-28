@@ -7,7 +7,7 @@ import { database } from './database';
 import type { Fixed } from './fields';
 import { hereFor, seatIn, type Seat } from './here';
 import { hash, newKey } from './identity';
-import { LIMITS, TableError } from './limits';
+import { bytes, LIMITS, TableError } from './limits';
 import { live, type LiveMessage, type LiveRule } from './live';
 import { bury, keepCopy, take } from './lobby';
 import { Pace } from './pace';
@@ -34,8 +34,6 @@ const ASKED_MOST = 500;
 /** Stored for a change too big to keep both ways, so that Undo stops there and says so. */
 const TOO_BIG = 'too big';
 const ENDS = 'ends';
-
-const bytes = (s: string) => new TextEncoder().encode(s).byteLength;
 
 interface StepRow extends Record<string, SqlStorageValue> {
 	id: number;

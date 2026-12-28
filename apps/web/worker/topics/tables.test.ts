@@ -194,6 +194,250 @@ describe('rows', () => {
 	});
 });
 
+describe('rows filled at once', () => {
+	const KINDS = { Name: 'text', HP: 'number', Boxes: 'track', Tags: 'tags', Life: 'resource' };
+	/** What to send for Bo's Kit, by the names of its rows and columns; '' is a new row. */
+	const fill = (g: ReturnType<typeof game>, rows: [string, Record<string, string>][]) => ({
+		t: 'fillRows',
+		...g.at('Bo', 'Kit'),
+		rows: rows.map(([row, cells]) => ({
+			...(row && {
+				row: g.field('Bo', 'Kit').value.find((r) => Object.values(r.cells).some((x) => x === row))!
+					.id
+			}),
+			cells: Object.fromEntries(
+				Object.entries(cells).map(([c, text]) => [g.col('Bo', 'Kit', c), text])
+			)
+		}))
+	});
+
+	it('come out as each typed by hand, new and changed together, and go in one undo', () => {
+		const rows = [
+			['Rope', '3', '2/6', 'long, wet', '4/9'],
+			['Lamp', '-2', '3', '', '+1'],
+			['', '', '', 'a, a', '7']
+		];
+		const typed = [['Goblin', '7', '1', 'green', '5/5'], ...rows];
+		const byHand = game();
+		byHand.make('bob', 'Bo', 'Kit', KINDS, typed);
+		byHand.cell('bob', 'Bo', 'Kit', 0, 'HP', '+2');
+		byHand.cell('bob', 'Bo', 'Kit', 0, 'Tags', '');
+
+		const g = game();
+		g.make('bob', 'Bo', 'Kit', KINDS, typed.slice(0, 1));
+		const was = g.all('gina');
+		const named = (r: string[]) =>
+			Object.fromEntries(Object.keys(KINDS).flatMap((c, i) => (r[i] ? [[c, r[i]]] : [])));
+		g.send(
+			'bob',
+			fill(g, [
+				['Goblin', { HP: '+2', Tags: '' }],
+				...rows.map((r): [string, Record<string, string>] => ['', named(r)])
+			])
+		);
+		expect(g.cells('alice', 'Bo', 'Kit')).toEqual(byHand.cells('alice', 'Bo', 'Kit'));
+		expect(g.cells('alice', 'Bo', 'Kit')).toHaveLength(4);
+		const line = 'Bo: 3 rows added to Kit; Goblin changed in Kit';
+		expect(g.heard()).toEqual({ gina: line, alice: line, bob: line });
+		expect(g.undo('bob')).toBe(true);
+		expect(g.all('gina')).toBe(was);
+		expect(g.undo('bob', true)).toBe(true);
+		expect(g.cells('alice', 'Bo', 'Kit')).toEqual(byHand.cells('alice', 'Bo', 'Kit'));
+	});
+
+	it('change nothing and say nothing when all is as it was', () => {
+		const g = game();
+		g.make('bob', 'Bo', 'Kit', KINDS, [['Goblin', '7', '1', 'green', '5/5']]);
+		g.send('bob', fill(g, [['Goblin', { Name: 'Goblin', HP: '7', Life: '5/5' }]]));
+		expect(Object.values(g.heard()).join('')).toBe('');
+		g.send('bob', fill(g, []));
+		expect(Object.values(g.heard()).join('')).toBe('');
+	});
+
+	it('are all refused for one bad cell, which is named by its row and column', () => {
+		const g = game();
+		g.make('bob', 'Bo', 'Kit', { ...KINDS, Sum: 'formula', Go: 'button' }, [['Goblin', '7']]);
+		const was = g.all('gina');
+		const refused: [[string, Record<string, string>], string][] = [
+			[['', { Name: 'Imp', HP: 'ten' }], 'Imp, HP: HP is a number: type 7, -7 or 7/10.'],
+			[['', { HP: 'ten' }], 'row 3, HP: HP is a number: type 7, -7 or 7/10.'],
+			[['Goblin', { HP: '7/9' }], 'Goblin, HP: HP is a number: type 7, or -7.'],
+			[['Goblin', { Sum: '7' }], "Goblin, Sum: Sum can't be typed into."],
+			[['', { Name: 'Imp', Go: 'x' }], "Imp, Go: Go can't be typed into."],
+			[
+				['', { Name: 'Imp', Tags: 'x'.repeat(30_000) }],
+				'Imp, Tags: A text holds at most 20000 letters.'
+			]
+		];
+		for (const [bad, why] of refused) {
+			const rows = fill(g, [['', { Name: 'Rope' }], ['Goblin', { HP: '1' }], bad]);
+			expect(() => g.send('bob', rows)).toThrow(why);
+			expect(g.all('gina'), why).toBe(was);
+		}
+	});
+
+	it('refuse what is written by hand, and a table that is not theirs', () => {
+		const g = armed();
+		const at = g.at('Bo', 'Kit');
+		const name = g.col('Bo', 'Kit', 'Name');
+		const was = g.all('gina');
+		const one = [{ cells: { [name]: 'x' } }];
+		const refused: [string, object, string][] = [
+			['bob', { ...at, rows: 'x' }, 'That is gone.'],
+			['bob', { ...at, rows: [null] }, 'That is gone.'],
+			['bob', { ...at, rows: [{}] }, 'That is gone.'],
+			['bob', { ...at, rows: [{ row: 'nope', cells: {} }] }, 'That is gone.'],
+			['bob', { ...at, rows: [{ row: null, cells: {} }] }, 'That is gone.'],
+			['bob', { ...at, rows: [{ cells: { nope: 'x' } }] }, 'That is gone.'],
+			['bob', { ...at, rows: [{ cells: { [name]: { a: 1 } } }] }, 'row 1, Name: That is not text.'],
+			['alice', { ...at, rows: one }, "Bo isn't yours to change."],
+			['bob', { ...g.at('Bo', 'Might'), rows: one }, 'Might is of another kind now: Number.'],
+			['bob', { ...g.at('Store', 'Weapons'), rows: one }, 'That is gone.']
+		];
+		for (const [as, m, why] of refused)
+			expect(() => g.send(as, { t: 'fillRows', ...m }), JSON.stringify(m)).toThrow(why);
+		expect(g.all('gina')).toBe(was);
+	});
+
+	it('stop at a most, counted with the rows that are there', () => {
+		const g = game();
+		g.make('bob', 'Bo', 'Kit', KINDS, [['Goblin', '7']]);
+		const more = (n: number) =>
+			fill(g, [
+				['Goblin', { HP: '8' }],
+				...Array.from({ length: n }, (_, i): [string, Record<string, string>] => [
+					'',
+					{ Name: `r${i}` }
+				])
+			]);
+		expect(() => g.send('bob', more(1000))).toThrow('A table holds at most 1000 rows.');
+		g.send('bob', more(999));
+		expect(g.cells('bob', 'Bo', 'Kit')).toHaveLength(1000);
+	});
+
+	it('are refused when they are too much to be taken back', () => {
+		const g = game();
+		const columns = Array.from({ length: 29 }, (_, i) => `C${i}`);
+		g.make('bob', 'Bo', 'Kit', {
+			Name: 'text',
+			...Object.fromEntries(columns.map((c) => [c, 'text']))
+		});
+		const { columns: all } = g.field('Bo', 'Kit');
+		const cells = (text: string) => Object.fromEntries(all.map((c) => [c.id, text]));
+		const at = { t: 'fillRows', ...g.at('Bo', 'Kit') };
+		g.send('bob', { ...at, rows: Array.from({ length: 1000 }, () => ({ cells: cells('a') })) });
+		const was = g.all('gina');
+		const ids = g.field('Bo', 'Kit').value.map((r) => r.id);
+		expect(() =>
+			g.send('bob', { ...at, rows: ids.map((row) => ({ row, cells: cells('b') })) })
+		).toThrow('That is too much to change at once. Do it in parts.');
+		expect(g.all('gina')).toBe(was);
+	});
+
+	it('tell nobody of a table, a row’s cell or a count that they are not shown', () => {
+		const g = game();
+		g.make('bob', 'Bo', 'Kit', { Name: 'text', HP: 'number', Plan: 'text' }, [
+			['Goblin', '7'],
+			['Imp', '2'],
+			['Hag', '9']
+		]);
+		const plan = { ...g.at('Bo', 'Kit'), column: g.col('Bo', 'Kit', 'Plan') };
+		g.send('bob', { t: 'columnFormula', ...plan, part: 'showIf', text: '1 = 2' });
+		g.send(
+			'bob',
+			fill(g, [
+				['Goblin', { HP: '8', Plan: 'run' }],
+				['Imp', { Plan: 'hide' }],
+				['Hag', { Plan: 'trick' }]
+			])
+		);
+		expect(g.heard()).toEqual({
+			gina: 'Bo: 3 rows changed in Kit',
+			bob: 'Bo: 3 rows changed in Kit',
+			alice: 'Bo: Goblin changed in Kit'
+		});
+		g.send('bob', fill(g, [['Imp', { Plan: 'flee' }]]));
+		expect(g.heard().alice).toBe('');
+		expect(g.heard().bob).toBe('Bo: Imp changed in Kit');
+		expect(g.all('alice')).not.toMatch(/run|hide|trick|flee|Plan/);
+
+		g.make('gina', 'Store', 'Foes', { Name: 'text' });
+		const { id, field } = g.at('Store', 'Foes');
+		const [name] = g.field('Store', 'Foes').columns;
+		const seen = g.all('bob');
+		const rows = ['Lich', 'Wyrm'].map((x) => ({ cells: { [name.id]: x } }));
+		g.send('gina', { t: 'fillRows', id, field, rows });
+		expect(g.heard()).toEqual({ gina: 'Store: 2 rows added to Foes', alice: '', bob: '' });
+		expect(g.all('bob')).toBe(seen);
+	});
+
+	it('leave a followed cell to its source, and take a choice as typed', () => {
+		const g = armed();
+		g.take('bob', 'Bo');
+		expect(() => g.send('bob', fill(g, [['Longbow', { Damage: '9' }]]))).toThrow(
+			'Longbow, Damage: Damage follows the row it was taken from. Stop following it first.'
+		);
+		g.send('bob', fill(g, [['Longbow', { Note: 'mine' }]]));
+		expect(g.cells('bob', 'Bo', 'Kit')).toEqual([{ Name: 'Longbow', Damage: 8, Note: 'mine' }]);
+		expect(g.field('Bo', 'Kit').value[0].follows).toHaveLength(2);
+
+		// Typed over, a choice is nobody's row any more, and its other cells can be typed into.
+		const hand = armed();
+		for (const x of [g, hand]) {
+			x.send('bob', { t: 'addColumn', ...x.at('Bo', 'Kit'), name: 'Pick', kind: 'choice' });
+			const column = x.col('Bo', 'Kit', 'Pick');
+			x.send('gina', { t: 'drawFrom', ...x.at('Bo', 'Kit'), column, from: x.source });
+			if (x === hand) x.send('bob', { t: 'addRow', ...x.at('Bo', 'Kit'), text: '' });
+			const row = x.field('Bo', 'Kit').value[0].id;
+			const take = x.field('Store', 'Weapons').value[1].id;
+			x.send('bob', { t: 'pickRow', ...x.at('Bo', 'Kit'), row, column, take });
+		}
+		g.send('bob', fill(g, [['Dagger', { Pick: 'Club', Damage: '3', Note: 'own' }]]));
+		for (const [c, text] of [
+			['Pick', 'Club'],
+			['Damage', '3'],
+			['Note', 'own']
+		])
+			hand.cell('bob', 'Bo', 'Kit', 0, c, text);
+		expect(g.cells('bob', 'Bo', 'Kit')).toEqual(hand.cells('bob', 'Bo', 'Kit'));
+		expect(g.field('Bo', 'Kit').value[0].follows).toBeUndefined();
+	});
+
+	it('are what rows elsewhere follow, and what formulas read', () => {
+		const g = armed();
+		g.take('bob', 'Bo');
+		g.make('gina', 'Store', 'All', { Name: 'text', Sum: 'formula' }, [['x']]);
+		const sum = { ...g.at('Store', 'All'), column: g.col('Store', 'All', 'Sum') };
+		g.send('gina', {
+			t: 'columnFormula',
+			...sum,
+			part: 'formula',
+			text: '=SUM(Weapons[Damage])'
+		});
+		const [bow] = g.field('Store', 'Weapons').value;
+		const damage = g.col('Store', 'Weapons', 'Damage');
+		const rows = [{ row: bow.id, cells: { [damage]: '10' } }, { cells: { [damage]: '5' } }];
+		g.send('gina', { t: 'fillRows', ...g.at('Store', 'Weapons'), rows });
+		expect(g.cells('bob', 'Bo', 'Kit')[0]).toMatchObject({ Name: 'Longbow', Damage: 10 });
+		expect(g.cells('gina', 'Store', 'All')).toEqual([{ Name: 'x', Sum: '19' }]);
+	});
+
+	it('keep a cell’s words whatever a file called its column', () => {
+		const columns = [
+			{ id: 'name', name: 'Name', kind: 'text' },
+			{ id: 'formula', name: 'Formula', kind: 'text' }
+		];
+		const kit = { label: 'Kit', kind: 'table', columns, value: [] };
+		const room = { kind: 'room', name: 'R', holds: [{ kind: 'note', name: 'N', fields: [kit] }] };
+		const table = Table.create({ format: 2, dice: 'DiceBot', room }, { id: 'gina', name: 'Gina' });
+		const { id, fields } = table.tree.all().find((t) => t.name === 'N')!;
+		const rows = [{ cells: { name: 'Oil', formula: 'fat + ash' } }];
+		table.handle('gina', { t: 'fillRows', id, field: fields[0].id, rows });
+		const [row] = table.tree.get(id).fields[0].value as unknown as ViewRow[];
+		expect(row.cells).toEqual({ name: 'Oil', formula: 'fat + ash' });
+	});
+});
+
 describe('columns', () => {
 	it('keep what a new kind can read of their cells', () => {
 		const g = game();

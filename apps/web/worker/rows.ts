@@ -146,6 +146,15 @@ export function sourcesOf(answers: Answers, t: Thing) {
 	};
 }
 
+/** The same for rows of many things, since a step may hold thousands of cells. */
+function sourcesIn({ answers }: Table) {
+	const known = new Map<string, ReturnType<typeof sourcesOf>>();
+	return (t: Thing, r: Fixed<Row>): Source | undefined => {
+		if (!known.has(t.id)) known.set(t.id, sourcesOf(answers, t));
+		return known.get(t.id)!(r);
+	};
+}
+
 /** Whether the row's cell in this column is its source's to change. A choice can be made again. */
 export const follows = (src: Source, c: Fixed<Column>) => {
 	const own = unsigned(c);
@@ -295,6 +304,7 @@ export function keepUp(table: Table): void {
  * nobody typed, so they are no reason to refuse taking it back.
  */
 export function caughtUp(table: Table, things: Record<string, ThingData>, ops: Op[]): Op[] {
+	const source = sourcesIn(table);
 	return ops.map((op) => {
 		const [root, id, , field, part, row, , column] = op.p;
 		if (root !== 'things' || part !== 'value' || op.k === 'order') return op;
@@ -302,7 +312,7 @@ export function caughtUp(table: Table, things: Record<string, ThingData>, ops: O
 		const f = t?.fields.find((x) => x.id === field);
 		if (!t || f?.kind !== 'table') return op;
 		const now = get({ things }, op.p.slice(0, 6)) as Row | undefined;
-		const src = now?.link && row && sourcesOf(table.answers, t)(now);
+		const src = now?.link && row && source(t, now);
 		if (!src) return op;
 		const own = columnsOf(f).filter((c) => fromSource(src, unsigned(c)));
 		if (op.p.length === 6 && op.k === 'set') {
@@ -323,6 +333,7 @@ export function caughtUp(table: Table, things: Record<string, ThingData>, ops: O
  */
 export function typedIn(table: Table, ops: Op[]): Op[] {
 	const row = (p: Op['p']) => p.slice(0, 6).join(' ');
+	const source = sourcesIn(table);
 	const relinked = new Set(ops.filter(({ p }) => p[6] === 'link').map(({ p }) => row(p)));
 	return ops.filter(({ p }) => {
 		if (p.length !== 8 || p[4] !== 'value' || relinked.has(row(p))) return true;
@@ -330,7 +341,7 @@ export function typedIn(table: Table, ops: Op[]): Op[] {
 		const f = t?.fields.find((x) => x.id === p[3]);
 		if (!t || f?.kind !== 'table') return true;
 		const now = rowsOf(f).find((r) => r.id === p[5]);
-		const src = now?.link && sourcesOf(table.answers, t)(now);
+		const src = now?.link && source(t, now);
 		const c = columnsOf(f).find((x) => x.id === p[7]);
 		return !(src && c && fromSource(src, unsigned(c)));
 	});

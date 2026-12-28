@@ -46,6 +46,8 @@ export function ownWords<T>(v: Viewer, m: T): T {
 		return sign(v, text);
 	};
 	const own = Object.entries(m).map(([k, x]) => {
+		// By the ids of columns, which a file may call anything, and no cell holds a formula.
+		if (k === 'cells') return [k, x];
 		if (k === 'link' && typeof x?.table === 'string')
 			return [k, { ...x, table: sign(v, signed(x.table).text) }];
 		// The lines of a rule, each of which may be someone else's.
