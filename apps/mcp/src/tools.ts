@@ -8,6 +8,7 @@ import { read } from '../../web/worker/say';
 import { Refused, type Bridge, type Edit } from './bridge';
 import * as find from './find';
 import { hung, hungNow, moves, OFF, type Hung } from './hang';
+import { load } from './load';
 import { picture } from './picture';
 import { DOT, fieldText, overview, thingText, troubles } from './show';
 
@@ -214,6 +215,22 @@ export const TOOLS = [
 				)
 			},
 			['thing', 'table']
+		)
+	},
+	{
+		name: 'load',
+		description:
+			'Puts a .csv or .json file from the person’s campaign folder into a table, up to 1,000 rows at once. Give the file’s name and leave its rows to this tool. A row is known by the file’s first column: one of that name is changed where it differs, and another is added. For the columns it has, the file wins; what it leaves out stays. A column the table lacks is added. For a GM it stops if players could read the table.',
+		inputSchema: obj(
+			{
+				file: str('The file, best by its whole path'),
+				thing: THING,
+				table: str('The table on it, by its label'),
+				players_may_see: bool(
+					'Loads it although players can read the table: only when the person says that they may'
+				)
+			},
+			['file', 'thing', 'table']
 		)
 	},
 	{
@@ -913,10 +930,25 @@ function overlaps(v: RoomView, t: ViewThing): string[] {
 	);
 }
 
-const EDITS: Record<string, (e: Edit, a: Args) => Promise<ViewThing[]>> = {
+/** `notes` takes what is worth saying beside the draft's own lines. */
+type Editing = (e: Edit, a: Args, notes: string[]) => Promise<ViewThing[]>;
+
+async function loadFile(e: Edit, a: Args, notes: string[]): Promise<ViewThing[]> {
+	const done = await load(e, {
+		file: need(a, 'file'),
+		thing: need(a, 'thing'),
+		table: need(a, 'table'),
+		open: a.players_may_see === true
+	});
+	notes.push(...done.notes);
+	return [done.t];
+}
+
+const EDITS: Record<string, Editing> = {
 	edit_things: editThings,
 	edit_fields: editFields,
 	edit_table: editTable,
+	load: loadFile,
 	set_rules: setRules,
 	arrange
 };
@@ -943,7 +975,8 @@ async function answer(bridge: Bridge, name: string, a: Args): Promise<Content[]>
 	const edit = Object.hasOwn(EDITS, name) && EDITS[name];
 	if (edit) {
 		let touched: ViewThing[] = [];
-		const lines = await bridge.edit(async (e) => void (touched = await edit(e, a)));
+		const notes: string[] = [];
+		const lines = await bridge.edit(async (e) => void (touched = await edit(e, a, notes)));
 		const said = [...new Set(lines.map((w) => read(w)).filter(Boolean))];
 		const v = bridge.view;
 		const now = touched.flatMap((t) => v.things.find((x) => x.id === t.id) ?? []);
@@ -956,6 +989,7 @@ async function answer(bridge: Bridge, name: string, a: Args): Promise<Content[]>
 			[
 				said.length ? 'In the draft now:' : 'Nothing changes: it was so already.',
 				...said.map((x) => `- ${x}`),
+				...notes,
 				...(warn.length ? ['Look at this:', ...warn.map((x) => `- ${x}`)] : []),
 				`The draft has ${n} of at most ${CAPS.draft} changes, and nobody else sees it until apply.`
 			].join('\n')

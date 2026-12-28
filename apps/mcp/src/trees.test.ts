@@ -1,36 +1,11 @@
 // An agent and a tree in the real room: what it asks the tools for, and what the people there get.
-import { describe, expect, it, onTestFinished, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { fieldOf } from '../../web/worker/fields';
 import type { ViewField } from '../../web/worker/protocol';
-import { Claude, linkTo, Page, room, start } from '../../web/worker/testing/pages';
-import { Bridge } from './bridge';
-import { call } from './tools';
-
-declare global {
-	/** The Worker's bindings, which only its own types know, and nothing here asks for. */
-	interface Env {}
-}
+import { Page, room, start } from '../../web/worker/testing/pages';
+import { agentOf, type Agent } from '../testing/agent';
 
 start();
-
-/** Lets this page's agent in, and keeps all that it is ever told. */
-async function agentOf(page: Page, name: string) {
-	const bridge = new Bridge();
-	onTestFinished(() => bridge.leave());
-	const heard: string[] = [];
-	const use = async (tool: string, args: object, fails: boolean) => {
-		const { content, isError } = await call(bridge, tool, args as Record<string, unknown>);
-		const said = content.map((c) => (c.type === 'text' ? c.text : '')).join('\n');
-		heard.push(said);
-		expect(!!isError, said).toBe(fails);
-		return said;
-	};
-	const does = (tool: string, args: object = {}) => use(tool, args, false);
-	const refused = (tool: string, args: object) => use(tool, args, true);
-	await does('join', { link: linkTo(name, await Claude.key(page)) });
-	return { bridge, heard, does, refused };
-}
-type Agent = Awaited<ReturnType<typeof agentOf>>;
 
 const NAMES = ['Fireseed', 'Blastwave', 'Icewall', 'Stormcall'];
 /** A field of this thing, set as `edit_fields` takes it. */

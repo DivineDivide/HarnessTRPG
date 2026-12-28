@@ -7,6 +7,7 @@ import type {
 	RoomView,
 	ServerMessage
 } from '../../web/worker/protocol';
+import { CAPS } from '../../web/worker/caps';
 import { read, type Words } from '../../web/worker/say';
 
 /** Refused, in words that Claude can act on. */
@@ -211,6 +212,11 @@ export class Bridge {
 
 	private async ask(m: Unsent<FromClaude>): Promise<Answer> {
 		const sent = JSON.stringify({ ...m, mid: crypto.randomUUID() });
+		// The room cuts off whoever sends more, without a word.
+		if (sent.length > CAPS.message)
+			throw new Refused(
+				'That is more than the room takes at once. Apply what the draft holds first, or do it in parts, each applied before the next.'
+			);
 		// Once more on a new socket: the room does a draft once, however often it is sent.
 		for (let again = false; ; again = true) {
 			await this.connect();
