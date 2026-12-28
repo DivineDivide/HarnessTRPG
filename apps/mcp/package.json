@@ -1,6 +1,6 @@
 {
 	"name": "harness-trpg-mcp",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"description": "Lets your own agent into a HarnessTRPG room: it reads what you see there, and changes it when you ask.",
 	"license": "AGPL-3.0-or-later",
 	"repository": {
