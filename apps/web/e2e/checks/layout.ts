@@ -1,5 +1,5 @@
 import { byHand, open as visit } from '../cellar';
-import { BASE, make, ok, soon, test, wait, type At, type Person } from '../lib';
+import { BASE, NEWEST, make, ok, soon, test, wait, type At, type Person } from '../lib';
 
 test('arranging a sheet', async ({ person }) => {
 	const f = (id, label, kind, value, more = {}) => ({ id, label, kind, value, ...more });
@@ -360,7 +360,7 @@ test('arranging a sheet', async ({ person }) => {
 	);
 	ok('1 and 2 switch tabs', true);
 	await a.click(`${W('Alice')} [aria-label="Roll Shoot"]`);
-	await a.until(`/Shoot/.test(document.querySelector('[role=log] li')?.textContent)`, 'rolled');
+	await a.until(`/Shoot/.test(${NEWEST})`, 'rolled');
 	ok('the Move rolls from its button', true);
 
 	// In play: pan, zoom, fit, remembered by tab; long text scrolls in its box.

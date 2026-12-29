@@ -14,6 +14,10 @@ const PATIENCE = 10_000;
 
 export const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
+/** The box in which people say things and roll dice, and an expression for the newest line. */
+export const BOX = '.side .box input';
+export const NEWEST = `[...document.querySelectorAll('[role=log] [role=group]')].at(-1)?.ariaLabel`;
+
 export type At = [x: number, y: number];
 /** CSS, or `css|text` for the one element that says just that. */
 type Where = string | At;
@@ -82,6 +86,9 @@ const still = (element: string, fx: number, fy: number) => `(async () => {
 		await new Promise(requestAnimationFrame);
 	}
 })()`;
+
+/** The tab of the chat. */
+export const CHAT = '.side .tabs button:last-child';
 
 const NATIVE = `[
 	...[...document.querySelectorAll('select,datalist,dialog,progress,meter,input[type=checkbox]:not(.looks *),input[type=radio]:not(.looks *),input[type=number],input[type=range],[title]')],
@@ -244,11 +251,17 @@ async function join(browser: Browser, info: TestInfo, name: string, screen: Scre
 			),
 		/** Opens a system from the lobby's shelf. */
 		book: (title: string) => click(`.book .title|${title}`),
-		/** The log, latest first. */
+		/** The log, latest first, each line in one sentence however it is drawn. */
 		log: () =>
 			js(
-				`[...document.querySelectorAll('[role=log] li')].map(l=>l.querySelector('div').textContent.replace(/\\s+/g,' ').trim())`
+				`[...document.querySelectorAll('[role=log] [role=group]')].map(l=>l.ariaLabel.replace(/\\s+/g,' ').trim()).reverse()`
 			) as Promise<string[]>,
+		/** Says something in the chat, or rolls, and goes back to the detail. */
+		say: async (text: string) => {
+			await click(CHAT);
+			await type(BOX, text);
+			await click('.side .tabs button:first-child');
+		},
 		/** The name of what the detail shows. */
 		detail: () =>
 			js(

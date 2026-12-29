@@ -85,7 +85,7 @@ test('the room goes away and comes back', async ({ person }) => {
 	const chip = await g.js(`document.querySelector('.toast').textContent.trim()`);
 	ok('and counts what it kept', /Offline · 2 unsent/.test(chip), chip);
 	await g.shot('d-offline');
-	await g.type('.side section input', '1d6');
+	await g.say('1d6');
 	await wait(50);
 	await soon('a roll is not kept for later', async () =>
 		(await g.js(`document.querySelector('.toast').textContent.trim()`)).includes('2 unsent')

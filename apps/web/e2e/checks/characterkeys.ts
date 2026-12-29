@@ -1,5 +1,5 @@
 import { byHand, open } from '../cellar';
-import { make, ok, soon, test, type Person } from '../lib';
+import { BOX, CHAT, make, ok, soon, test, type Person } from '../lib';
 
 const J = JSON.stringify;
 const sheet = (name: string, more: object = {}) => ({
@@ -86,7 +86,8 @@ test('] and [ walk through the characters', async ({ person }) => {
 	await press(gm, ']', 'Rumours, Ogre · Ogre');
 
 	// In a text box they are the text's.
-	await gm.click('[aria-label="Dice to roll"]');
+	await gm.click(CHAT);
+	await gm.click(BOX);
 	for (const key of [']', '[']) await gm.key(key);
 	const typed = await gm.js(`document.activeElement.value`);
 	ok('in a text box they type a bracket', typed === '][', typed);

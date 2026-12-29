@@ -34,6 +34,10 @@ export class Desk {
 	arranging = $state('');
 	left = $state(true);
 	right = $state(true);
+	/** The right pane shows the chat, and not the detail. */
+	chat = $state(false);
+	/** What the chat shows. */
+	kinds = $state({ action: true, chat: true, dice: true });
 	/** The playground's size. */
 	width = $state(0);
 	height = $state(0);
@@ -56,14 +60,17 @@ export class Desk {
 			this.folded = kept.folded ?? {};
 			this.tabs = kept.tabs ?? {};
 			this.views = kept.views ?? {};
+			this.chat = kept.chat ?? false;
+			this.kinds = { ...this.kinds, ...kept.kinds };
 		}
 		this.left = !this.narrow && (kept?.left ?? true);
 		this.right = !this.narrow && (kept?.right ?? true);
 	}
 
 	keep(): void {
-		const { wins, selected, folded, tabs, views, left, right } = this;
-		const kept = JSON.stringify({ wins, selected, folded, tabs, views, left, right });
+		const { wins, selected, folded, tabs, views, left, right, chat, kinds } = this;
+		const all = { wins, selected, folded, tabs, views, left, right, chat, kinds };
+		const kept = JSON.stringify(all);
 		try {
 			localStorage.setItem(this.key, kept);
 		} catch {
