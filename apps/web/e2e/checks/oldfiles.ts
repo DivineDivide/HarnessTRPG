@@ -157,7 +157,7 @@ test('an old sheet opens as a room, and a workbook joins it', async ({ person },
 	// Its button and its clock play the old rules.
 	const latest = async () => (await g.log())[0] ?? '';
 	const [cur, qty] = ['(\\d+)', 'Inventory Healing potion: Qty 2 → 1'];
-	await g.click('.window [aria-label="Use Drink potion"]');
+	await g.click('.window [aria-label="Roll Drink potion"]');
 	const drunk = async () =>
 		new RegExp(`Drink potion · Mira: HP 7/12 → ${cur}/12, ${qty} \\(1d6=(\\d)\\)$`).exec(
 			await latest()

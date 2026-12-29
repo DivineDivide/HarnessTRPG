@@ -183,6 +183,8 @@ export default {
 	'Use {move}': '使用 {move}',
 	Use: '使用',
 	'{what} changes': '{what} 改變',
+	'Rolls {dice}': '擲 {dice}',
+	'Result: {result}': '結果：{result}',
 	'{does} (if {cond})': '{does}（若 {cond}）',
 	'A token is marked in {place}': '{place} 裡有棋子被標記',
 	'The group arrives in {place}': '隊伍抵達 {place}',

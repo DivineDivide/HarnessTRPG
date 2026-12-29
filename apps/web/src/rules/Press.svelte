@@ -4,7 +4,8 @@
 	import { say } from '../../worker/say';
 	import type { Game } from '../game.svelte';
 	import { t, told } from '../text';
-	import { hints } from './hint';
+	import { brief, hints, rolling } from './hint';
+	import Icon from '../Icon.svelte';
 
 	/**
 	 * What one presses to use a Move, or a button in a row of a table. It says what a press will
@@ -17,7 +18,7 @@
 		text,
 		name,
 		id,
-		spelled = false
+		lines: shown = ''
 	}: {
 		game: Game;
 		thing: ViewThing;
@@ -27,26 +28,31 @@
 		/** What is pressed: the Move, or the button and its row. */
 		name?: string;
 		id?: string;
-		/** What its rules do stands under it, where there is room for that. */
-		spelled?: boolean;
+		/** What a press does stands under it where there is room: in brief, or every formula. */
+		lines?: '' | 'brief' | 'whole';
 	} = $props();
 	const uid = $props.id();
 
-	const field = $derived(cell ? undefined : fieldOf(thing, 'Dice'));
-	const dice = $derived(field && !field.off ? String(field.value ?? '').trim() : '');
+	const words = (label: string) => {
+		const field = cell ? undefined : fieldOf(thing, label);
+		return field && !field.off ? String(field.value ?? '').trim() : '';
+	};
+	const dice = $derived(words('Dice'));
+	const rules = $derived(cell ? thing.presses?.[cell.column.id] : thing.does?.rules);
 	/** Of a Move that this person may only press, its dice aren't known here. */
-	const rolls = $derived(!cell && (!!dice || !thing.inside));
+	const rolls = $derived(!cell && (!!dice || !thing.inside || rolling(rules)));
 	const dead = $derived.by(() => {
 		if (cell) return cell.row.dead?.[cell.column.id];
 		if (!thing.use) return say("{thing} isn't yours to use.", { thing: thing.name });
 		return thing.does?.dead;
 	});
-	const lines = $derived(
-		hints(game, thing, cell ? thing.presses?.[cell.column.id] : thing.does?.rules, cell?.field.id)
-	);
-	const tip = $derived(
-		[dead && told(dead), ...(spelled ? [] : [dice, ...lines])].filter(Boolean).join('\n')
-	);
+	const lines = $derived.by(() => {
+		if (shown === 'whole') return hints(game, thing, rules);
+		// Where they stand under it, the Move's own dice stand beside it.
+		const its = { dice: shown ? '' : dice, result: words('Result'), table: cell?.field.id };
+		return brief(game, thing, rules, its);
+	});
+	const tip = $derived([dead && told(dead), ...(shown ? [] : lines)].filter(Boolean).join('\n'));
 	const label = $derived.by(() => {
 		if (cell || !name) return name;
 		return rolls ? t('Roll {move}', { move: name }) : t('Use {move}', { move: name });
@@ -67,14 +73,15 @@
 	class:main={!cell}
 	aria-disabled={!!dead}
 	aria-label={label}
-	aria-describedby={spelled && lines.length ? `${uid}-does` : undefined}
+	aria-describedby={shown && lines.length ? `${uid}-does` : undefined}
 	data-tip={tip || undefined}
 	data-hold
 	onclick={press}
 >
+	{#if rolls}<Icon name="move" />{/if}
 	{text ?? (rolls ? t('Roll') : t('Use'))}
 </button>
-{#if spelled && lines.length}
+{#if shown && lines.length}
 	<ul id="{uid}-does" class="muted">
 		{#each lines as line, i (i)}<li>{line}</li>{/each}
 	</ul>

@@ -32,8 +32,8 @@ export type Rolled = { dice: string; shows: string; total: number; faces: Face[]
 const MOST = 100;
 
 /** How a term is written, its numbers worked out, so (Level)d6 is 3d6. */
-export function label(t: Term): string {
-	const opt = (s: string, v?: number) => (v === undefined ? '' : `${s}${v}`);
+export function label(t: Parts<number | string> & Pick<Term, 'k' | 'how'>): string {
+	const opt = (s: string, v?: number | string) => (v === undefined ? '' : `${s}${v}`);
 	if (t.k === 'df') return `${t.n}dF`;
 	if (t.k === 'b' || t.k === 'p') return `${t.k}${t.n}`;
 	if (t.k === 'a') return `${t.n}a${t.again}${opt('m', t.sides)}${opt('k', t.at)}`;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ViewThing } from '../../worker/protocol';
 import type { Game } from '../game.svelte';
-import { causeOf, causes, drivenBy, example, hints, whenOf } from './hint';
+import { brief, causeOf, causes, drivenBy, example, hints, rolling, whenOf } from './hint';
 
 const thing = (id: string, name: string, kind: string, more: object = {}) =>
 	({ id, name, kind, parent: 'room', inside: true, fields: [], ...more }) as unknown as ViewThing;
@@ -58,6 +58,51 @@ describe('what a press says it does', () => {
 
 	it('leaves out what this page was never sent', () => {
 		expect(hints(game, drink, [{ on: 'gone', field: 'hp' }])).toEqual([]);
+	});
+});
+
+describe('what a press comes to, in brief', () => {
+	const fates = `@omens = ${Array(4).fill('MID("-o+",1dF+2,1)').join('&')}`;
+	const cast = { on: 'wren', field: 'omens', then: [fates, '@omens = @omens&" = "&@sum'] };
+	const boon = { on: 'wren', field: 'boons', then: ['@boons = 1-@boons'] };
+	const wren = thing('wren', 'Wren', 'character', {
+		fields: [
+			{ id: 'omens', label: 'Omens', kind: 'text', value: '' },
+			{ id: 'boons', label: 'Boons', kind: 'number', value: 0 }
+		]
+	});
+	const move = thing('cast', 'Cast', 'move', { parent: 'wren' });
+	const at = { ...game, things: new Map([...game.things, ['wren', wren]]) } as Game;
+
+	it('counts the dice a rule writes into a text, and names the result', () => {
+		expect(brief(at, move, [cast], { result: '{Sum}' })).toEqual(['Rolls 4dF', 'Result: Sum']);
+		expect(rolling([cast])).toBe(true);
+	});
+
+	it('is no roll where a rule only switches', () => {
+		expect(brief(at, move, [boon])).toEqual(['Boons changes']);
+		expect(rolling([boon])).toBe(false);
+	});
+
+	it('says what changes and leaves out by how much', () => {
+		const hurt = { on: 'bo', field: 'hp', if: '1d6>3', then: ['@hp -= 1d6+(@hp)d4kh1', '@hp -='] };
+		expect(brief(at, move, [hurt, boon], { dice: '1d20+{HP}' })).toEqual([
+			'Rolls 1d20+{HP}, 2d6, (HP)d4kh1',
+			'Bo: HP changes',
+			'Boons changes'
+		]);
+	});
+
+	it('names a column’s table, but not to a button in the same row', () => {
+		const eats = { on: 'mira', field: 'bag', column: 'qty', then: ['@qty -= 1'] };
+		expect(brief(game, drink, [eats])).toEqual(['Bag: Qty changes']);
+		expect(brief(game, mira, [eats], { table: 'bag' })).toEqual(['Qty changes']);
+	});
+
+	it('tells nothing of dice this person may not read', () => {
+		const rules = [{ on: 'wren', field: 'omens' }];
+		expect(brief(at, move, rules)).toEqual(['Omens changes']);
+		expect(rolling(rules)).toBe(false);
 	});
 });
 
