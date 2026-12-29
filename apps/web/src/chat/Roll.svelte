@@ -85,6 +85,10 @@
 		gap: 10px;
 		min-height: 36px;
 	}
+	/* Words that don't fit beside their dice stand under them. */
+	.came:has(.long) {
+		flex-wrap: wrap;
+	}
 	.dice {
 		display: flex;
 		flex-wrap: wrap;
@@ -107,6 +111,7 @@
 		flex: 0 1 auto;
 		min-width: 0;
 		font-size: 17px;
+		margin-left: auto;
 		line-height: 1.2;
 		overflow-wrap: anywhere;
 	}
