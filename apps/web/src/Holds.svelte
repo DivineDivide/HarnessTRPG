@@ -18,6 +18,23 @@
 
 	const moves = $derived(all.filter((x) => x.kind === 'move'));
 	const rest = $derived(all.filter((x) => x.kind !== 'move'));
+	let grid = $state<HTMLElement>();
+	/** The icon that the keyboard moves. */
+	let moving = '';
+
+	function step(x: ViewThing, by: -1 | 1) {
+		const at = rest.indexOf(x);
+		if (!rest[at + by]) return;
+		moving = x.id;
+		const before = rest[by < 0 ? at - 1 : at + 2]?.id ?? null;
+		game.send({ t: 'move', id: x.id, to: thing.id, before });
+	}
+	// An icon that is put elsewhere in the page loses the keyboard.
+	$effect(() => {
+		void rest;
+		const icon = moving && grid?.querySelector<HTMLElement>(`[data-drop="${moving}"]`);
+		if (icon && document.activeElement === document.body) icon.focus({ preventScroll: true });
+	});
 	const dice = (move: ViewThing) => String(fieldOf(move, 'Dice')?.value ?? '');
 </script>
 
@@ -29,8 +46,10 @@
 	</div>
 {/each}
 {#if rest.length}
-	<div class="grid">
-		{#each rest as x (x.id)}<ThingButton {game} thing={x} look="icon" />{/each}
+	<div class="grid" data-order={thing.id} bind:this={grid}>
+		{#each rest as x (x.id)}
+			<ThingButton {game} thing={x} look="icon" onstep={(by) => step(x, by)} />
+		{/each}
 	</div>
 {/if}
 

@@ -83,6 +83,43 @@ describe('Tree', () => {
 		expect([b.x, b.y]).toEqual([1, 0]);
 	});
 
+	it('pastes a copy into another thing, whose it then is', () => {
+		const { tree, root, mill, a, b, pack, rope } = table();
+		pack.owner = 'alice';
+		tree.offMap(b);
+		const [inBob, onMap, inRoom, player] = [
+			tree.copy(pack, b),
+			tree.copy(rope, mill),
+			tree.copy(a, root),
+			tree.copy(b, mill)
+		];
+		expect([inBob.parent, inBob.owner, tree.ownerOf(inBob)]).toEqual([b.id, undefined, 'bob']);
+		expect(tree.children(inBob.id).map((t) => t.name)).toEqual(['Rope']);
+		expect([onMap.parent, onMap.x, onMap.y]).toEqual([mill.id, 1, 0]);
+		expect([inRoom.parent, inRoom.x, inRoom.owner]).toEqual([root.id, undefined, 'alice']);
+		expect(player.x).toBeUndefined();
+		// Into itself is a copy inside the original, and no circle.
+		expect(tree.children(tree.copy(pack, pack).id).map((t) => t.name)).toEqual(['Rope']);
+	});
+
+	it('orders what a thing holds, however often', () => {
+		const { tree, pack, rope, add } = table();
+		const [map, key, lamp] = ['Map', 'Key', 'Lamp'].map((x) => add('item', x, pack));
+		const order = () =>
+			tree
+				.children(pack.id)
+				.map((t) => t.name)
+				.join();
+		tree.order(lamp, rope);
+		expect(order()).toBe('Lamp,Rope,Map,Key');
+		tree.order(rope, key);
+		expect(order()).toBe('Lamp,Map,Rope,Key');
+		tree.order(lamp);
+		expect(order()).toBe('Map,Rope,Key,Lamp');
+		for (let i = 0; i < 200; i++) tree.order(i % 2 ? map : rope, key);
+		expect(order()).toBe('Rope,Map,Key,Lamp');
+	});
+
 	it('knows where the group is, for each person as far as they may go', () => {
 		const { tree, root, mill, add } = table();
 		const cellar = add('scene', 'Cellar', mill);

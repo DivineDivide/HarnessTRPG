@@ -228,8 +228,8 @@ export type ServerMessage =
 	| { t: 'live'; by: string; m: LiveMessage }
 	/** About this page's connection for pointers. */
 	| { t: 'rtc'; m: RtcDown }
-	/** `named` came with its name, so nobody is about to type one. */
-	| { t: 'made'; id: string; named?: true }
+	/** `named` came with its name, so nobody is about to type one. `pasted` may be pasted again. */
+	| { t: 'made'; id: string; named?: true; pasted?: true }
 	/** What a table may add from its source, for the search that asked. */
 	| { t: 'offers'; of: string; offers: Offers }
 	| { t: 'show'; id: string }

@@ -2,6 +2,7 @@
 	import { untrack } from 'svelte';
 	import { ACCOUNTS } from './accounts';
 	import CharacterKeys from './CharacterKeys.svelte';
+	import CopyKeys from './CopyKeys.svelte';
 	import Detail from './Detail.svelte';
 	import Asks from './claude/Asks.svelte';
 	import Adding from './files/Adding.svelte';
@@ -195,9 +196,15 @@
 	<Asks {game} />
 	<Notice {game} />
 	<CharacterKeys {game} />
+	<CopyKeys {game} />
 
 	{#if game.carried && !game.carried.land?.at}
-		<div class="ghost" style:left="{game.carried.x}px" style:top="{game.carried.y}px">
+		<div
+			class="ghost"
+			class:between={game.carried.land?.gap}
+			style:left="{game.carried.x}px"
+			style:top="{game.carried.y}px"
+		>
 			<ThingButton {game} thing={game.carried.thing} look="icon" />
 		</div>
 	{/if}
@@ -337,6 +344,10 @@
 		opacity: 0.92;
 		transform: translate(-50%, -50%);
 		pointer-events: none;
+	}
+	/* The line that shows where it goes is under it. */
+	.ghost.between {
+		opacity: 0.5;
 	}
 	.ghost :global(.thing) {
 		width: 100%;

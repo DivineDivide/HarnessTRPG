@@ -12,7 +12,8 @@
 		thing,
 		look,
 		tray,
-		tip
+		tip,
+		onstep
 	}: {
 		game: Game;
 		thing: ViewThing;
@@ -21,6 +22,8 @@
 		tray?: string;
 		/** Said in place of its kind and owner, where something else matters more. */
 		tip?: string;
+		/** Moves this icon among those beside it. */
+		onstep?: (by: -1 | 1) => void;
 	} = $props();
 
 	const on = $derived(game.selected?.id === thing.id);
@@ -41,6 +44,7 @@
 			.join(', ')
 	);
 	const called = $derived(thing.marked ? t('{thing}, marked', { thing: thing.name }) : thing.name);
+	const line = $derived(look === 'icon' ? game.carried?.land?.gap?.line : undefined);
 	let touched = false;
 
 	function down(e: PointerEvent) {
@@ -72,9 +76,16 @@
 		ArrowDown: [0, 1]
 	};
 
-	/** On a token, Space selects, and the arrows move what is selected. */
+	/** On a token, Space selects, and the arrows move what is selected; so they do an icon. */
 	function keys(e: KeyboardEvent) {
-		if (look !== 'token' || e.metaKey || e.ctrlKey || e.altKey) return;
+		if (e.metaKey || e.ctrlKey || e.altKey) return;
+		if (look === 'icon') {
+			const [by] = STEPS[e.key] ?? [0];
+			if (!by || !on || !thing.take || !onstep) return;
+			e.preventDefault();
+			return onstep(by as -1 | 1);
+		}
+		if (look !== 'token') return;
 		const step = on && thing.take && STEPS[e.key];
 		if (e.key === ' ') game.desk.select(thing.id);
 		else if (!step) return;
@@ -98,6 +109,8 @@
 	class="thing {look}"
 	class:on
 	class:over={game.carried?.over === thing.id}
+	class:before={line?.id === thing.id && line.side === 'before'}
+	class:after={line?.id === thing.id && line.side === 'after'}
 	class:hidden
 	class:person={thing.kind === 'character'}
 	class:mine={thing.owner === game.me.id}
@@ -198,6 +211,12 @@
 	}
 	.icon .name {
 		overflow-wrap: anywhere;
+	}
+	.icon.before {
+		box-shadow: -3px 0 0 var(--red);
+	}
+	.icon.after {
+		box-shadow: 3px 0 0 var(--red);
 	}
 	.icon img,
 	.icon :global(svg.icon) {

@@ -10,6 +10,8 @@ export interface Shortcut {
 	once?: true;
 	/** It also runs while a text box has the cursor. */
 	typing?: true;
+	/** Where it says no, the keys stay the browser's. */
+	when?: () => boolean;
 }
 
 /** The shortcuts of whatever is on the screen now. */
@@ -71,7 +73,9 @@ export function press(e: KeyboardEvent): void {
 		const name = [mod && 'mod', e.shiftKey && key !== '?' && 'shift', key]
 			.filter(Boolean)
 			.join('+');
-		return [...shortcuts].filter((s) => s.keys === name && (s.typing || !typing)).at(-1);
+		return [...shortcuts]
+			.filter((s) => s.keys === name && (s.typing || !typing) && (s.when?.() ?? true))
+			.at(-1);
 	};
 	// The place comes second: where Z is typed at the place of [, ⌘Z still takes back.
 	const hit = find(BRACKETS[key] ?? key) ?? find(BRACKETS[e.code]);

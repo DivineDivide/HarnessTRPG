@@ -328,14 +328,37 @@ export class Tree {
 		if (t.id === to.id || this.holders(to).some((h) => h.id === t.id))
 			throw new TableError(say("{thing} can't go inside itself.", { thing: t.name }));
 		const moved = this.edit(t);
-		// Handed over, it becomes its new holder's. A character stays its player's anywhere.
-		if (moved.parent !== to.id && t.kind !== 'character' && this.ownerOf(to)) delete moved.owner;
+		if (moved.parent !== to.id) this.handOver(moved, to);
 		this.place(moved, to, at);
 		return moved;
 	}
 
-	/** A copy of it and everything inside, beside the original. What names a copied thing names its copy. */
-	copy(t: Thing): ThingData {
+	/** Handed over, it becomes its new holder's. A character stays its player's anywhere. */
+	private handOver(t: ThingData, to: Thing): void {
+		if (t.kind !== 'character' && this.ownerOf(to)) delete t.owner;
+	}
+
+	/** Puts it before another that its holder holds, or last. */
+	order(t: Thing, next?: Thing): void {
+		const moved = this.edit(t);
+		moved.n = ++this.last;
+		if (!next) return;
+		const beside = this.children(t.parent!).filter((x) => x.id !== t.id);
+		const at = beside.findIndex((x) => x.id === next.id);
+		const from = beside[at - 1]?.n ?? next.n - 2;
+		const n = (from + next.n) / 2;
+		if (from < n && n < next.n) moved.n = n;
+		else {
+			// Halved some fifty times, the gap is used up: those after it move on instead.
+			for (const x of beside.slice(at)) this.edit(x).n = ++this.last;
+		}
+	}
+
+	/**
+	 * A copy of it and everything inside, beside the original or in `to`. What names a copied thing
+	 * names its copy.
+	 */
+	copy(t: Thing, to?: Thing): ThingData {
 		if (!t.parent) throw new TableError(say("The room can't be copied."));
 		const inside = this.inside(t);
 		const ids = new Map([t, ...inside].map((x) => [x.id, newId()]));
@@ -347,8 +370,10 @@ export class Tree {
 			visited: undefined,
 			marked: undefined
 		});
-		const made = this.graft([t, ...inside].map(twin), this.get(t.parent));
-		if (t.x === undefined) this.offMap(made);
+		const parent = to ?? this.get(t.parent);
+		const made = this.graft([t, ...inside].map(twin), parent);
+		if (parent.id !== t.parent) this.handOver(made, parent);
+		else if (t.x === undefined) this.offMap(made);
 		return made;
 	}
 
