@@ -47,7 +47,12 @@ export const things = {
 		};
 	},
 
-	move(table: Table, v: Viewer, m: { id: string; to: string; x?: number; y?: number }): Result {
+	/** `before` names what it goes before there, and null is last. */
+	move(
+		table: Table,
+		v: Viewer,
+		m: { id: string; to: string; x?: number; y?: number; before?: string | null }
+	): Result {
 		const { tree } = table;
 		const t = table.seen(v, m.id);
 		const to = table.seen(v, m.to);
@@ -63,6 +68,13 @@ export const things = {
 		// hidden scene, and its name must not reach the log.
 		const saw = table.readers((r) => tree.sees(r, t) && tree.sees(r, from));
 		tree.move(t, to, m.x === undefined || m.y === undefined ? undefined : { x: m.x, y: m.y });
+		if (m.before !== undefined) {
+			const beside = tree.children(to.id).filter((x) => x.id !== t.id && tree.sees(v, x));
+			tree.order(
+				t,
+				beside.find((x) => x.id === m.before)
+			);
+		}
 		if (from.id === to.id) return {};
 		const names = { thing: link(t), from: link(from), to: link(to) };
 		return {
@@ -75,13 +87,15 @@ export const things = {
 		};
 	},
 
-	copy(table: Table, v: Viewer, m: { id: string }): Result {
+	/** Beside the original, or pasted into `to`. */
+	copy(table: Table, v: Viewer, m: { id: string; to?: string }): Result {
 		const from = table.edited(v, m.id);
-		if (from.parent) table.edited(v, from.parent);
-		const t = table.tree.copy(from);
+		const holder = m.to ?? from.parent;
+		const to = holder ? table.edited(v, holder) : undefined;
+		const t = table.tree.copy(from, to);
 		const line = say('copies {thing}', { thing: link(t) });
 		return {
-			reply: { t: 'made', id: t.id },
+			reply: { t: 'made', id: t.id, ...(m.to !== undefined && { pasted: true }) },
 			log: table.tell(v, (r) => (table.tree.sees(r, t) ? line : undefined))
 		};
 	},

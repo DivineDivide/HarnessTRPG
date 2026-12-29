@@ -129,6 +129,44 @@ describe('Table', () => {
 		expect(JSON.stringify([table.view('alice'), heard.alice])).not.toContain('cellar');
 	});
 
+	it('tells of a pasted copy only those who see it', () => {
+		const { id, send, table } = game();
+		send('gina', { t: 'seen', id: id('Alice'), who: ['alice'] });
+		const { reply, lines } = send('gina', {
+			...{ t: 'copy', id: id('Backpack', 'Bob') },
+			to: id('Alice')
+		} as ClientMessage);
+		expect(reply).toMatchObject({ t: 'made', pasted: true });
+		const made = (reply as { id: string }).id;
+		const sees = (as: string) => table.view(as).things.some((t) => t.id === made);
+		expect([sees('alice'), sees('bob')]).toEqual([true, false]);
+		expect([lines('alice'), lines('bob')]).toEqual([['copies Backpack'], []]);
+	});
+
+	it('lets a player order their own backpack, and tells nothing of what is hidden there', () => {
+		const { id, send, undo, steps, table } = game();
+		const pack = id('Backpack', 'Bob');
+		const made = (name: string) =>
+			(send('gina', { t: 'add', parent: pack, kind: 'item', name }).reply as { id: string }).id;
+		const [a, curse, b, c] = ['A', 'Curse', 'B', 'C'].map(made);
+		send('gina', { t: 'seen', id: curse, who: [] });
+		const order = (as: string) =>
+			table
+				.view(as)
+				.things.filter((t) => [a, curse, b, c].includes(t.id))
+				.map((t) => t.name)
+				.join();
+		const { log } = send('bob', { t: 'move', id: c, to: pack, before: a });
+		expect(log).toBeUndefined();
+		expect([order('bob'), order('gina')]).toEqual(['C,A,B', 'C,A,Curse,B']);
+		undo('bob', steps.bob.at(-1)!);
+		expect(order('bob')).toBe('A,B,C');
+		// Naming what is hidden is as naming nothing.
+		send('bob', { t: 'move', id: a, to: pack, before: curse });
+		expect(order('bob')).toBe('B,C,A');
+		expect(() => send('alice', { t: 'move', id: a, to: pack, before: b })).toThrow();
+	});
+
 	it('refuses what is not yours, and a guessed id says no more than "gone"', () => {
 		const { id, field, send } = game();
 		const refused: [string, ClientMessage, string][] = [
@@ -146,6 +184,9 @@ describe('Table', () => {
 			['bob', { t: 'rename', id: id('Torn page'), name: 'x' }, 'That is gone.'],
 			['bob', { t: 'add', parent: id('The old mill'), kind: 'item' }, "isn't yours to change"],
 			['bob', { t: 'copy', id: id('Bob') }, "The old mill isn't yours"],
+			['bob', { t: 'copy', id: id('Backpack', 'Bob'), to: id('Alice') }, "Alice isn't yours"],
+			['bob', { t: 'copy', id: id('Alice'), to: id('Bob') }, "Alice isn't yours"],
+			['bob', { t: 'copy', id: id('Backpack', 'Bob'), to: id('Torn page') }, 'gone'],
 			['bob', { t: 'show', id: id('How we play') }, 'Only the GM'],
 			['bob', { t: 'save' }, 'Only the GM'],
 			['bob', { t: 'dice', rules: 'DiceBot' }, 'Only the GM'],

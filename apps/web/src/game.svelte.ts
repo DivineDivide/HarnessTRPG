@@ -8,6 +8,7 @@ import { Connection, type Line } from './connection.svelte';
 import { CELL, Desk, MIN } from './desk.svelte';
 import { save } from './files/save';
 import { Taking } from './files/taking.svelte';
+import { gapAt, type Gap } from './order';
 import { Pointers } from './pointers.svelte';
 import { squaresOf, Tokens, type Spot } from './scene/tokens.svelte';
 import { sheetSize } from './sheet/items';
@@ -23,6 +24,8 @@ interface Landing {
 	at?: Spot;
 	/** In the scene, but off its map. */
 	tray?: true;
+	/** Between which of the things held there. */
+	gap?: Gap;
 }
 
 interface Carried {
@@ -31,7 +34,7 @@ interface Carried {
 	y: number;
 	/** Where on the token it was taken hold of, in squares. */
 	hold: Spot;
-	/** The thing it is over, unless it is that one's tray. */
+	/** The thing it would go into, unless it is that one's tray. */
 	over: string;
 	land: Landing | null;
 }
@@ -52,6 +55,9 @@ const SIZE: Record<Kind, [number, number]> = {
 
 /** What a scene's tray offers of the things beside the scene: a box there is for putting things in. */
 const STANDS: ReadonlySet<Kind> = new Set<Kind>(['character', 'item']);
+
+/** What takes in a thing dropped on its token or icon. */
+const TAKES_IN: ReadonlySet<Kind> = new Set<Kind>(['character', 'backpack']);
 
 /** What every part of the room page shares: the room's things, this person's desk, and the drag. */
 export class Game {
@@ -115,6 +121,8 @@ export class Game {
 			else if (m.t === 'change' && m.log.length) this.heard();
 			if (m.t === 'made') {
 				this.desk.selected = m.id;
+				// Its name would take the cursor, and the next paste with it.
+				if (m.pasted) return;
 				// Its name is typed in the detail.
 				if (!m.named) this.desk.chat = false;
 				if (m.named) this.open(m.id);
@@ -239,16 +247,42 @@ export class Game {
 		if (thing) this.desk.open(id, sheetSize(thing, this.holds(id)) ?? this.sizeOf(thing), at);
 	}
 
+	/** Among icons, only a character or a backpack takes in what is dropped on its middle. */
+	private goesInto(hit: Element, x: number): boolean {
+		const icon = hit.closest<HTMLElement>('[data-drop]')!;
+		const kind = this.things.get(icon.dataset.drop!)?.kind;
+		const { left, width } = icon.getBoundingClientRect();
+		const middle = Math.abs((x - left) / width - 0.5) < 0.25;
+		return !!icon.closest('[data-order] *') && middle && TAKES_IN.has(kind!);
+	}
+
+	/** The place among these icons where it would stand, or null where it stands already. */
+	private between(icons: HTMLElement, thing: ViewThing, x: number, y: number): Landing | null {
+		const all = [...icons.querySelectorAll<HTMLElement>('[data-drop]')].map((el) => {
+			const { left, right, top, bottom } = el.getBoundingClientRect();
+			return { id: el.dataset.drop!, left, right, top, bottom };
+		});
+		const here = all.findIndex((b) => b.id === thing.id);
+		const gap = gapAt(
+			all.filter((b) => b.id !== thing.id),
+			x,
+			y
+		);
+		if (here >= 0 && (!gap || gap.before === (all[here + 1]?.id ?? null))) return null;
+		return { on: icons.dataset.order!, gap };
+	}
+
 	/** What a dragged thing would land on at this point of the screen. */
 	private landing({ thing, x, y, hold }: Omit<Carried, 'over' | 'land'>): Landing | null {
 		const hit = document.elementFromPoint(x, y);
 		const tray = hit?.closest<HTMLElement>('[data-tray]');
 		if (tray) return { on: tray.dataset.tray!, tray: true };
+		const icons = hit?.closest<HTMLElement>('[data-order]');
+		if (icons && !this.goesInto(hit!, x)) return this.between(icons, thing, x, y);
 		let el = hit?.closest<HTMLElement>('[data-drop]');
 		const map = el?.closest<HTMLElement>('[data-map]');
 		if (el && map && el !== map) {
-			const target = this.things.get(el.dataset.drop!)?.kind;
-			const into = target === 'character' || target === 'backpack';
+			const into = TAKES_IN.has(this.things.get(el.dataset.drop!)!.kind);
 			// On a map things stand side by side: walking up to someone isn't climbing into their
 			// pockets, and only a character or a backpack takes in what is dropped on its token.
 			if (el.dataset.drop === thing.id || thing.kind === 'character' || !into) el = map;
@@ -279,7 +313,8 @@ export class Game {
 
 	carry(thing: ViewThing, x: number, y: number, hold: Spot = { x: 0.5, y: 0.5 }): void {
 		const land = this.landing({ thing, x, y, hold });
-		this.carried = { thing, x, y, hold, land, over: land?.tray ? '' : (land?.on ?? '') };
+		const stays = land?.tray || (land?.gap && land.on === thing.parent);
+		this.carried = { thing, x, y, hold, land, over: stays ? '' : (land?.on ?? '') };
 		if (land?.at && land.on === thing.parent) this.tokens.drag(thing, land.at);
 	}
 
@@ -296,8 +331,9 @@ export class Game {
 			if (!lies) this.send({ t: 'offMap', id: thing.id, to: land.on });
 		} else if (land.cell && land.on === thing.parent) {
 			this.tokens.put(thing, land.cell);
-		} else if (land.on !== thing.parent) {
-			this.send({ t: 'move', id: thing.id, to: land.on, ...land.cell });
+		} else if (land.gap || land.on !== thing.parent) {
+			const before = land.gap && { before: land.gap.before };
+			this.send({ t: 'move', id: thing.id, to: land.on, ...land.cell, ...before });
 			delete this.desk.folded[land.on];
 		}
 	}

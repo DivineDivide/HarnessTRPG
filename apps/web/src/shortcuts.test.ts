@@ -50,3 +50,15 @@ test('while nothing means them, the brackets are the browser’s', () => {
 	expect(on('[', 'BracketLeft')).toBe('free');
 	expect(on('{', 'BracketLeft', true)).toBe('free');
 });
+
+test('a shortcut that says no leaves its keys to the browser', () => {
+	const on = pressing('mod+z');
+	let means = false;
+	let ran = 0;
+	ends.push(shortcut({ keys: 'mod+c', run: () => ran++, when: () => means }));
+	expect(on('c', 'KeyC')).toBe('free');
+	expect(ran).toBe(0);
+	means = true;
+	expect(on('c', 'KeyC')).not.toBe('free');
+	expect(ran).toBe(1);
+});

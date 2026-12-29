@@ -124,6 +124,11 @@ export default {
 	'Open window': '開啟視窗',
 	'Show to everyone': '給所有人看',
 	Copy: '建立副本',
+	'Copy what is selected': '複製選取的東西',
+	'Paste the copy': '貼上複製的東西',
+	'Copied {thing}. {keys} pastes it into what is selected.':
+		'已複製 {thing}。按 {keys} 會貼到選取的東西裡。',
+	'What was copied is gone.': '複製的東西已經不在了。',
 	'Remove…': '移除…',
 	'Remove {thing}': '移除 {thing}',
 	'Remove {thing} and all it holds': '移除 {thing} 和裡面的所有東西',
