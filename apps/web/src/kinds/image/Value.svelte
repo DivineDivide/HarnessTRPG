@@ -9,6 +9,8 @@
 	import { Soon } from '../soon.svelte';
 	import { Typed } from '../typed.svelte';
 	import TypedInput from '../TypedInput.svelte';
+	import { ICONS } from './icons';
+	import PickIcon from './PickIcon.svelte';
 	import { upload } from './upload';
 
 	let { game, thing, field, id }: ValueProps = $props();
@@ -18,10 +20,12 @@
 		() => valueOf(field) as string
 	);
 	const kept = $derived(address.value.startsWith('/api/pictures/'));
+	const icon = $derived(ICONS.find((x) => x.address === address.value));
+	const stands = $derived(icon ? t(icon.name) : kept ? t('Kept here') : 'https://…');
 	const typed = new Typed(
 		() => ({ game, thing, field }),
-		// The address of a picture kept here says nothing to a person.
-		() => (kept ? '' : address.value),
+		// The address of a picture kept here, or of an icon, says nothing to a person.
+		() => (kept || icon ? '' : address.value),
 		(text) => {
 			address.show(text);
 			return text;
@@ -86,6 +90,7 @@
 		ondragleave={(e) => (over = e.currentTarget.contains(e.relatedTarget as Node | null))}
 		ondrop={drop}
 		onpaste={paste}
+		data-pastes
 	>
 		{#if showable(address.value)}
 			<img src={address.value} alt={name} referrerpolicy="no-referrer" />
@@ -94,9 +99,10 @@
 			<TypedInput
 				{typed}
 				{id}
-				placeholder={busy ? t('Sending…') : kept ? t('Kept here') : 'https://…'}
+				placeholder={busy ? t('Sending…') : stands}
 				tip={t('Paste or drop a picture, or type its web address.')}
 			/>
+			<PickIcon field={name} value={address.value} disabled={busy} onpick={set} />
 			<button
 				type="button"
 				class="quiet"

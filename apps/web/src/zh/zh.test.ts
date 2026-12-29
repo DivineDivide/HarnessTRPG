@@ -17,7 +17,7 @@ const slots = (phrase: string) => [...phrase.matchAll(/\{([a-z]\w*)\}/g)].map((m
 const LISTED = [
 	/^(KIND_LABEL|KIND_NAME|KIND_WORD|NEW|NEW_THING|DICE_RULES|WHY)\[/,
 	/^COLUMN_NAME\(/,
-	/^(name|label|look\.name|c\.name|ready|top)$/,
+	/^(name|label|look\.name|c\.name|icon\.name|ready|top)$/,
 	// The room's own words of why something is off, which `told` could read as well.
 	/^(field\.why|field\.offWhy|column\.offWhy|c\.offWhy)$/,
 	// What a rule's refusal is made with.
