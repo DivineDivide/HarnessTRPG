@@ -33,10 +33,12 @@
 	</form>
 	<ol role="log" aria-label={t('Log')}>
 		{#each newest as e (e.n)}
-			<li class:roll={e.roll}>
+			<li class:roll={e.kind === 'dice'}>
 				<time class="muted">{time(e.at)}</time>
 				<div>
-					{#if e.roll}<Rolled entry={e} />{:else}{t('{who}: ', { who: e.who })}{told(e.text)}{/if}
+					{#if e.kind === 'dice'}<Rolled entry={e} />{:else}{t('{who}: ', { who: e.who })}{told(
+							e.text
+						)}{/if}
 				</div>
 			</li>
 		{/each}

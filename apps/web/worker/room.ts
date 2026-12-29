@@ -370,7 +370,7 @@ export class GameRoom extends DurableObject<Env> {
 			)
 			.toArray()
 			.reverse();
-		return Table.linesFor(
+		return this.table!.linesFor(
 			person,
 			rows.map((r) => ({ ...(JSON.parse(r.line) as NewEntry), at: r.at }))
 		);
@@ -645,7 +645,12 @@ export class GameRoom extends DurableObject<Env> {
 		};
 		const log = was && {
 			who: this.table!.signed(person),
-			text: Object.fromEntries(Object.entries(was.text).map(([p, w]) => [p, reworded(w)]))
+			text: Object.fromEntries(
+				Object.entries(was.text).map(([p, w]) => [
+					p,
+					typeof w === 'object' && 'text' in w ? { ...w, text: reworded(w.text) } : reworded(w)
+				])
+			)
 		};
 		const result: Result = log ? { log } : {};
 		// Stored with nobody's name, since it is the first step's undoing and no step itself.
@@ -756,7 +761,7 @@ export class GameRoom extends DurableObject<Env> {
 			const view = this.viewFor(person);
 			const ops = diff(this.views.get(person), view);
 			this.views.set(person, view);
-			const lines = log ? Table.linesFor(person, [{ ...log, at }]) : [];
+			const lines = log ? this.table!.linesFor(person, [{ ...log, at }]) : [];
 			// Silence, not an empty message: even that would tell of something hidden.
 			messages.set(person, ops.length || lines.length ? { t: 'change', ops, log: lines } : null);
 		}

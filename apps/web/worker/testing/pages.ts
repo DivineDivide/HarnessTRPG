@@ -115,7 +115,7 @@ export class Page {
 		const t = this.thing(name);
 		return this.send({ t: 'field', id: t.id, field: fieldOf(t, 'HP')!.id, text });
 	};
-	lines = () => this.log.map((l) => `${l.who}: ${read(l.text)}`);
+	lines = () => this.log.map((l) => `${read(l.who)}: ${read(l.text)}`);
 	/** Says what this page shows. */
 	sit = (seat: Seat) => this.ws.send(JSON.stringify({ seat }));
 	/** Sends what the room passes on and never answers. */

@@ -1,6 +1,6 @@
 import type { Fixed } from '../fields';
 import { TableError } from '../limits';
-import { say, type Words } from '../say';
+import { link, say, type Words } from '../say';
 import type { Result, Table } from '../table';
 import { GM, type Thing, type Viewer, type Who } from '../tree';
 
@@ -29,7 +29,7 @@ export const access = {
 		else t.owner = table.viewer(m.owner).gm ? GM : m.owner;
 		const owner = tree.ownerOf(t);
 		const whose = !owner ? say('nobody') : owner === GM ? say('the GM') : table.nameOf(owner);
-		const line = say('{thing} now belongs to {who}', { thing: t.name, who: whose });
+		const line = say('{thing} now belongs to {who}', { thing: link(t), who: whose });
 		return { log: table.tell(v, (r) => (tree.sees(r, t) ? line : undefined)) };
 	},
 
@@ -42,14 +42,14 @@ export const access = {
 		if (who === 'all') delete t.seen;
 		else t.seen = who;
 		const line = say('{thing} is seen by {who}', {
-			thing: t.name,
+			thing: link(t),
 			who: names(table, who, say('the GM only'))
 		});
 		return {
 			log: table.tell(v, (r) => {
 				if (r.gm || r.id === v.id) return line;
 				return tree.sees(r, t) && !saw.has(r.id)
-					? say('shows {thing}', { thing: t.name })
+					? say('shows {thing}', { thing: link(t) })
 					: undefined;
 			})
 		};
@@ -63,14 +63,14 @@ export const access = {
 		const t = tree.edit(was);
 		t.open = who;
 		const line = say('{thing} is opened by {who}', {
-			thing: t.name,
+			thing: link(t),
 			who: names(table, who, say('its owner only'))
 		});
 		return {
 			log: table.tell(v, (r) => {
 				if (r.gm || r.id === v.id) return line;
 				return tree.opens(r, t) && !opened.has(r.id)
-					? say('opens {thing}', { thing: t.name })
+					? say('opens {thing}', { thing: link(t) })
 					: undefined;
 			})
 		};
@@ -84,7 +84,7 @@ export const access = {
 			throw new TableError(
 				say('Nobody else sees {thing} yet: change "Seen by" first.', { thing: t.name })
 			);
-		const line = say('shows {thing}', { thing: t.name });
+		const line = say('shows {thing}', { thing: link(t) });
 		return { show: t.id, log: table.tell(v, (r) => (table.tree.sees(r, t) ? line : undefined)) };
 	}
 };

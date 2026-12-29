@@ -6,7 +6,7 @@ import { labelOf, type Fixed } from '../fields';
 import { drawn, rowsIn, tableOf } from '../kinds/tree';
 import { TableError } from '../limits';
 import { joined, play } from '../play';
-import { say, type Words } from '../say';
+import { link, say, type Words } from '../say';
 import type { Result, Table } from '../table';
 import type { Viewer } from '../tree';
 import { editField } from './fields';
@@ -94,7 +94,7 @@ export const trees = {
 			// Alice picking on Alice needs saying once.
 			return thing.name === table.nameOf(v.id)
 				? text
-				: say('{thing}: {text}', { thing: thing.name, text });
+				: say('{thing}: {text}', { thing: link(thing), text });
 		};
 		const log = table.tell(v, (r) => {
 			const rules = did.line(r);

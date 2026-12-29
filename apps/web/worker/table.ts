@@ -8,7 +8,7 @@ import { ownWords } from './kinds/formula';
 import { tableOf } from './kinds/tree';
 import { TableError } from './limits';
 import { Buttons } from './play';
-import type { ClientMessage, DiceRules, LogEntry, ServerMessage, View } from './protocol';
+import type { ClientMessage, DiceRules, Line, LogEntry, ServerMessage, View } from './protocol';
 import { caughtUp, keepUp, typedIn } from './rows';
 import { say, type Words } from './say';
 import { deep, readSystem, type SystemFile, type Template } from './system';
@@ -39,8 +39,10 @@ export interface About {
 /** A log line in each reader's own words, so none names a thing its reader may not see. */
 export interface NewEntry {
 	who: string;
+	by?: string;
 	/** By person; "*" is anyone else, and an empty text sends that person nothing. */
-	text: Record<string, Words>;
+	text: Record<string, Words | Line>;
+	/** Set in lines from before each reader's had its kind. */
 	roll?: true;
 }
 
@@ -74,10 +76,16 @@ export interface Kept extends Step {
 export const ANYONE_ELSE = '*';
 
 /** The line this person gets, if any. */
-export function readEntry(e: NewEntry, person: string): Words | undefined {
-	const key = Object.hasOwn(e.text, person) ? person : ANYONE_ELSE;
-	return e.text[key] || undefined;
+function lineOf(e: NewEntry, person: string): Line | undefined {
+	const own = e.text[Object.hasOwn(e.text, person) ? person : ANYONE_ELSE];
+	if (!own) return undefined;
+	if (typeof own === 'object' && 'text' in own) return own;
+	return { text: own, ...(e.roll && { kind: 'dice' as const }) };
 }
+
+/** What it says to this person, if anything. */
+export const readEntry = (e: NewEntry, person: string): Words | undefined =>
+	lineOf(e, person)?.text;
 
 export class Table {
 	/** Fair dice; a test passes the faces it wants. */
@@ -192,7 +200,7 @@ export class Table {
 			return undefined;
 		}
 		this.editAbout().people.push({ id, name });
-		return { who: name, text: { [ANYONE_ELSE]: say('joins the table') } };
+		return { who: name, by: id, text: { [ANYONE_ELSE]: say('joins the table') } };
 	}
 
 	viewer(id: string): Viewer {
@@ -251,15 +259,25 @@ export class Table {
 	}
 
 	/** One log entry, asking for each reader's own line; none when nobody gets one. */
-	tell(v: Viewer, line: (reader: Viewer) => Words | undefined, roll?: true): NewEntry | undefined {
-		const other = line({ id: ANYONE_ELSE, gm: false }) ?? '';
-		const text: Record<string, Words> = { [ANYONE_ELSE]: other };
+	tell(v: Viewer, line: (reader: Viewer) => Words | Line | undefined): NewEntry | undefined {
+		const lineFor = (r: Viewer) => this.linked(r, line(r) ?? '');
+		const other = lineFor({ id: ANYONE_ELSE, gm: false });
+		const text: NewEntry['text'] = { [ANYONE_ELSE]: other };
 		for (const { id } of this.about.people) {
-			const own = line(this.viewer(id)) ?? '';
+			const own = lineFor(this.viewer(id));
 			if (JSON.stringify(own) !== JSON.stringify(other)) text[id] = own;
 		}
 		if (!Object.values(text).some(Boolean)) return undefined;
-		return { who: this.signed(v.id), text, ...(roll && { roll }) };
+		return { who: this.signed(v.id), by: v.id, text };
+	}
+
+	/** Words in which only what this person sees now is linked: of the rest its name is left. */
+	private linked<T>(v: Viewer, words: T): T {
+		return JSON.parse(JSON.stringify(words), (_, x) => {
+			if (x?.p === undefined || !x.id) return x;
+			const t = this.tree.find(x.id);
+			return t && this.tree.sees(v, t) ? x : { p: x.p, v: x.v };
+		});
 	}
 
 	/** The people who may, a newcomer among them. */
@@ -353,10 +371,12 @@ export class Table {
 	}
 
 	/** The log lines this person may read. */
-	static linesFor(person: string, log: (NewEntry & { at: number })[]): LogEntry[] {
-		return log.flatMap((e) => {
-			const text = readEntry(e, person);
-			return text ? [{ at: e.at, who: e.who, text, ...(e.roll && { roll: e.roll }) }] : [];
+	linesFor(person: string, log: (NewEntry & { at: number })[]): LogEntry[] {
+		const lines = log.flatMap((e) => {
+			const line = lineOf(e, person);
+			return line ? [{ at: e.at, who: e.who, ...(e.by && { by: e.by }), ...line }] : [];
 		});
+		// Some are old, and what they name may have been hidden since.
+		return this.linked(this.viewer(person), lines);
 	}
 }

@@ -171,12 +171,18 @@ export interface Ask {
 	came?: 'applied' | 'refused';
 }
 
-/** One log line, worded for the person it is sent to. */
-export interface LogEntry {
-	at: number;
-	who: string;
+/** A line of the log as one person gets it. Without a kind it tells of something done. */
+export interface Line {
 	text: Words;
-	roll?: true;
+	kind?: 'dice';
+}
+
+/** One log line, worded for the person it is sent to. */
+export interface LogEntry extends Line {
+	at: number;
+	who: Words;
+	/** Whoever did it, as an account. Lines from before it was kept have none. */
+	by?: string;
 }
 
 type Handlers = typeof handlers;

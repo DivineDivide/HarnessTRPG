@@ -261,13 +261,16 @@ export function overview(v: RoomView, online: readonly string[], log: readonly S
 			? [`… and ${lines.length - THINGS} more: read a thing to see what it holds`]
 			: []),
 		...(log.length
-			? ['Lately:', ...log.slice(-HEARD).map((l) => `- ${l.who}: ${cut(read(l.text), false)}`)]
+			? [
+					'Lately:',
+					...log.slice(-HEARD).map((l) => `- ${read(l.who)}: ${cut(read(l.text), false)}`)
+				]
 			: [])
 	]
 		.filter((x) => v.me.gm || !x.startsWith('Templates:'))
 		.join('\n');
 }
-type Said = { who: string; text: Words };
+type Said = { who: Words; text: Words };
 
 /** What is wrong on a thing that a change was just made to: Claude would not see it otherwise. */
 export function troubles(v: RoomView, t: ViewThing): string[] {

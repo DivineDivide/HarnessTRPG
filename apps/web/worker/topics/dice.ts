@@ -6,7 +6,8 @@ import { cleanText, TableError } from '../limits';
 import { joined, play, type Played } from '../play';
 import { DICE_RULES, type DiceRules } from '../protocol';
 import { columnsOf, rowsOf } from '../rows';
-import { say, type Words } from '../say';
+import { link, say, type Words } from '../say';
+import type { Line } from '../protocol';
 import type { Result, Table } from '../table';
 import type { Thing, Viewer } from '../tree';
 import { fieldOfKind, type On } from './kinds';
@@ -34,7 +35,7 @@ function rolled(
 	v: Viewer,
 	text: string,
 	from: Thing | undefined,
-	title: (r: Viewer) => string | undefined
+	title: (r: Viewer) => Words | undefined
 ): (r: Viewer) => Words | undefined {
 	const command = fill(text, (name) => fieldNear(table, v, from, name));
 	const { text: result, secret } = roll(command, table.about.dice, table.roller);
@@ -43,7 +44,7 @@ function rolled(
 		const name = title(r);
 		// A GM's Move that others can't see is rolled unseen; a player's shows its dice.
 		if (name === undefined) return v.gm ? undefined : result;
-		const full = (name && `${name}: `) + result;
+		const full = name ? say('{thing}: {text}', { thing: name, text: result }) : result;
 		return secret ? say('{roll} (secret)', { roll: full }) : full;
 	};
 }
@@ -63,19 +64,19 @@ function pressed(
 	title: (r: Viewer) => Words | undefined,
 	roll?: ReturnType<typeof rolled>
 ): Result {
-	const log = table.tell(
-		v,
-		(r) => {
-			const text = did?.line(r);
-			const first = roll?.(r);
-			if (first) return text ? say('{roll} · {did}', { roll: first, did: text }) : first;
-			const name = title(r);
-			if (!name || !(text || did?.ran(r))) return text;
-			const what = did?.failed ? say('{press} changed nothing', { press: name }) : name;
-			return text ? joined([what, text]) : what;
-		},
-		roll && true
-	);
+	const log = table.tell(v, (r): Words | Line | undefined => {
+		const text = did?.line(r);
+		const first = roll?.(r);
+		if (first)
+			return {
+				text: text ? say('{roll} · {did}', { roll: first, did: text }) : first,
+				kind: 'dice'
+			};
+		const name = title(r);
+		if (!name || !(text || did?.ran(r))) return text;
+		const what = did?.failed ? say('{press} changed nothing', { press: name }) : name;
+		return text ? joined([what, text]) : what;
+	});
 	if (did?.failed) return { log, reply: { t: 'error', message: did.line(v)! } };
 	return { log, ...(did && { pressed: true, ...(!did.changed(v) && { unseen: true }) }) };
 }
@@ -126,7 +127,7 @@ export const dice = {
 			if (!tree.sees(r, t)) return undefined;
 			// Alice rolling for Alice needs saying once.
 			const named = text && by && by.name !== table.nameOf(v.id) && tree.sees(r, by);
-			return named ? `${by.name} · ${t.name}` : t.name;
+			return named ? joined([link(by), link(t)]) : link(t);
 		};
 		const roll = text ? rolled(table, v, text, t, title) : undefined;
 		const did = play(table, v, { press: { character: t.id, field: '' } });
@@ -138,13 +139,8 @@ export const dice = {
 	roll(table: Table, v: Viewer, m: { text: string; from?: string }): Result {
 		const from = m.from ? table.seen(v, m.from) : undefined;
 		const text = dotCommand(cleanText(m.text), table.about.dice);
-		return {
-			log: table.tell(
-				v,
-				rolled(table, v, text, from, () => ''),
-				true
-			)
-		};
+		const line = rolled(table, v, text, from, () => '');
+		return { log: table.tell(v, (r) => ({ text: line(r)!, kind: 'dice' })) };
 	},
 
 	dice(table: Table, v: Viewer, m: { rules: DiceRules }): Result {

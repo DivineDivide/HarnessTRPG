@@ -33,7 +33,7 @@
 			return thing ? [{ win, thing }] : [];
 		})
 	);
-	const lastRoll = $derived(conn.log.at(-1)?.roll ? conn.log.at(-1) : undefined);
+	const lastRoll = $derived(conn.log.at(-1)?.kind === 'dice' ? conn.log.at(-1) : undefined);
 
 	// A first visit opens the scene, and beside it the player's own character.
 	let started = !desk.fresh;

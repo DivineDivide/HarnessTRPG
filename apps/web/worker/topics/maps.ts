@@ -1,7 +1,7 @@
 import { EVENTS } from '../given';
 import { TableError } from '../limits';
 import { joined, play, type News, type Played } from '../play';
-import { say, type Words } from '../say';
+import { link, say, type Words } from '../say';
 import type { Result, Table } from '../table';
 import type { Thing, Viewer, Who } from '../tree';
 import { names } from './access';
@@ -52,7 +52,7 @@ export const maps = {
 		const news = (r: Viewer) => tree.onMap(r, t) && had.has(r.id) !== on;
 		const about = { may: news, near: news };
 		const did = on ? sets(table, v, scene, EVENTS.mark, about) : undefined;
-		const called = { thing: t.name };
+		const called = { thing: link(t) };
 		const line = on ? say('marks {thing}', called) : say('takes the mark off {thing}', called);
 		return {
 			pressed: true,
@@ -70,7 +70,7 @@ export const maps = {
 		const t = tree.edit(was);
 		tree.offMap(t);
 		if (was.parent !== to.id || was.x === undefined) return moved;
-		const line = say('takes {thing} off the map', { thing: t.name });
+		const line = say('takes {thing} off the map', { thing: link(t) });
 		return {
 			log: table.tell(v, (r) => (tree.sees(r, t) && tree.opens(r, to) ? line : undefined))
 		};
@@ -90,7 +90,7 @@ export const maps = {
 		const around = [t, ...tree.holders(t)].map((s) => `${s.id}!${EVENTS.within}`);
 		const about = { may: (r: Viewer) => opens(r) && near(r), near };
 		const did = here.has(v.id) ? undefined : sets(table, v, t, EVENTS.go, about, around);
-		const line = say('leads the group to {place}', { place: t.name });
+		const line = say('leads the group to {place}', { place: link(t) });
 		return {
 			reply: { t: 'show', id: t.id },
 			show: t.id,
@@ -108,7 +108,7 @@ export const maps = {
 		const t = table.tree.edit(scene(table, v, m.id));
 		t.lead = table.named(m.who, v);
 		const who = names(table, t.lead, say('the GM only'));
-		const line = say('In {place}, the group is led by {who}', { place: t.name, who });
+		const line = say('In {place}, the group is led by {who}', { place: link(t), who });
 		return { log: table.tell(v, (r) => (table.tree.opens(r, t) ? line : undefined)) };
 	}
 };

@@ -23,7 +23,7 @@ import { blankCells, MOST_ROWS } from './kinds/table';
 import { tableOf, type TableAt } from './kinds/tree';
 import { LIMITS } from './limits';
 import { caughtUp, columnsOf, follows, rowsOf, sourceFor, sourcesOf } from './rows';
-import { say, type Said, type Words } from './say';
+import { link, say, type Said, type Words } from './say';
 import { asPlay, clockId, engineOp, onTree, signed } from './sheet';
 import type { Table } from './table';
 import { called } from './topics/tables';
@@ -221,7 +221,12 @@ function tell(
 	};
 	const change = (r: Viewer, given: Change): Words => {
 		const n = { ...given, field: { ...given.field, label: labelOf(given.field) } };
-		if (!n.row) return newsText(n);
+		if (!n.row) {
+			const [was, now, ...more] = n.what.split(' → ');
+			// A text may hold an arrow of its own.
+			if (now === undefined || more.length) return newsText(n);
+			return say('{field} {was} → {now}', { field: n.field.label, was, now });
+		}
 		const name = row(r, n.on, n.field, n.row, n.what === '-' ? was : now);
 		if (typeof name === 'string') return newsText(n, name);
 		const at = { field: n.field.label, row: name, what: n.what };
@@ -266,10 +271,9 @@ function tell(
 				const done = mine.some((x) => x.failed) ? [] : mine.filter((x) => dice(r, x));
 				const rolls = tally(done.flatMap((x) => x.rolled));
 				const text = joined(said, ', ');
-				const { name } = before.get(id)!;
-				if (typeof text === 'string') return [`${name}: ${text}${rolls && ` (${rolls})`}`];
+				const thing = link(before.get(id)!);
 				return [
-					say(rolls ? '{thing}: {text} ({rolls})' : '{thing}: {text}', { thing: name, text, rolls })
+					say(rolls ? '{thing}: {text} ({rolls})' : '{thing}: {text}', { thing, text, rolls })
 				];
 			});
 			return all.length ? joined(all) : undefined;
