@@ -15,6 +15,7 @@ export default {
 	'to {who} only': '只給 {who}',
 	'{who} to {to} only': '{who} 只對 {to}',
 	'{character} ({who})': '{character}（{who}）',
+	'{line} (taken back)': '{line}（已收回）',
 	secret: '暗骰',
 	'and {n} more': '以及另外 {n} 個',
 

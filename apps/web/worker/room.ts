@@ -24,7 +24,7 @@ import type {
 import { say, type Words } from './say';
 import { Table, type About, type Kept, type NewEntry, type Result, type Turn } from './table';
 import { handOver } from './topics/people';
-import type { Step, Thing } from './tree';
+import { newId, type Step, type Thing } from './tree';
 
 const LOG_ON_JOIN = 200;
 /** How far back a message sent again is looked for: far more than a page holds unsent. */
@@ -364,15 +364,19 @@ export class GameRoom extends DurableObject<Env> {
 
 	private recent(person: string): LogEntry[] {
 		const rows = this.ctx.storage.sql
-			.exec<{ at: number; line: string }>(
-				'SELECT at, line FROM log WHERE line IS NOT NULL ORDER BY id DESC LIMIT ?',
+			.exec<{ at: number; line: string; undone: number | null }>(
+				'SELECT at, line, undone FROM log WHERE line IS NOT NULL ORDER BY id DESC LIMIT ?',
 				LOG_ON_JOIN
 			)
 			.toArray()
 			.reverse();
 		return this.table!.linesFor(
 			person,
-			rows.map((r) => ({ ...(JSON.parse(r.line) as NewEntry), at: r.at }))
+			rows.map(({ at, line, undone }) => ({
+				...(JSON.parse(line) as NewEntry),
+				at,
+				undone: !!undone
+			}))
 		);
 	}
 
@@ -419,7 +423,7 @@ export class GameRoom extends DurableObject<Env> {
 			if (!(e instanceof TableError)) console.error(e);
 			return answer(e instanceof TableError ? e.said : say('Something went wrong.'));
 		}
-		this.tellAll(result.log);
+		this.tellAll(result.log, undefined, result.struck);
 		// After the change, so the page already knows the thing it is told to open.
 		if (result.reply) this.send(ws, result.reply);
 		answer();
@@ -510,7 +514,7 @@ export class GameRoom extends DurableObject<Env> {
 				claudes.seed(person, m.draft);
 				result = this.takeBack(person, false, landing(person, m.draft));
 			} else throw new TableError(say("A draft can't hold that."));
-			this.tellAll(result.log);
+			this.tellAll(result.log, undefined, result.struck);
 			this.send(ws, m.t === 'land' ? { t: 'landed', mid, waits } : { t: 'ack', mid });
 		} catch (e) {
 			table.rollback();
@@ -560,6 +564,7 @@ export class GameRoom extends DurableObject<Env> {
 		const { things, about, step } = this.table!.changes();
 		const changed = step.done.length > 0;
 		if (!changed && !log) return this.table!.settle();
+		if (log) log.id = newId();
 		const all: Kept = { ...step, ...(pressed && { pressed }) };
 		let kept = changed && person ? JSON.stringify(all) : null;
 		if (kept && bytes(kept) > LIMITS.row) kept = TOO_BIG;
@@ -608,7 +613,7 @@ export class GameRoom extends DurableObject<Env> {
 	}
 
 	/**
-	 * Undoes this person's last step, or with `again` redoes the last one they undid. With `landed`
+	 * Strikes the line of this person's last step and undoes it, or with `again` redoes the last one they undid. With `landed`
 	 * it is a draft of theirs, whoever agreed to it: its message id says whose it was.
 	 */
 	private takeBack(person: string, again: boolean, landed?: string): Result {
@@ -632,30 +637,18 @@ export class GameRoom extends DurableObject<Env> {
 			throw new TableError(again ? say('Nothing to do again.') : say('Nothing to take back.'));
 		if (row.step === TOO_BIG)
 			throw new TableError(say('Your last change was too big to take back.'));
-		// Marked even when refused below, or one step nobody can take back would block the rest.
-		sql.exec('UPDATE log SET undone = ? WHERE id = ?', again ? null : 1, row.id);
+		const mark = (undone: number | null) =>
+			sql.exec('UPDATE log SET undone = ? WHERE id = ?', undone, row.id);
+		// One that nobody can take back would block the rest: passed over from now on, it stays as it
+		// is, standing (0) or struck (2).
+		mark(again ? 2 : 0);
 		if (!this.table!.takeBack(person, JSON.parse(row.step) as Kept, again))
 			throw new TableError(say('Someone has changed that since, so it stays.'));
-		const was = row.line && (JSON.parse(row.line) as NewEntry);
-		const reworded = (w: Words) => {
-			if (!w) return w;
-			return again
-				? say('does again: {what}', { what: w })
-				: say('takes back: {what}', { what: w });
-		};
-		const log = was && {
-			who: this.table!.signed(person),
-			text: Object.fromEntries(
-				Object.entries(was.text).map(([p, w]) => [
-					p,
-					typeof w === 'object' && 'text' in w ? { ...w, text: reworded(w.text) } : reworded(w)
-				])
-			)
-		};
-		const result: Result = log ? { log } : {};
+		const log = row.line && (JSON.parse(row.line) as NewEntry);
 		// Stored with nobody's name, since it is the first step's undoing and no step itself.
-		this.keep(result, null, null);
-		return result;
+		this.keep({}, null, null);
+		mark(again ? null : 1);
+		return log ? { struck: { log, undone: !again } } : {};
 	}
 
 	private async shelve(ws: WebSocket, person: string, file: NonNullable<Result['save']>) {
@@ -754,16 +747,20 @@ export class GameRoom extends DurableObject<Env> {
 	}
 
 	/** Sends each person what changed for them: what they may not see never leaves the room. */
-	private tellAll(log?: NewEntry, skip?: WebSocket): void {
+	private tellAll(log?: NewEntry, skip?: WebSocket, struck?: Result['struck']): void {
 		const at = Date.now();
 		const messages = new Map<string, ServerMessage | null>();
 		for (const person of this.hearers()) {
 			const view = this.viewFor(person);
 			const ops = diff(this.views.get(person), view);
 			this.views.set(person, view);
-			const lines = log ? this.table!.linesFor(person, [{ ...log, at }]) : [];
+			const read = (e?: NewEntry) => (e ? this.table!.linesFor(person, [{ ...e, at }]) : []);
+			const lines = read(log);
+			const [old] = read(struck?.log);
+			const strike = old?.id && { struck: { id: old.id, undone: struck!.undone } };
 			// Silence, not an empty message: even that would tell of something hidden.
-			messages.set(person, ops.length || lines.length ? { t: 'change', ops, log: lines } : null);
+			const news = ops.length || lines.length || strike;
+			messages.set(person, news ? { t: 'change', ops, log: lines, ...strike } : null);
 		}
 		for (const [ws, { person }] of this.sockets()) {
 			const m = messages.get(person);

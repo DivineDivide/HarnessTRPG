@@ -135,8 +135,11 @@ test('the room goes away and comes back', async ({ person }) => {
 	await p.until(`document.querySelector('.detail .wide .value')?.textContent==='5'`, 'redone');
 	ok('⇧⌘Z does one again', true);
 	await soon(
-		'the log says so',
-		async () => (await p.log())[0] === 'Carol (GM): does again: Bob: HP 7 → 5',
+		'its line stands again, and the one taken back is struck',
+		async () => {
+			const [luck, hp] = await p.log();
+			return hp === 'Carol (GM): Bob: HP 7 → 5' && /Luck.* \(taken back\)$/.test(luck);
+		},
 		async () => (await p.log())[0]
 	);
 	await g.click('.side [aria-label="Take back your last change"]');

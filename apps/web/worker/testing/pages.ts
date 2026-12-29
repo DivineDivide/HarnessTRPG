@@ -15,6 +15,7 @@ import type {
 	ServerMessage
 } from '../protocol';
 import { read } from '../say';
+import { strike } from '../talk';
 
 const server = createTestHarness({
 	root: import.meta.dirname,
@@ -84,7 +85,7 @@ export class Page {
 			Object.assign(this, { view, log, online });
 		} else if (m.t === 'change') {
 			for (const op of m.ops) apply(this.view, op);
-			this.log.push(...m.log);
+			this.log = strike([...this.log, ...m.log], m.struck);
 		} else if (m.t === 'online') this.online = m.online;
 		else if (m.t === 'over') this.over = read(m.why);
 		this.got.push(m);

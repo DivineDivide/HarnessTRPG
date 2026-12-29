@@ -1,4 +1,5 @@
 // What the page and the room both go by when someone types in the chat.
+import type { LogEntry, Struck } from './protocol';
 import { GM, type Kind, type Viewer } from './tree';
 
 /**
@@ -11,6 +12,14 @@ export function isDice(text: string): boolean {
 	if (/^\.r/i.test(word)) return true;
 	return /[\d{]/.test(word) && /^s?(\d+#)?\d*d[\df]|[\w)}][<>=+]+[\d({]/i.test(word);
 }
+
+/** The lines, with one of them struck, or standing again. */
+export const strike = <T extends LogEntry>(log: readonly T[], struck?: Struck): T[] =>
+	log.map((l) => {
+		if (!struck || l.id !== struck.id) return l;
+		const { undone: _, ...line } = l;
+		return { ...line, ...(struck.undone && { undone: true }) } as T;
+	});
 
 /** Whether this person speaks as it: a character of their own, or for a GM one that no player has. */
 export function speaks(

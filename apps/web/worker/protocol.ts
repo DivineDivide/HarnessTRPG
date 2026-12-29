@@ -186,12 +186,22 @@ export interface Line {
 	who?: Words;
 }
 
+/** A line that was taken back, or done again, for those who were sent it. */
+export interface Struck {
+	id: string;
+	undone: boolean;
+}
+
 /** One log line, worded for the person it is sent to. */
 export interface LogEntry extends Line {
 	at: number;
 	who: Words;
 	/** Whoever did it, as an account. Lines from before it was kept have none. */
 	by?: string;
+	/** To strike it by. A random one, since a number in order would tell of lines kept from someone. */
+	id?: string;
+	/** It was taken back since. */
+	undone?: true;
 }
 
 type Handlers = typeof handlers;
@@ -229,7 +239,7 @@ export type ServerMessage =
 	/** On joining, and on coming back. */
 	| { t: 'full'; view: RoomView; log: LogEntry[]; online: string[] }
 	/** What changed in this person's view since the last message. */
-	| { t: 'change'; ops: Op[]; log: LogEntry[] }
+	| { t: 'change'; ops: Op[]; log: LogEntry[]; struck?: Struck }
 	/** To its sender, once a message is dealt with and what it changed is sent. */
 	| { t: 'ack'; mid: string; error?: Words; at?: number }
 	/** To a page that let its person's Claude in: the only time the key is said. */

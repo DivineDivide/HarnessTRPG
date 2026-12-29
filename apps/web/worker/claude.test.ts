@@ -406,7 +406,7 @@ describe('a Claude in a room', () => {
 		expect(gina.lines().at(-1)).toMatch(/^Bob: with an agent: /);
 		await gina.send({ t: 'undo' });
 		expect(gina.thing('Bob')).toBeTruthy();
-		expect(gina.lines().at(-1)).toMatch(/^Gina \(GM\): takes back: /);
+		expect(gina.log.at(-1)).toMatchObject({ who: 'Bob', undone: true });
 	});
 
 	it('lets only a GM settle, and only its maker take it back', async () => {

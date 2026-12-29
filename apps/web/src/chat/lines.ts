@@ -70,6 +70,9 @@ export interface Row {
 	words: Words;
 }
 
+/** What the room said of a step taken back before it struck the step's own line. */
+const [BACK, AGAIN] = phrases(['takes back: {what}', 'does again: {what}']);
+
 const SIGNS: Record<string, IconName> = {
 	'joins the table': 'door',
 	'moves {thing} from {from} to {to}': 'forth',
@@ -86,8 +89,8 @@ const SIGNS: Record<string, IconName> = {
 	'shows {thing}': 'eye',
 	'{thing} is seen by {who}': 'eye',
 	'opens {thing}': 'unlock',
-	'takes back: {what}': 'undo',
-	'does again: {what}': 'redo'
+	[BACK]: 'undo',
+	[AGAIN]: 'redo'
 };
 
 /** What is left of a sentence once its sign has said the rest. */

@@ -44,11 +44,15 @@ export interface NewEntry {
 	text: Record<string, Words | Line>;
 	/** Set in lines from before each reader's had its kind. */
 	roll?: true;
+	/** Given when the room keeps it. */
+	id?: string;
 }
 
 export interface Result {
 	reply?: ServerMessage;
 	log?: NewEntry;
+	/** An older line that this took back, or did again. */
+	struck?: { log: NewEntry; undone: boolean };
 	/** A thing to open on the screen of everyone who sees it. */
 	show?: string;
 	/** `show` is only for those who may look inside. */
@@ -371,11 +375,18 @@ export class Table {
 	}
 
 	/** The log lines this person may read. */
-	linesFor(person: string, log: (NewEntry & { at: number })[]): LogEntry[] {
+	linesFor(person: string, log: (NewEntry & { at: number; undone?: boolean })[]): LogEntry[] {
 		const lines = log.flatMap((e) => {
 			const line = lineOf(e, person);
 			if (!line) return [];
-			return [{ at: e.at, who: e.who, ...(e.by && !line.who && { by: e.by }), ...line }];
+			const { at, who, by, id, undone } = e;
+			return [
+				{
+					...{ at, who, ...(id && { id }), ...(undone && { undone: true as const }) },
+					...(by && !line.who && { by }),
+					...line
+				}
+			];
 		});
 		// Some are old, and what they name may have been hidden since.
 		return this.linked(this.viewer(person), lines);

@@ -41,7 +41,7 @@
 </script>
 
 {#snippet drawn(l: Line)}
-	<div role="group" class={kindOf(l)} aria-label={sentence(l)}>
+	<div role="group" class={kindOf(l)} class:undone={l.undone} aria-label={sentence(l)}>
 		{#if l.kind === 'dice'}
 			<Roll {game} line={l} />
 		{:else if l.kind === 'chat'}
@@ -49,6 +49,7 @@
 		{:else}
 			<Action {game} words={l.text} />
 		{/if}
+		{#if l.undone}<span class="back"><Icon name="undo" /></span>{/if}
 	</div>
 {/snippet}
 
@@ -151,6 +152,28 @@
 		border: 1px solid var(--hair);
 		border-radius: var(--corner);
 		corner-shape: var(--corner-shape);
+	}
+	.undone {
+		position: relative;
+		padding-right: 26px;
+		color: var(--muted);
+		text-decoration: line-through;
+	}
+	/* A button starts from no line, so it needs its own. */
+	.undone :global(button) {
+		text-decoration: line-through;
+	}
+	.undone :global(svg) {
+		opacity: 0.55;
+	}
+	.back {
+		position: absolute;
+		top: 4px;
+		right: 5px;
+	}
+	.back :global(svg) {
+		width: 14px;
+		height: 14px;
 	}
 	.none {
 		padding: 20px 0;

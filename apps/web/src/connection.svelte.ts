@@ -11,6 +11,7 @@ import type {
 	ServerMessage
 } from '../worker/protocol';
 import { say, type Words } from '../worker/say';
+import { strike } from '../worker/talk';
 import { asked } from './accounts';
 
 const LOG_KEPT = 500;
@@ -136,6 +137,7 @@ export class Connection {
 			for (const op of m.ops) apply(this.view, op);
 			if (m.log.length)
 				this.log = [...this.log, ...m.log.map((l) => this.numbered(l))].slice(-LOG_KEPT);
+			if (m.struck) this.log = strike(this.log, m.struck);
 		} else if (m.t === 'online') {
 			this.online = m.online;
 		} else if (m.t === 'ack') {

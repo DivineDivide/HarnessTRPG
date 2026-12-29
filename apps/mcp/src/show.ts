@@ -266,13 +266,13 @@ export function overview(v: RoomView, online: readonly string[], log: readonly L
 		.filter((x) => v.me.gm || !x.startsWith('Templates:'))
 		.join('\n');
 }
-type Line = Pick<LogEntry, 'who' | 'text' | 'kind' | 'as' | 'to'>;
+type Line = Pick<LogEntry, 'who' | 'text' | 'kind' | 'as' | 'to' | 'undone'>;
 
 /** Talk is marked as what someone said, or it could pass for something that was done. */
-function lineOf({ who, as, to, kind, text }: Line): string {
+function lineOf({ who, as, to, kind, text, undone }: Line): string {
 	const by = as ? `${read(as)} (${read(who)})` : read(who);
 	const only = to ? ` to ${read(to)} only` : '';
-	return `${by}${kind === 'chat' ? ' says' : ''}${only}: ${cut(read(text), false)}`;
+	return `${by}${kind === 'chat' ? ' says' : ''}${only}: ${cut(read(text), false)}${undone ? ' (taken back)' : ''}`;
 }
 
 /** What is wrong on a thing that a change was just made to: Claude would not see it otherwise. */

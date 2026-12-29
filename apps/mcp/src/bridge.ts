@@ -9,6 +9,7 @@ import type {
 } from '../../web/worker/protocol';
 import { CAPS } from '../../web/worker/caps';
 import { read, type Words } from '../../web/worker/say';
+import { strike } from '../../web/worker/talk';
 
 /** Refused, in words that Claude can act on. */
 export class Refused extends Error {}
@@ -181,7 +182,7 @@ export class Bridge {
 			for (const op of m.ops) apply(next, op);
 			this.settled(next);
 			this.live = next;
-			this.log = [...this.log, ...m.log].slice(-LOG_KEPT);
+			this.log = strike([...this.log, ...m.log].slice(-LOG_KEPT), m.struck);
 		} else if (m.t === 'online') this.online = m.online;
 		else if (m.t === 'over') {
 			this.over = read(m.why);

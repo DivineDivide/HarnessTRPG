@@ -7,8 +7,9 @@ const speaker = ({ who, as }: Pick<Line, 'as'> & { who: Words }) =>
 	as ? t('{character} ({who})', { character: told(as), who: told(who) }) : told(who);
 
 /** A line in one sentence, for whoever hears the page instead of seeing it drawn. */
-export function sentence(l: Line & { who: Words }): string {
+export function sentence(l: Line & { who: Words; undone?: true }): string {
 	const by = speaker(l);
 	const who = l.to ? t('{who} to {to} only', { who: by, to: told(l.to) }) : by;
-	return t('{who}: ', { who }) + told(l.text);
+	const line = t('{who}: ', { who }) + told(l.text);
+	return l.undone ? t('{line} (taken back)', { line }) : line;
 }
