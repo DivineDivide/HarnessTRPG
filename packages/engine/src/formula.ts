@@ -78,7 +78,8 @@ const NUM = /^(\d+\.?\d*|\.\d+)(e[+-]?\d+)?/i;
 // follow a number or a bracket with no space between, as in 4d6kh3 or 5a8m10. Before !, .
 // and [ a letter is a name, so a character called P is still read as P!HP.
 const DIE = /^(d(?=[\d(])|[bp](?=[\d(\s+\-*/^&=<>%),;}]|$))/i;
-const SUFFIX = /^(kh|kl|dh|dl|min|max|[dkqacm])(?=[\d(\s+\-*/^&=<>%),;}]|$)/i;
+// Alone, dF is a name: many a sheet has a DF.
+const SUFFIX = /^(kh|kl|dh|dl|df|min|max|[dkqacm])(?=[\d(\s+\-*/^&=<>%),;}]|$)/i;
 // Dots allowed, for Excel's `_xlfn.CONCAT(` and `FLOOR.MATH(`.
 const FN = /^[A-Za-z_][A-Za-z0-9_.]*(?=\s*\()/;
 const ERR = /^#(DIV\/0!|N\/A|NAME\?|NULL!|NUM!|REF!|VALUE!|CYCLE!|ERROR!)/i;
@@ -304,9 +305,10 @@ export function parse(text: string): Node {
 
 	/** `n` itself, or the dice it counts when a letter follows: 2d6, 5a8, 4c10, 3#1d6. */
 	function dice(n: Node): Node {
-		const k = glued('d', 'a', 'c', '#');
+		const k = glued('d', 'df', 'a', 'c', '#');
 		if (!k) return n;
 		p++;
+		if (k === 'df') return { t: 'dice', k, of: { n } };
 		// As sealdice reads 3#d20+5, the rest of the expression is rolled again each time.
 		return k === '#' ? { t: 'times', n, a: expr(0) } : term(n, k as Die);
 	}
@@ -1228,13 +1230,28 @@ export function work(sheet: Sheet, text: string | undefined, row?: InRow): Val {
 	}
 }
 
+type Dice = Extract<Node, { t: 'dice' }>;
+
+/** The dice in a formula, in the order they stand there. */
+export function diceIn(n: Node): Dice[] {
+	switch (n.t) {
+		case 'dice':
+			return [n];
+		case 'times':
+			return [n.n, n.a].flatMap(diceIn);
+		case 'un':
+			return diceIn(n.a);
+		case 'bin':
+			return [n.a, n.b].flatMap(diceIn);
+		case 'call':
+			return n.args.flatMap(diceIn);
+		default:
+			return [];
+	}
+}
+
 /** Whether a formula rolls dice, and so cannot be known before it runs. */
-export const rolls = (n: Node): boolean =>
-	n.t === 'dice' ||
-	(n.t === 'times' && (rolls(n.n) || rolls(n.a))) ||
-	(n.t === 'un' && rolls(n.a)) ||
-	(n.t === 'bin' && (rolls(n.a) || rolls(n.b))) ||
-	(n.t === 'call' && n.args.some(rolls));
+export const rolls = (n: Node): boolean => diceIn(n).length > 0;
 
 /** A field's or column's `showIf` as TRUE or FALSE, true while it has none. */
 export function condition(sheet: Sheet, on: { showIf?: string }, row?: InRow): boolean | Err {

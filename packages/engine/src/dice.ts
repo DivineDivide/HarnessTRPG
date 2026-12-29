@@ -6,8 +6,8 @@ import { say, type Said } from './said';
 /** Rolls one die, from 1 to `sides`. */
 export type Roll = (sides: number) => number;
 
-/** d: NdM. b, p: CoC's bonus and penalty dice. a: WoD's pool. c: Double Cross's. */
-export type Die = 'd' | 'b' | 'p' | 'a' | 'c';
+/** d: NdM. df: Fate's. b, p: CoC's bonus and penalty dice. a: WoD's pool. c: Double Cross's. */
+export type Die = 'd' | 'df' | 'b' | 'p' | 'a' | 'c';
 export type Keep = 'kh' | 'kl' | 'dh' | 'dl';
 
 /** A term's numbers: `n` dice, then what each letter after them sets. */
@@ -23,14 +23,18 @@ export type Parts<T> = {
 };
 export type Term = Parts<number> & { k: Die; how?: Keep };
 
+/** One die: its sides, what came up, and whether it counts for nothing. A Fate die is -1, 0 or 1. */
+export type Face = [sides: number | 'F', face: number, off?: 1];
+
 /** One term as the log shows it: `dice` as written, `shows` its faces and total. */
-export type Rolled = { dice: string; shows: string };
+export type Rolled = { dice: string; shows: string; total: number; faces: Face[] };
 
 const MOST = 100;
 
 /** How a term is written, its numbers worked out, so (Level)d6 is 3d6. */
 export function label(t: Term): string {
 	const opt = (s: string, v?: number) => (v === undefined ? '' : `${s}${v}`);
+	if (t.k === 'df') return `${t.n}dF`;
 	if (t.k === 'b' || t.k === 'p') return `${t.k}${t.n}`;
 	if (t.k === 'a') return `${t.n}a${t.again}${opt('m', t.sides)}${opt('k', t.at)}`;
 	if (t.k === 'c') return `${t.n}c${t.crit}${opt('m', t.sides)}`;
@@ -43,11 +47,11 @@ export function cast(t: Term, roll: Roll): { total: number; rolled: Rolled } | S
 	if (Object.values(t).some((v) => typeof v === 'number' && !Number.isInteger(v))) {
 		return say('{dice} needs whole numbers', { dice });
 	}
-	const done = (total: number, working: string) => ({
-		total,
-		rolled: { dice, shows: working === String(total) ? working : `${working}=${total}` }
-	});
-	const sides = t.sides ?? 10;
+	const done = (total: number, working: string, faces: Face[]) => {
+		const shows = working === String(total) ? working : `${working}=${total}`;
+		return { total, rolled: { dice, shows, total, faces } };
+	};
+	const sides = t.k === 'df' ? 3 : (t.sides ?? 10);
 	if (t.n < 1 || t.n > MOST || sides < 1 || sides > 1000) {
 		return t.k === 'b' || t.k === 'p'
 			? say('{dice} takes 1 to {n} dice', { dice, n: MOST })
@@ -55,11 +59,20 @@ export function cast(t: Term, roll: Roll): { total: number; rolled: Rolled } | S
 	}
 	const many = (n: number) => Array.from({ length: n }, () => roll(sides));
 
+	if (t.k === 'df') {
+		const got = many(t.n).map((f) => f - 2);
+		return done(
+			sum(got),
+			got.join('+'),
+			got.map((f) => ['F', f])
+		);
+	}
+
 	if (t.k === 'b' || t.k === 'p') {
 		// One units die shared by every tens die; 00 with 0 is 100, the worst there is.
 		const units = roll(10) % 10;
 		const got = Array.from({ length: t.n + 1 }, () => (roll(10) % 10) * 10 + units || 100);
-		return picked(got, t.k === 'b' ? 'kl' : 'kh', 1, done);
+		return picked(got, 100, t.k === 'b' ? 'kl' : 'kh', 1, done);
 	}
 	if (t.k === 'a') {
 		const again = t.again!;
@@ -68,34 +81,43 @@ export function cast(t: Term, roll: Roll): { total: number; rolled: Rolled } | S
 			return say('{dice}: after a goes 0, for no more dice, or 2 and above', { dice });
 		if (at < 1) return say('{dice}: after k goes 1 or above', { dice });
 		const rounds: string[] = [];
+		const faces: Face[] = [];
 		let hits = 0;
 		for (let pool = t.n; pool;) {
 			const got = many(pool);
 			hits += got.filter((f) => f >= at).length;
+			faces.push(...got.map((f): Face => (f >= at ? [sides, f] : [sides, f, 1])));
 			pool = again ? got.filter((f) => f >= again).length : 0;
 			const face = (f: number) =>
 				again && f >= again ? `<${f}${f >= at ? '*' : ''}>` : `${f}${f >= at ? '*' : ''}`;
 			rounds.push(`{${got.map(face).join(' ')}}`);
 		}
-		return done(hits, rounds.join(','));
+		return done(hits, rounds.join(','), faces);
 	}
 	if (t.k === 'c') {
 		const crit = t.crit!;
 		if (crit < 2) return say('{dice}: after c goes 2 or above', { dice });
 		const rounds: string[] = [];
+		const faces: Face[] = [];
 		let last = 0;
 		for (let pool = t.n; pool;) {
 			const got = many(pool);
 			pool = got.filter((f) => f >= crit).length;
+			faces.push(...got.map((f): Face => [sides, f]));
 			if (!pool) last = Math.max(...got);
 			rounds.push(`{${got.map((f) => (f >= crit ? `<${f}>` : f)).join(' ')}}`);
 		}
-		return done(10 * (rounds.length - 1) + last, rounds.join(','));
+		return done(10 * (rounds.length - 1) + last, rounds.join(','), faces);
 	}
 	const got = many(t.n).map((f) => Math.max(t.min ?? -Infinity, Math.min(t.max ?? Infinity, f)));
-	if (!t.how) return done(sum(got), got.join('+'));
+	if (!t.how)
+		return done(
+			sum(got),
+			got.join('+'),
+			got.map((f) => [sides, f])
+		);
 	const kept = t.how[0] === 'k' ? (t.keep ?? 1) : t.n - (t.keep ?? 1);
-	return picked(got, t.how, kept, done);
+	return picked(got, sides, t.how, kept, done);
 }
 
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
@@ -103,19 +125,24 @@ const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 /** Keeps `kept` dice, highest first for kh and dl, shown as sealdice does: {kept | dropped}. */
 function picked<T>(
 	got: number[],
+	sides: number,
 	how: Keep,
 	kept: number,
-	done: (total: number, working: string) => T
+	done: (total: number, working: string, faces: Face[]) => T
 ) {
 	const high = how === 'kh' || how === 'dl';
 	const sorted = [...got].sort((a, b) => (high ? b - a : a - b));
 	const n = Math.max(0, Math.min(sorted.length, kept));
 	const [keep, drop] = [sorted.slice(0, n), sorted.slice(n)];
-	return done(sum(keep), drop.length ? `{${keep.join(' ')} | ${drop.join(' ')}}` : keep.join('+'));
+	const working = drop.length ? `{${keep.join(' ')} | ${drop.join(' ')}}` : keep.join('+');
+	return done(sum(keep), working, [
+		...keep.map((f): Face => [sides, f]),
+		...drop.map((f): Face => [sides, f, 1])
+	]);
 }
 
 /** The dice of one event, as its log line ends: a term rolled again straight after reads 1d6=4, 2. */
-export function tally(rolled: Rolled[]): string {
+export function tally(rolled: Pick<Rolled, 'dice' | 'shows'>[]): string {
 	const out: string[] = [];
 	rolled.forEach((r, i) => {
 		if (i && rolled[i - 1].dice === r.dice) out[out.length - 1] += `, ${r.shows}`;
