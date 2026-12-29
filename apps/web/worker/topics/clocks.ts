@@ -2,8 +2,8 @@ import { labelOf, valueOf } from '../fields';
 import { shownTo } from '../formulas';
 import { FIRST } from '../kinds/clock';
 import { TableError } from '../limits';
-import { joined, play } from '../play';
-import { say, type Said } from '../say';
+import { outcome, play } from '../play';
+import { link, say, type Words } from '../say';
 import { clockId } from '../sheet';
 import type { Result, Table } from '../table';
 import type { Viewer } from '../tree';
@@ -25,17 +25,20 @@ function turn(table: Table, v: Viewer, m: On & { at: number }, by: 1 | -1): Resu
 			: play(table, v, { back: { clock, at } }, { past: table.turnTo({ clock, to: at }) });
 	const sees = shownTo(table, thing, f);
 	const now = valueOf(table.tree.get(thing.id).fields.find((x) => x.id === f.id)!) as number;
-	const name = thing.id === table.tree.rootId ? labelOf(f) : `${thing.name}: ${labelOf(f)}`;
-	const words: Said | string = done.failed
+	const label = labelOf(f);
+	const name =
+		thing.id === table.tree.rootId
+			? label
+			: say('{thing}: {text}', { thing: link(thing), text: label });
+	const words: Words = done.failed
 		? say('{clock} stays at {n}', { clock: name, n: at })
 		: by > 0
-			? `${name} ${at} → ${now}`
+			? say('{field} {was} → {now}', { field: name, was: at, now })
 			: say('Back: {clock} {was} → {now}', { clock: name, was: at, now });
 	const log = table.tell(v, (r) => {
-		const did = done.line(r);
 		// A turn that was stopped is news only to those who may know what stopped it.
-		if (!sees(r) || (done.failed && !did)) return did;
-		return did ? joined([words, did]) : words;
+		const known = sees(r) && !(done.failed && !done.line(r));
+		return outcome(done, r, known ? words : undefined);
 	});
 	if (done.failed) return { log, reply: { t: 'error', message: done.line(v)! } };
 	return { log, pressed: true, ...(by > 0 && { turn: { clock, to: now } }) };

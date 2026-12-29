@@ -32,10 +32,7 @@ export default {
 	'Next character': '下一個角色',
 	'Previous character': '上一個角色',
 	Close: '關閉',
-	Log: '紀錄',
 	Roll: '擲骰',
-	'Dice to roll': '要擲的骰子',
-	'2d6+3 or .ra 60': '2d6+3 或 .ra 60',
 	'.r rolls. .ra checks a number, or a field of the selected thing. .rh stays between you and the GM.':
 		'.r 擲骰。.ra 對一個數字，或所選東西的欄位做檢定。.rh 只有你和 GM 看得到。',
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { read, say } from '../../worker/say';
+import chat from './chat';
 import fields from './fields';
 import files from './files';
 import formulas from './formulas';
@@ -15,7 +16,7 @@ const slots = (phrase: string) => [...phrase.matchAll(/\{([a-z]\w*)\}/g)].map((m
 
 /** Calls whose words come from a list that `phrases` marks, or that are translated already. */
 const LISTED = [
-	/^(KIND_LABEL|KIND_NAME|KIND_WORD|NEW|NEW_THING|DICE_RULES|WHY)\[/,
+	/^(KIND_LABEL|KIND_NAME|KIND_WORD|NEW|NEW_THING|DICE_RULES|WHY|KINDS|HOW)\[/,
 	/^COLUMN_NAME\(/,
 	/^(name|label|look\.name|c\.name|icon\.name|ready|top)$/,
 	// The room's own words of why something is off, which `told` could read as well.
@@ -32,7 +33,7 @@ describe('Chinese', () => {
 
 	it('has no phrase that nothing says any more, and none twice', () => {
 		expect(Object.keys(zh).filter((p) => !phrases.has(p))).toEqual([]);
-		const all = [lobby, room, fields, log, formulas, files].flatMap((x) => Object.keys(x));
+		const all = [lobby, room, chat, fields, log, formulas, files].flatMap((x) => Object.keys(x));
 		expect(all.filter((p, i) => all.indexOf(p) !== i)).toEqual([]);
 	});
 

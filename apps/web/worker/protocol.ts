@@ -3,6 +3,7 @@ import type { RtcDown } from 'engine/cursor';
 import type { Column, Row, Rule } from 'engine/doc';
 import type { Op } from 'engine/sync';
 import type { Field, Fixed, Tab } from './fields';
+import type { Drawn } from './drawn';
 import type { Here } from './here';
 import type { LiveMessage } from './live';
 import type { Does, Would } from './play';
@@ -171,12 +172,36 @@ export interface Ask {
 	came?: 'applied' | 'refused';
 }
 
-/** One log line, worded for the person it is sent to. */
-export interface LogEntry {
-	at: number;
-	who: string;
+/** A line of the log as one person gets it. Without a kind it tells of something done. */
+export interface Line {
+	/** All of it in words, for whoever draws nothing. */
 	text: Words;
-	roll?: true;
+	kind?: 'dice' | 'chat';
+	roll?: Drawn;
+	/** The character it was said as. */
+	as?: Words;
+	/** The one person it was for. */
+	to?: Words;
+	/** In place of whoever did it, for a reader who may not know. */
+	who?: Words;
+}
+
+/** A line that was taken back, or done again, for those who were sent it. */
+export interface Struck {
+	id: string;
+	undone: boolean;
+}
+
+/** One log line, worded for the person it is sent to. */
+export interface LogEntry extends Line {
+	at: number;
+	who: Words;
+	/** Whoever did it, as an account. Lines from before it was kept have none. */
+	by?: string;
+	/** To strike it by. A random one, since a number in order would tell of lines kept from someone. */
+	id?: string;
+	/** It was taken back since. */
+	undone?: true;
 }
 
 type Handlers = typeof handlers;
@@ -214,7 +239,7 @@ export type ServerMessage =
 	/** On joining, and on coming back. */
 	| { t: 'full'; view: RoomView; log: LogEntry[]; online: string[] }
 	/** What changed in this person's view since the last message. */
-	| { t: 'change'; ops: Op[]; log: LogEntry[] }
+	| { t: 'change'; ops: Op[]; log: LogEntry[]; struck?: Struck }
 	/** To its sender, once a message is dealt with and what it changed is sent. */
 	| { t: 'ack'; mid: string; error?: Words; at?: number }
 	/** To a page that let its person's Claude in: the only time the key is said. */

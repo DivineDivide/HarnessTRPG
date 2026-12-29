@@ -12,6 +12,7 @@
 //
 // GM, the names of Excel's functions and its error codes, and dice such as 2d6 stay as they are.
 // The reader is 你. Punctuation is full width. A slot next to a name keeps a space around it.
+import chat from './chat';
 import fields from './fields';
 import files from './files';
 import formulas from './formulas';
@@ -20,7 +21,7 @@ import log from './log';
 import room from './room';
 
 /** By the English phrase, as the code says it. */
-export default { ...lobby, ...room, ...fields, ...log, ...formulas, ...files } as Record<
+export default { ...lobby, ...room, ...chat, ...fields, ...log, ...formulas, ...files } as Record<
 	string,
 	string
 >;

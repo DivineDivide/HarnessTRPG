@@ -2,7 +2,7 @@ import { fieldOf } from '../fields';
 import { READY } from '../kinds/table';
 import { cleanName, TableError } from '../limits';
 import { roomClock } from '../play';
-import { say, type Said } from '../say';
+import { link, say, type Said } from '../say';
 import { sign } from '../sheet';
 import type { Result, Table } from '../table';
 import { KINDS, type Kind, type Viewer } from '../tree';
@@ -39,8 +39,8 @@ export const things = {
 		);
 		if (t.kind === 'character')
 			fieldOf(t, 'Statuses')!.columns = READY.Statuses(roomClock(table, v, t), (x) => sign(v, x));
-		const what = named ? t.name : A[t.kind];
-		const line = say('adds {what} to {where}', { what, where: parent.name });
+		const what = named ? link(t) : { ...A[t.kind], id: t.id };
+		const line = say('adds {what} to {where}', { what, where: link(parent) });
 		return {
 			reply: { t: 'made', id: t.id, ...(named && { named }) },
 			log: table.tell(v, (r) => (table.tree.sees(r, t) ? line : undefined))
@@ -76,13 +76,13 @@ export const things = {
 			);
 		}
 		if (from.id === to.id) return {};
-		const names = { thing: t.name, from: from.name, to: to.name };
+		const names = { thing: link(t), from: link(from), to: link(to) };
 		return {
 			log: table.tell(v, (r) => {
 				const sees = tree.sees(r, t) && tree.sees(r, to);
 				if (sees && saw.has(r.id)) return say('moves {thing} from {from} to {to}', names);
-				if (sees) return say('puts {thing} in {to}', { thing: t.name, to: to.name });
-				return saw.has(r.id) ? say('takes {thing}', { thing: t.name }) : undefined;
+				if (sees) return say('puts {thing} in {to}', { thing: link(t), to: link(to) });
+				return saw.has(r.id) ? say('takes {thing}', { thing: link(t) }) : undefined;
 			})
 		};
 	},
@@ -93,7 +93,7 @@ export const things = {
 		const holder = m.to ?? from.parent;
 		const to = holder ? table.edited(v, holder) : undefined;
 		const t = table.tree.copy(from, to);
-		const line = say('copies {thing}', { thing: t.name });
+		const line = say('copies {thing}', { thing: link(t) });
 		return {
 			reply: { t: 'made', id: t.id, ...(m.to !== undefined && { pasted: true }) },
 			log: table.tell(v, (r) => (table.tree.sees(r, t) ? line : undefined))
@@ -102,7 +102,7 @@ export const things = {
 
 	remove(table: Table, v: Viewer, m: { id: string }): Result {
 		const t = table.edited(v, m.id);
-		const line = say('removes {thing}', { thing: t.name });
+		const line = say('removes {thing}', { thing: link(t) });
 		const log = table.tell(v, (r) => (table.tree.sees(r, t) ? line : undefined));
 		table.tree.remove(t);
 		return { log };
@@ -114,7 +114,7 @@ export const things = {
 		if (was.name === name) return {};
 		const t = table.tree.edit(was);
 		t.name = name;
-		const line = say('{was} is now {now}', { was: was.name, now: name });
+		const line = say('{was} is now {now}', { was: was.name, now: link(t) });
 		return { log: table.tell(v, (r) => (table.tree.sees(r, t) ? line : undefined)) };
 	}
 };

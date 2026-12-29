@@ -1,5 +1,5 @@
 import { byHand, open as visit } from '../cellar';
-import { BASE, make, ok, soon, test, wait, type At, type Person } from '../lib';
+import { BASE, NEWEST, make, ok, soon, test, wait, type At, type Person } from '../lib';
 
 test('arranging a sheet', async ({ person }) => {
 	const f = (id, label, kind, value, more = {}) => ({ id, label, kind, value, ...more });
@@ -360,7 +360,7 @@ test('arranging a sheet', async ({ person }) => {
 	);
 	ok('1 and 2 switch tabs', true);
 	await a.click(`${W('Alice')} [aria-label="Roll Shoot"]`);
-	await a.until(`/Shoot/.test(document.querySelector('[role=log] li')?.textContent)`, 'rolled');
+	await a.until(`/Shoot/.test(${NEWEST})`, 'rolled');
 	ok('the Move rolls from its button', true);
 
 	// In play: pan, zoom, fit, remembered by tab; long text scrolls in its box.
@@ -568,8 +568,9 @@ test('arranging a sheet', async ({ person }) => {
 	// The file.
 	await g.click('.tree .thing|Table');
 	await g.click('.side button|Export file');
-	await wait(300);
-	const file = JSON.parse(g.frames.find((m) => m.startsWith('{"t":"file"'))!).json,
+	const sent = () => g.frames.find((m) => m.startsWith('{"t":"file"'));
+	await soon('the file comes', async () => !!sent());
+	const file = JSON.parse(sent()!).json,
 		copy = await make('dave', { file });
 	const U = await things(g, 'dave', copy),
 		A2 = U.find((t) => t.name === 'Alice');

@@ -197,10 +197,13 @@ export default {
 	"Whoever wrote it can't see what it hears, so it never runs.":
 		'寫規則的人看不到觸發它的東西，所以它不會執行。',
 	"{thing} isn't yours to use.": '{thing} 不是你能使用的。',
+	"{thing} isn't yours to speak as.": '你不能以 {thing} 的身分說話。',
 	'Roll {move}': '擲 {move}',
 	'Use {move}': '使用 {move}',
 	Use: '使用',
 	'{what} changes': '{what} 改變',
+	'Rolls {dice}': '擲 {dice}',
+	'Result: {result}': '結果：{result}',
 	'{does} (if {cond})': '{does}（若 {cond}）',
 	'A token is marked in {place}': '{place} 裡有棋子被標記',
 	'The group arrives in {place}': '隊伍抵達 {place}',

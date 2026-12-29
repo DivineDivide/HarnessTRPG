@@ -61,12 +61,14 @@ test('a room on a phone', async ({ person }) => {
 	);
 	await p.shot('p3');
 	await p.tap('.window[aria-label=Bob] [aria-label="Roll Fight"]');
-	await p.until(`!!document.querySelector('.rolled')`);
+	await p.until(`!!document.querySelector('.passing')`);
 	await soon(
 		'the roll shows over the playground',
 		async () =>
-			/Fight: \(1D100<=45\)/.test(await p.js(`document.querySelector('.rolled')?.textContent`)),
-		() => p.js(`document.querySelector('.rolled')?.textContent`)
+			/Fight: \(1D100<=45\)/.test(
+				await p.js(`document.querySelector('.passing [role=status]')?.textContent`)
+			),
+		() => p.js(`document.querySelector('.passing [role=status]')?.textContent`)
 	);
 	await p.shot('p4');
 	await p.tap('[aria-label="Show the detail"]');

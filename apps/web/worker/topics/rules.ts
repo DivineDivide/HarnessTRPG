@@ -9,7 +9,7 @@ import { isEvent } from '../given';
 import { cleanText, TableError } from '../limits';
 import { hearable } from '../play';
 import { columnsOf } from '../rows';
-import { say } from '../say';
+import { link, say } from '../say';
 import { signed, sign } from '../sheet';
 import type { Result, Table } from '../table';
 import { newId, type Thing, type Viewer } from '../tree';
@@ -52,7 +52,7 @@ function editRules(
 	if (rules.length) on.rules = rules;
 	else delete on.rules;
 	const line = say('{thing}: the rules of {field} changed', {
-		thing: thing.name,
+		thing: link(thing),
 		field: [labelOf(field), column?.name].filter(Boolean).join(': ')
 	});
 	return { log: table.tell(v, (r) => (table.tree.edits(r, thing) ? line : undefined)) };

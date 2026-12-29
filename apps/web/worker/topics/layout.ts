@@ -4,7 +4,7 @@ import { uniqueLabel } from 'engine/doc';
 import { onSheet, type Box } from 'engine/layout';
 import { labelOf, type FieldData, type Tab } from '../fields';
 import { cleanName, LIMITS, TableError } from '../limits';
-import { say, type Words } from '../say';
+import { link, say, type Words } from '../say';
 import { laidOut, spotOn, type Spot } from '../spots';
 import {
 	checkShape,
@@ -70,7 +70,7 @@ const heldBy = (table: Table, v: Viewer, t: Thing) =>
 function toEditors(table: Table, v: Viewer, t: Thing, text: Words): Result {
 	// Alice changing Alice needs saying once.
 	const line =
-		t.name === table.nameOf(v.id) ? text : say('{thing}: {text}', { thing: t.name, text });
+		t.name === table.nameOf(v.id) ? text : say('{thing}: {text}', { thing: link(t), text });
 	return { log: table.tell(v, (r) => (table.tree.edits(r, t) ? line : undefined)) };
 }
 
@@ -189,7 +189,7 @@ export const layout = {
 		const others = (room.templates ?? []).filter((x) => x.thing.name !== name);
 		const template: Template = { id: newId(), thing: { ...shapeOf(table.tree, t), name } };
 		room.templates = checkTemplates([...others, template]);
-		const line = say('keeps {thing} as the template {name}', { thing: t.name, name });
+		const line = say('keeps {thing} as the template {name}', { thing: link(t), name });
 		return { log: table.tell(v, (r) => (r.gm ? line : undefined)) };
 	},
 
@@ -211,8 +211,8 @@ export const layout = {
 		const t = table.tree.graft(fromTemplate(template), parent);
 		const named = m.name !== undefined;
 		t.name = named ? cleanName(m.name) : 'New character';
-		const what = named ? t.name : say('a character');
-		const line = say('adds {what} to {where}', { what, where: parent.name });
+		const what = named ? link(t) : { ...say('a character'), id: t.id };
+		const line = say('adds {what} to {where}', { what, where: link(parent) });
 		return {
 			reply: { t: 'made', id: t.id, ...(named && { named }) },
 			log: table.tell(v, (r) => (table.tree.sees(r, t) ? line : undefined))

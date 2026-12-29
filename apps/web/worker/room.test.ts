@@ -38,6 +38,35 @@ describe('a room', () => {
 		expect(bob.got.slice(heard).map((m) => m.t)).toEqual(['change']);
 	});
 
+	it('sends a whisper to the one it is for, and nobody else a word, then or later', async () => {
+		const name = await room();
+		const [gina, alice, bob] = [
+			await Page.open(name, 'gina'),
+			await Page.open(name, 'alice'),
+			await Page.open(name, 'bob')
+		];
+		await gina.until(() => gina.online.length === 3);
+		const heard = [gina.got.length, bob.got.length];
+		expect(await alice.send({ t: 'say', text: 'I kept the ledger', to: 'bob' })).toBeUndefined();
+		await bob.until(() => bob.lines().at(-1) === 'Alice: I kept the ledger');
+		expect(gina.got.length).toBe(heard[0]);
+		expect(alice.log.at(-1)).toEqual({ ...bob.log.at(-1), at: expect.any(Number) });
+		// As a cultist whom Bob may not see: he hears someone, and nothing says whom.
+		const { id } = gina.thing('Cultist');
+		await gina.send({ t: 'rename', id, name: 'Osk the Pale' });
+		await gina.send({ t: 'seen', id, who: [] });
+		await bob.until(() => !bob.view.things.some((t) => t.id === id));
+		const from = bob.got.length;
+		await gina.send({ t: 'say', text: 'Who is there?', as: id });
+		await bob.until(() => bob.lines().at(-1) === 'Someone: Who is there?');
+		const sent = JSON.stringify(bob.got.slice(from));
+		for (const secret of [id, 'Osk', 'gina', 'Gina']) expect(sent).not.toContain(secret);
+		const [gina2, bob2] = [await Page.open(name, 'gina'), await Page.open(name, 'bob')];
+		expect(JSON.stringify(gina2.got)).not.toContain('ledger');
+		expect(bob2.lines()).toContain('Alice: I kept the ledger');
+		expect(bob2.lines()).toContain('Someone: Who is there?');
+	});
+
 	it('passes a drag on to those who see it, and keeps nothing', async () => {
 		const name = await room();
 		const gina = await Page.open(name, 'gina');
@@ -157,7 +186,52 @@ describe('a room', () => {
 		expect(await gina.send({ t: 'redo' })).toBe('Nothing to do again.');
 		expect(await bob.send({ t: 'undo' })).toBe('Nothing to take back.');
 		await bob.until(() => bob.lines().at(-1) === 'Gina (GM): Alice: HP 15 → 14');
-		expect(bob.lines()).toContain('Gina (GM): takes back: Bob: HP 7 → 2');
+	});
+
+	it('strikes the line of what is taken back, for those who were sent it, then and later', async () => {
+		const name = await room();
+		const [gina, bob] = [await Page.open(name, 'gina'), await Page.open(name, 'bob')];
+		await gina.until(() => gina.online.length === 2);
+		const struck = (page: Page) => page.log.map((l) => !!l.undone);
+		await gina.hit('Bob', '-4');
+		const lines = gina.log.length;
+		await gina.send({ t: 'undo' });
+		await bob.until(() => !!bob.log.at(-1)!.undone);
+		expect([gina.log.length, struck(gina).at(-1)]).toEqual([lines, true]);
+		expect(struck(await Page.open(name, 'bob')).at(-1)).toBe(true);
+		await gina.send({ t: 'redo' });
+		await bob.until(() => !bob.log.at(-1)!.undone);
+		expect(struck(await Page.open(name, 'bob')).at(-1)).toBe(false);
+
+		// One that someone changed since stays, so its line stands; and so it does later.
+		await gina.hit('Bob', '-1');
+		await gina.send({ t: 'say', text: 'ouch' });
+		await gina.send({ t: 'rename', id: gina.thing('Torn page').id, name: 'Bloody page' });
+		const heard = bob.got.length;
+		await gina.send({ t: 'undo' });
+		expect(gina.log.at(-1)).toMatchObject({ undone: true });
+		expect((await Page.open(name, 'gina')).log.at(-1)).toMatchObject({ undone: true });
+		// Bob never read of the page: that it was taken back is no news to him either.
+		await gina.send({ t: 'say', text: 'done' });
+		await bob.until(() => bob.lines().at(-1) === 'Gina (GM): done');
+		expect(bob.got.slice(heard)).toHaveLength(1);
+	});
+
+	it('leaves a line standing that could not be taken back', async () => {
+		const name = await room();
+		const [gina, bob] = [await Page.open(name, 'gina'), await Page.open(name, 'bob')];
+		await gina.until(() => gina.online.length === 2);
+		await gina.send({ t: 'owner', id: gina.thing('Bob').id, owner: 'bob' });
+		await gina.send({ t: 'rename', id: gina.thing('Bob').id, name: 'Rob' });
+		await bob.until(() => !!bob.thing('Rob'));
+		await bob.send({ t: 'rename', id: bob.thing('Rob').id, name: 'Robin' });
+		expect(await gina.send({ t: 'undo' })).toBe('Someone has changed that since, so it stays.');
+		expect(await gina.send({ t: 'redo' })).toBe('Nothing to do again.');
+		const later = await Page.open(name, 'gina');
+		expect(later.log.some((l) => l.undone)).toBe(false);
+		// The next undo goes on to the step before it.
+		expect(await gina.send({ t: 'undo' })).toBeUndefined();
+		expect(gina.thing('Robin').owner).toBeUndefined();
 	});
 
 	it('leaves nothing behind of a change that is refused', async () => {

@@ -85,7 +85,7 @@ test('the room goes away and comes back', async ({ person }) => {
 	const chip = await g.js(`document.querySelector('.toast').textContent.trim()`);
 	ok('and counts what it kept', /Offline · 2 unsent/.test(chip), chip);
 	await g.shot('d-offline');
-	await g.type('.side section input', '1d6');
+	await g.say('1d6');
 	await wait(50);
 	await soon('a roll is not kept for later', async () =>
 		(await g.js(`document.querySelector('.toast').textContent.trim()`)).includes('2 unsent')
@@ -135,8 +135,11 @@ test('the room goes away and comes back', async ({ person }) => {
 	await p.until(`document.querySelector('.detail .wide .value')?.textContent==='5'`, 'redone');
 	ok('⇧⌘Z does one again', true);
 	await soon(
-		'the log says so',
-		async () => (await p.log())[0] === 'Carol (GM): does again: Bob: HP 7 → 5',
+		'its line stands again, and the one taken back is struck',
+		async () => {
+			const [luck, hp] = await p.log();
+			return hp === 'Carol (GM): Bob: HP 7 → 5' && /Luck.* \(taken back\)$/.test(luck);
+		},
 		async () => (await p.log())[0]
 	);
 	await g.click('.side [aria-label="Take back your last change"]');

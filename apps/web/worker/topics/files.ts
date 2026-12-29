@@ -5,7 +5,7 @@ import { valueOf, type FieldData } from '../fields';
 import { HIDDEN } from '../formulas';
 import { LIMITS, TableError } from '../limits';
 import type { ViewField, ViewRow, ViewThing } from '../protocol';
-import { say, type Words } from '../say';
+import { link, say, type Words } from '../say';
 import {
 	checkTemplates,
 	readBrought,
@@ -182,7 +182,7 @@ function joinTemplates(table: Table, given: Template[], to: ReadonlyMap<string, 
 
 const NAMED = 3;
 /** The things of a list that this reader sees, by name. */
-function listed(names: string[]): Words {
+function listed(names: Words[]): Words {
 	const [a, b, c] = names;
 	if (names.length === 1) return a;
 	if (names.length === 2) return say('{a} and {b}', { a, b });
@@ -227,14 +227,14 @@ export const files = {
 		return {
 			...(made.length && { reply: { t: 'made', id: made[0].id, named: true } }),
 			log: table.tell(v, (r) => {
-				const names = made.filter((t) => tree.sees(r, t)).map((t) => t.name);
+				const names = made.filter((t) => tree.sees(r, t)).map(link);
 				if (!names.length) {
 					// Clocks and templates alone are for those who may see the room change.
 					return !made.length && r.gm ? say('adds what a file holds to the room') : undefined;
 				}
 				const what = listed(names);
 				return tree.sees(r, where)
-					? say('adds {what} from a file to {where}', { what, where: where.name })
+					? say('adds {what} from a file to {where}', { what, where: link(where) })
 					: say('adds {what} from a file', { what });
 			})
 		};

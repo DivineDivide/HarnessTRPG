@@ -3,7 +3,7 @@ import { shownTo } from '../formulas';
 import { KIND, PICKABLE } from '../kinds';
 import { guess } from '../kinds/typed';
 import { cleanLabel, cleanText, LIMITS, TableError } from '../limits';
-import { say, type Words } from '../say';
+import { link, say, type Words } from '../say';
 import type { Result, Table } from '../table';
 import { newId, type Thing, type ThingData, type Viewer } from '../tree';
 
@@ -49,7 +49,7 @@ export function inside(
 	);
 	// Bob changing Bob needs saying once.
 	const line =
-		t.name === table.nameOf(v.id) ? text : say('{thing}: {text}', { thing: t.name, text });
+		t.name === table.nameOf(v.id) ? text : say('{thing}: {text}', { thing: link(t), text });
 	return { log: table.tell(v, (r) => (sees(r) && saw(r) ? line : undefined)) };
 }
 
@@ -134,7 +134,7 @@ export const fields = {
 		const saw = shownTo(table, thing, f);
 		const t = table.tree.edit(thing);
 		t.fields = t.fields.filter((x) => x.id !== f.id);
-		const line = say('{thing} has no {field} any more', { thing: t.name, field: labelOf(f) });
+		const line = say('{thing} has no {field} any more', { thing: link(t), field: labelOf(f) });
 		return { log: table.tell(v, (r) => (saw(r) ? line : undefined)) };
 	}
 };

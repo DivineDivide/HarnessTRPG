@@ -2,6 +2,8 @@
 	import { untrack } from 'svelte';
 	import { ACCOUNTS } from './accounts';
 	import CharacterKeys from './CharacterKeys.svelte';
+	import Chat from './chat/Chat.svelte';
+	import Passing from './chat/Passing.svelte';
 	import CopyKeys from './CopyKeys.svelte';
 	import Detail from './Detail.svelte';
 	import Asks from './claude/Asks.svelte';
@@ -11,9 +13,7 @@
 	import Icon from './Icon.svelte';
 	import Keys from './Keys.svelte';
 	import { press, shortcut, written } from './shortcuts.svelte';
-	import Log from './Log.svelte';
 	import Notice from './Notice.svelte';
-	import Rolled from './Rolled.svelte';
 	import { t, told } from './text';
 	import ThingButton from './ThingButton.svelte';
 	import Tree from './Tree.svelte';
@@ -34,7 +34,6 @@
 			return thing ? [{ win, thing }] : [];
 		})
 	);
-	const lastRoll = $derived(conn.log.at(-1)?.roll ? conn.log.at(-1) : undefined);
 
 	// A first visit opens the scene, and beside it the player's own character.
 	let started = !desk.fresh;
@@ -53,6 +52,9 @@
 		if (conn.status === 'out') onswitch();
 	});
 	$effect(() => desk.keep());
+	$effect(() => {
+		if (view && game.chatting) untrack(() => game.read());
+	});
 
 	// Also when the room is back, since it knows nothing of a page that comes anew.
 	$effect(() => {
@@ -77,6 +79,12 @@
 />
 <svelte:document onpointerleave={() => pointers.off()} />
 <svelte:head><title>{room ? `${room.name} · HarnessTRPG` : 'HarnessTRPG'}</title></svelte:head>
+
+{#snippet news()}
+	<span class="news" aria-label={t('{n} new', { n: game.unread })}>
+		{game.unread > 99 ? '99+' : game.unread}
+	</span>
+{/snippet}
 
 {#if !view || conn.status === 'gone'}
 	<main class="waiting desk">
@@ -142,10 +150,8 @@
 					style:height="{desk.snap.h}px"
 				></div>
 			{/if}
-			{#if !desk.right && lastRoll}
-				{#key lastRoll.n}
-					<div class="rolled" role="status"><Rolled entry={lastRoll} /></div>
-				{/key}
+			{#if game.passing}
+				{#key game.passing.n}<Passing {game} line={game.passing} />{/key}
 			{/if}
 		</main>
 
@@ -158,9 +164,18 @@
 					onclick={() => desk.toggle('right')}
 				>
 					<Icon name="pane" />
+					{#if !desk.right && game.unread}{@render news()}{/if}
 				</button>
 				{#if desk.right}
-					<span class="who">{t('Detail')}</span>
+					<span class="tabs">
+						<button aria-pressed={!desk.chat} onclick={() => (desk.chat = false)}>
+							{t('Detail')}
+						</button>
+						<button aria-pressed={desk.chat} onclick={() => (desk.chat = true)}>
+							{t('Chat')}
+							{#if !desk.chat && game.unread}{@render news()}{/if}
+						</button>
+					</span>
 					<button
 						class="quiet"
 						aria-label={t('Take back your last change')}
@@ -181,12 +196,12 @@
 				{/if}
 			</header>
 			{#if desk.right}
-				<div class="detail">
+				<div class="detail" hidden={desk.chat}>
 					{#if game.selected}
 						{#key game.selected.id}<Detail {game} thing={game.selected} />{/key}
 					{/if}
 				</div>
-				<Log {game} />
+				<Chat {game} shown={desk.chat} />
 			{/if}
 		</aside>
 	</div>
@@ -307,31 +322,47 @@
 		opacity: 0.7;
 		pointer-events: none;
 	}
-	.rolled {
-		position: absolute;
-		z-index: 2147483647;
-		bottom: 16px;
-		left: 50%;
-		width: max-content;
-		max-width: calc(100% - 24px);
-		padding: 10px 18px;
-		background: var(--bar);
-		color: var(--on-bar);
-		text-align: center;
-		transform: translateX(-50%);
-		pointer-events: none;
-		animation: fade 6s forwards;
+	.tabs {
+		display: flex;
+		flex: 1;
+		align-self: stretch;
+		min-width: 0;
 	}
-	@keyframes fade {
-		80% {
-			opacity: 1;
-		}
-		100% {
-			opacity: 0;
-		}
+	.tabs button {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		padding: 0 12px;
+		color: var(--muted);
+		font-weight: 700;
+	}
+	.tabs [aria-pressed='true'] {
+		box-shadow: inset 0 -3px var(--red);
+		color: var(--ink);
+	}
+	.news {
+		display: inline-grid;
+		place-items: center;
+		min-width: 18px;
+		height: 18px;
+		padding: 0 5px;
+		border-radius: 9px;
+		background: var(--red);
+		color: var(--on-red);
+		font: 700 12px/1 var(--text);
+	}
+	.quiet .news {
+		margin-top: 3px;
+	}
+	.shut header:has(.news) {
+		height: auto;
+		padding: 7px 0;
+	}
+	.detail[hidden] {
+		display: none;
 	}
 	.detail {
-		flex: 1 1 65%;
+		flex: 1;
 		padding: 12px 14px 16px;
 		overflow: auto;
 	}
@@ -353,6 +384,9 @@
 		width: 100%;
 	}
 	@media (max-width: 1000px) {
+		.tabs button {
+			padding: 0 7px;
+		}
 		.room {
 			--tree: 200px;
 			--detail: 270px;
