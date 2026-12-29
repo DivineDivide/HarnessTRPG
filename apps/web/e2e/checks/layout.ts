@@ -568,8 +568,9 @@ test('arranging a sheet', async ({ person }) => {
 	// The file.
 	await g.click('.tree .thing|Table');
 	await g.click('.side button|Export file');
-	await wait(300);
-	const file = JSON.parse(g.frames.find((m) => m.startsWith('{"t":"file"'))!).json,
+	const sent = () => g.frames.find((m) => m.startsWith('{"t":"file"'));
+	await soon('the file comes', async () => !!sent());
+	const file = JSON.parse(sent()!).json,
 		copy = await make('dave', { file });
 	const U = await things(g, 'dave', copy),
 		A2 = U.find((t) => t.name === 'Alice');

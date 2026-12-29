@@ -275,8 +275,8 @@ test('files between rooms carry only what their bringer may', async ({ person })
 	await g.click('.tree .thing|Rook');
 	await soon(
 		'Bob has joined',
-		async () => (await g.js(`document.body.innerText`)).includes('Bob'),
-		async () => ''
+		async () => (await g.log()).includes('Bob: joins the table'),
+		() => g.log()
 	);
 	await g.choose('Owner', 'Bob');
 	await g.settled();

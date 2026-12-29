@@ -35,6 +35,8 @@ game's rules: people apply them.
   - `rows.ts` is what each person is sent of a table field's rows, and how a row follows the
     table it was taken from.
   - `play.ts` runs the rules a press or a turn sets off, and says who may know of it.
+  - `drawn.ts` is a roll as the page draws it, and `talk.ts` what tells dice from words, for the
+    page and the room both. A line is struck by its random id when it is taken back.
   - `given.ts` names what can be asked of a thing that has no field for it, such as its square
     or what is marked. A GM's formula reads a mark or a place only as far as every player who sees
     its thing knows of it, since it names the scene and not what is hidden there.
@@ -52,7 +54,7 @@ game's rules: people apply them.
   - Where a thing stands on its holder's sheet is the thing's own `spot` (`spots.ts`), so that a
     hidden one leaves no gap to notice.
 - **`apps/web/src`** is the page: `Tree` on the left, a playground of `Window`s in the middle,
-  `Detail` and `Log` on the right. `game.svelte.ts` is what they share, `connection.svelte.ts`
+  `Detail` and the `Chat` on the right. `game.svelte.ts` is what they share, `connection.svelte.ts`
   the socket, `desk.svelte.ts` one person's own windows, kept in their browser and never sent.
   `files/` reads files into a room and writes them out: a room only ever receives our own form. What
   it saves is a `.trpg`, a zip of the room and of the files it names (`zip.ts`); another kind of
@@ -79,6 +81,7 @@ A feature is files of its own, so that two of them don't meet in one file:
 | what a thing's window shows             | `src/bodies/<kind>.svelte`                                       |
 | how a sheet is arranged                 | `src/sheet/`                                                     |
 | a way to show a scene                   | `src/scene/`                                                     |
+| how a line of the chat is drawn         | `src/chat/`; the sign for a new phrase is in its `lines.ts`      |
 | a part of the detail, which folds       | `src/sections/<Part>.svelte`, with its `order`, in a `Part`      |
 | a part of the lobby                     | `src/home/<Part>.svelte`                                         |
 | another language                        | `src/zh/` is the pattern; its name goes in `language.svelte.ts`  |
