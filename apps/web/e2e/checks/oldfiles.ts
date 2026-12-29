@@ -48,9 +48,11 @@ const drop = (p: Person, on: string, { name, mimeType, buffer }: Given) =>
 			document.querySelector(${JSON.stringify(on)})
 				.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer }));
 	})()`);
+// Not a field's own list, which is in the page, closed and empty, before any file is.
+const FILE = '[role=dialog]:not([popover])';
 const dialog = (p: Person) =>
-	p.js(`document.querySelector('[role=dialog]')?.innerText ?? ''`) as Promise<string>;
-const seen = (p: Person) => p.until(`!!document.querySelector('[role=dialog]')`, 'what it becomes');
+	p.js(`document.querySelector('${FILE}')?.innerText ?? ''`) as Promise<string>;
+const seen = (p: Person) => p.until(`!!document.querySelector('${FILE}')`, 'what it becomes');
 const tip = (p: Person) =>
 	p.js(`document.querySelector('.tip:popover-open')?.textContent ?? ''`) as Promise<string>;
 const names = (p: Person) =>
