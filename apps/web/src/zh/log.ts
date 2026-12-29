@@ -88,6 +88,7 @@ export default {
 	'hands the room to {who}': '把房間交給 {who}',
 
 	'rolls in secret': '暗骰',
+	Someone: '某人',
 	Success: '成功',
 	Failure: '失敗',
 	Critical: '大成功',

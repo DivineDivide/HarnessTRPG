@@ -166,9 +166,9 @@ describe('a Move’s dice', () => {
 
 	it('typed by hand are drawn, Fate dice too, and nobody else’s secret is', () => {
 		const { send } = game([3, 3, 2, 1, 5]);
-		const typed = send('alice', { t: 'roll', text: '4dF+2' });
+		const typed = send('alice', { t: 'say', text: '4dF+2' });
 		expect(typed.bob!.roll).toMatchObject({ ask: '4dF+2', plus: 2, out: '+3' });
-		const { gina, alice, bob } = send('alice', { t: 'roll', text: '.rh 1d6' });
+		const { gina, alice, bob } = send('alice', { t: 'say', text: '.rh 1d6' });
 		expect(gina!.roll).toMatchObject({ faces: [[6, 5]], secret: true });
 		expect(alice!.roll).toEqual(gina!.roll);
 		expect(bob).toMatchObject({ kind: 'dice', roll: { hidden: true, faces: [] } });

@@ -38,6 +38,35 @@ describe('a room', () => {
 		expect(bob.got.slice(heard).map((m) => m.t)).toEqual(['change']);
 	});
 
+	it('sends a whisper to the one it is for, and nobody else a word, then or later', async () => {
+		const name = await room();
+		const [gina, alice, bob] = [
+			await Page.open(name, 'gina'),
+			await Page.open(name, 'alice'),
+			await Page.open(name, 'bob')
+		];
+		await gina.until(() => gina.online.length === 3);
+		const heard = [gina.got.length, bob.got.length];
+		expect(await alice.send({ t: 'say', text: 'I kept the ledger', to: 'bob' })).toBeUndefined();
+		await bob.until(() => bob.lines().at(-1) === 'Alice: I kept the ledger');
+		expect(gina.got.length).toBe(heard[0]);
+		expect(alice.log.at(-1)).toEqual({ ...bob.log.at(-1), at: expect.any(Number) });
+		// As a cultist whom Bob may not see: he hears someone, and nothing says whom.
+		const { id } = gina.thing('Cultist');
+		await gina.send({ t: 'rename', id, name: 'Osk the Pale' });
+		await gina.send({ t: 'seen', id, who: [] });
+		await bob.until(() => !bob.view.things.some((t) => t.id === id));
+		const from = bob.got.length;
+		await gina.send({ t: 'say', text: 'Who is there?', as: id });
+		await bob.until(() => bob.lines().at(-1) === 'Someone: Who is there?');
+		const sent = JSON.stringify(bob.got.slice(from));
+		for (const secret of [id, 'Osk', 'gina', 'Gina']) expect(sent).not.toContain(secret);
+		const [gina2, bob2] = [await Page.open(name, 'gina'), await Page.open(name, 'bob')];
+		expect(JSON.stringify(gina2.got)).not.toContain('ledger');
+		expect(bob2.lines()).toContain('Alice: I kept the ledger');
+		expect(bob2.lines()).toContain('Someone: Who is there?');
+	});
+
 	it('passes a drag on to those who see it, and keeps nothing', async () => {
 		const name = await room();
 		const gina = await Page.open(name, 'gina');

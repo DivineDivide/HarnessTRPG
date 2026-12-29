@@ -1,9 +1,9 @@
-import { dotCommand, fill, put, roll } from '../dice';
+import { fill, put, roll } from '../dice';
 import { came } from '../drawn';
 import { fieldOf, labelOf, valueOf } from '../fields';
 import { shownTo } from '../formulas';
 import { KIND } from '../kinds';
-import { cleanText, TableError } from '../limits';
+import { TableError } from '../limits';
 import { joined, play, type Played } from '../play';
 import { DICE_RULES, type DiceRules } from '../protocol';
 import { columnsOf, rowsOf } from '../rows';
@@ -36,21 +36,25 @@ interface Title {
 }
 type Titled = (r: Viewer) => Title | undefined;
 
-/** Rolls dice text. Without a title it was typed, and everybody is told of it. */
-function rolled(
+/**
+ * Rolls dice text. Without a title it was typed, and everybody is told of it. With `to` it is a
+ * secret that one more person shares.
+ */
+export function rolled(
 	table: Table,
 	v: Viewer,
 	text: string,
 	from: Thing | undefined,
-	titled?: Titled
+	{ titled, to }: { titled?: Titled; to?: string } = {}
 ): (r: Viewer) => Line | undefined {
 	const command = fill(text, (name) => {
 		const at = fieldNear(table, v, from, name);
 		return at && KIND[at.f.kind].fill(at.f, { table, v, thing: at.thing });
 	});
-	const { text: result, secret, drawn } = roll(command, table.about.dice, table.roller);
+	const { text: result, drawn, ...rest } = roll(command, table.about.dice, table.roller);
+	const secret = rest.secret || to !== undefined;
 	return (r) => {
-		if (secret && !r.gm && r.id !== v.id)
+		if (secret && !r.gm && r.id !== v.id && r.id !== to)
 			return { text: say('rolls in secret'), kind: 'dice', roll: { faces: [], hidden: true } };
 		const title = titled?.(r);
 		// A GM's Move that others can't see is rolled unseen; a player's shows its dice.
@@ -59,6 +63,7 @@ function rolled(
 		return {
 			text: secret ? say('{roll} (secret)', { roll: full }) : full,
 			kind: 'dice',
+			...(to !== undefined && { to: table.nameOf(to) }),
 			roll: { ...(title && { title: title.parts }), ...drawn, ...(secret && { secret }) }
 		};
 	};
@@ -188,17 +193,10 @@ export const dice = {
 				parts: [link(t), ...whose]
 			};
 		};
-		const roll = text ? rolled(table, v, text, t, titled) : undefined;
+		const roll = text ? rolled(table, v, text, t, { titled }) : undefined;
 		const did = play(table, v, { press: { character: t.id, field: '' } });
 		if (!roll) refuseIdle(did, v);
 		return pressed(table, v, did, titled, roll, did.failed ? undefined : resultOf(table, v, t.id));
-	},
-
-	/** Dice typed by hand; `from` is the thing whose fields it may name. */
-	roll(table: Table, v: Viewer, m: { text: string; from?: string }): Result {
-		const from = m.from ? table.seen(v, m.from) : undefined;
-		const text = dotCommand(cleanText(m.text), table.about.dice);
-		return { log: table.tell(v, rolled(table, v, text, from)) };
 	},
 
 	dice(table: Table, v: Viewer, m: { rules: DiceRules }): Result {

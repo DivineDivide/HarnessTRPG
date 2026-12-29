@@ -141,9 +141,9 @@ describe('a formula field', () => {
 		const { add, id, send, sent } = game();
 		add('bob', 'Bob', 'Defense', '=10+Might');
 		add('bob', 'Bob', 'Broken', '=1/0');
-		send('bob', { t: 'roll', text: '1d1+{defense}', from: id('Bob') });
+		send('bob', { t: 'say', text: '1d1+{defense}', from: id('Bob') });
 		expect(sent.bob).toMatch(/\(1D1\+13\).* 14/);
-		expect(() => send('bob', { t: 'roll', text: '1d6+{Broken}' })).toThrow('no answer: #DIV/0!');
+		expect(() => send('bob', { t: 'say', text: '1d6+{Broken}' })).toThrow('no answer: #DIV/0!');
 	});
 
 	it('tells things of one name apart, and keeps the one that was picked', () => {
@@ -401,7 +401,7 @@ describe('shown if', () => {
 		g.send('gina', { t: 'field', ...curse, text: '666' });
 		g.add('alice', 'Alice', 'Peek', `=@{${g.id('Bob')}!${curse.field}}`);
 		expect(g.field('alice', 'Alice', 'Peek')).toMatchObject({ value: '#REF!', formula: '#REF!' });
-		expect(() => g.send('alice', { t: 'roll', text: '1d6+{Curse}', from: g.id('Bob') })).toThrow(
+		expect(() => g.send('alice', { t: 'say', text: '1d6+{Curse}', from: g.id('Bob') })).toThrow(
 			'No field Curse'
 		);
 		g.send('gina', { t: 'fieldKind', ...curse, kind: 'text' });

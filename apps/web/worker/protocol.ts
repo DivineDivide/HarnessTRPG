@@ -176,8 +176,14 @@ export interface Ask {
 export interface Line {
 	/** All of it in words, for whoever draws nothing. */
 	text: Words;
-	kind?: 'dice';
+	kind?: 'dice' | 'chat';
 	roll?: Drawn;
+	/** The character it was said as. */
+	as?: Words;
+	/** The one person it was for. */
+	to?: Words;
+	/** In place of whoever did it, for a reader who may not know. */
+	who?: Words;
 }
 
 /** One log line, worded for the person it is sent to. */

@@ -13,7 +13,7 @@
 	function roll(e: SubmitEvent) {
 		e.preventDefault();
 		if (!text.trim()) return;
-		game.ask({ t: 'roll', text, from: game.selected?.inside ? game.selected.id : undefined });
+		game.ask({ t: 'say', text, from: game.selected?.inside ? game.selected.id : undefined });
 		text = '';
 	}
 </script>

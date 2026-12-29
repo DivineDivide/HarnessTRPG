@@ -171,7 +171,7 @@ describe('a draft', () => {
 		const id = thing('Bo').id;
 		for (const m of [
 			{ t: 'press', id },
-			{ t: 'roll', text: '1d6' },
+			{ t: 'say', text: '1d6' },
 			{ t: 'seen', id, who: 'all' },
 			{ t: 'open', id, who: 'all' },
 			{ t: 'owner', id, owner: 'bob' },

@@ -328,13 +328,13 @@ describe('Table', () => {
 			'Spot check: (1D100<=60) → 44 → Success'
 		]);
 		expect(() => send('gina', { t: 'press', id: spot })).toThrow('No field Spot.');
-		send('gina', { t: 'roll', text: '.ra Firearms', from: id('Cultist') });
+		send('gina', { t: 'say', text: '.ra Firearms', from: id('Cultist') });
 		expect(heard.gina.at(-1)).toBe('(1D100<=35) → 55 → Failure');
 	});
 
 	it('keeps a secret roll between the roller and the GM', () => {
 		const { send, heard } = game(40);
-		send('alice', { t: 'roll', text: '.rah Spot' });
+		send('alice', { t: 'say', text: '.rah Spot' });
 		expect(heard.alice).toEqual(['(1D100<=40) → 40 → Success (secret)']);
 		expect(heard.gina).toEqual(heard.alice);
 		expect(heard.bob).toEqual(['rolls in secret']);

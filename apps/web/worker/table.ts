@@ -374,7 +374,8 @@ export class Table {
 	linesFor(person: string, log: (NewEntry & { at: number })[]): LogEntry[] {
 		const lines = log.flatMap((e) => {
 			const line = lineOf(e, person);
-			return line ? [{ at: e.at, who: e.who, ...(e.by && { by: e.by }), ...line }] : [];
+			if (!line) return [];
+			return [{ at: e.at, who: e.who, ...(e.by && !line.who && { by: e.by }), ...line }];
 		});
 		// Some are old, and what they name may have been hidden since.
 		return this.linked(this.viewer(person), lines);

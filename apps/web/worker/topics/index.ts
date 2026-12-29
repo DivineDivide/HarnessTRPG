@@ -14,6 +14,7 @@ import { people } from './people';
 import { room } from './room';
 import { rules } from './rules';
 import { tables } from './tables';
+import { talk } from './talk';
 import { things } from './things';
 import { trees } from './trees';
 
@@ -22,6 +23,7 @@ export const handlers = {
 	...access,
 	...fields,
 	...dice,
+	...talk,
 	...room,
 	...kinds,
 	...layout,

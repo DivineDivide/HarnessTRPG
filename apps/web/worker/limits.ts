@@ -31,9 +31,9 @@ export function cleanLabel(label: unknown): string {
 	return label.trim().slice(0, LIMITS.label);
 }
 
-export function cleanText(text: unknown): string {
+export function cleanText(text: unknown, most: number = LIMITS.text): string {
 	if (typeof text !== 'string') throw new TableError(say('That is not text.'));
-	if (text.length > LIMITS.text)
-		throw new TableError(say('A text holds at most {n} letters.', { n: LIMITS.text }));
+	if (text.length > most)
+		throw new TableError(say('A text holds at most {n} letters.', { n: most }));
 	return text;
 }
