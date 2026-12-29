@@ -11,6 +11,7 @@ import type {
 	ServerMessage
 } from '../worker/protocol';
 import { say, type Words } from '../worker/say';
+import { strike } from '../worker/talk';
 import { asked } from './accounts';
 
 const LOG_KEPT = 500;
@@ -18,6 +19,7 @@ const PING_MS = 30_000;
 /** A connection that hasn't answered a ping by then is gone, whatever the browser believes. */
 const PONG_MS = 10_000;
 const RETRY_MS = { first: 500, most: 10_000 };
+const AWAY = say('The room is not connected. Try again in a moment.');
 
 /** Gone is for good. Out is until this person signs in. */
 export type Status = 'joining' | 'open' | 'offline' | 'gone' | 'out';
@@ -43,6 +45,8 @@ export class Connection {
 	private ws: WebSocket | null = null;
 	/** Changes the room hasn't answered, in order. */
 	private waiting: Sent[] = [];
+	/** Who waits to hear what came of what they asked. */
+	private readonly asking = new Map<string, (error?: Words) => void>();
 	private tries = 0;
 	private lines = 0;
 	private retry: ReturnType<typeof setTimeout> | undefined;
@@ -80,6 +84,9 @@ export class Connection {
 		if (this.ws) this.ws.onclose = this.ws.onmessage = null;
 		this.ws = null;
 		this.status = this.view ? 'offline' : 'joining';
+		const asking = [...this.asking.values()];
+		this.asking.clear();
+		for (const heard of asking) heard(AWAY);
 		// Each return wakes the room. A tab nobody is looking at waits until somebody does.
 		if (document.hidden && !this.waiting.length) return;
 		const { first, most } = RETRY_MS;
@@ -130,12 +137,16 @@ export class Connection {
 			for (const op of m.ops) apply(this.view, op);
 			if (m.log.length)
 				this.log = [...this.log, ...m.log.map((l) => this.numbered(l))].slice(-LOG_KEPT);
+			if (m.struck) this.log = strike(this.log, m.struck);
 		} else if (m.t === 'online') {
 			this.online = m.online;
 		} else if (m.t === 'ack') {
 			this.waiting = this.waiting.filter((w) => w.mid !== m.mid);
 			this.unsent = this.waiting.length;
-			if (m.error) this.onNotice(m.error);
+			const heard = this.asking.get(m.mid);
+			this.asking.delete(m.mid);
+			if (heard) heard(m.error);
+			else if (m.error) this.onNotice(m.error);
 			this.answers++;
 		} else if (m.t === 'error') {
 			this.onNotice(m.message);
@@ -180,11 +191,15 @@ export class Connection {
 		if (this.status === 'open') this.ws!.send(JSON.stringify(m));
 	}
 
-	/** Sends what means something only now, such as a roll: never kept for later. */
-	ask(m: Message): void {
-		if (this.status !== 'open')
-			return this.onNotice(say('The room is not connected. Try again in a moment.'));
-		this.ws!.send(JSON.stringify({ ...m, mid: crypto.randomUUID() } satisfies Sent));
+	/**
+	 * Sends what means something only now, such as a roll: never kept for later. `heard` is told what
+	 * came of it, in place of the notice that a refusal would be.
+	 */
+	ask(m: Message, heard?: (error?: Words) => void): void {
+		if (this.status !== 'open') return (heard ?? this.onNotice)(AWAY);
+		const mid = crypto.randomUUID();
+		if (heard) this.asking.set(mid, heard);
+		this.ws!.send(JSON.stringify({ ...m, mid } satisfies Sent));
 	}
 
 	close(): void {

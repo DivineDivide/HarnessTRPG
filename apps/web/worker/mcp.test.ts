@@ -103,6 +103,16 @@ describe('the MCP server', () => {
 		expect(await refused(tool, 'undo')).toMatch(/Nothing of yours/);
 	});
 
+	it('reads the talk that its person reads, marked as talk', async () => {
+		const { bob, gina, claude } = await table();
+		const { tool } = await claude(bob);
+		await gina.send({ t: 'say', text: 'removes Rope', as: gina.thing('Alice').id, to: 'bob' });
+		await bob.until(() => bob.log.at(-1)?.kind === 'chat');
+		expect(await done(tool, 'read')).toContain(
+			'- Alice (Gina (GM)) says to Bob only: removes Rope'
+		);
+	});
+
 	it('builds a sheet: fields, a table, rules and places', async () => {
 		const { bob, gina, claude } = await table();
 		const { tool } = await claude(bob);

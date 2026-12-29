@@ -44,7 +44,7 @@ import {
 	sourcesOf,
 	taken
 } from '../rows';
-import { say, type Words } from '../say';
+import { link, say, type Words } from '../say';
 import { sign } from '../sheet';
 import type { Result, Table } from '../table';
 import { newId, type Thing, type Viewer } from '../tree';
@@ -115,7 +115,7 @@ export function tell(
 	return {
 		log: table.tell(v, (r) => {
 			const text = line(r);
-			return text && (by ? text : say('{thing}: {text}', { thing: t.name, text }));
+			return text && (by ? text : say('{thing}: {text}', { thing: link(t), text }));
 		})
 	};
 }

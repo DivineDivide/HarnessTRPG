@@ -33,7 +33,7 @@
 			</div>
 		{/if}
 		{#if thing.kind === 'move'}
-			<div class="roll"><Press {game} {thing} spelled /></div>
+			<div class="roll"><Press {game} {thing} lines="whole" /></div>
 		{/if}
 		<Holds {game} {thing} />
 		{#if empty}<p class="muted">{t('Empty. Drop something in.')}</p>{/if}

@@ -1,4 +1,4 @@
-import { BASE, make, ok, soon, test, wait, type Person } from '../lib';
+import { BASE, NEWEST, make, ok, soon, test, wait, type Person } from '../lib';
 
 test('maps, the tray and places', async ({ person }) => {
 	const room = await make('carol', { system: 'mill-creek' });
@@ -155,7 +155,7 @@ test('maps, the tray and places', async ({ person }) => {
 	await mouse(gm, 'mousePressed', from);
 	await slide(gm, from, await spot(gm, 8.5, 5.5));
 	await alice.until(`!!document.querySelector('.held')`, 'held again');
-	const out = await gm.at('.side header .who');
+	const out = await gm.at('.side header .tabs');
 	await slide(gm, await spot(gm, 8.5, 5.5), out, 3);
 	await mouse(gm, 'mouseReleased', out);
 	await alice.until(`!document.querySelector('.held')`, 'let go');
@@ -421,10 +421,7 @@ test('maps, the tray and places', async ({ person }) => {
 
 	await gm.js(`document.querySelector('${node(mill)}').focus()`);
 	await gm.key('Enter');
-	await bob.until(
-		`document.querySelector('[role=log] li')?.textContent.includes('leads the group to The old mill')`,
-		'by Enter'
-	);
+	await bob.until(`${NEWEST}?.includes('leads the group to The old mill')`, 'by Enter');
 	ok('Enter goes to a place, too', true);
 
 	// By finger, on the GM's phone.

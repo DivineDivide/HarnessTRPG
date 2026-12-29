@@ -303,7 +303,7 @@ button,
 textarea,
 .btn,
 .toast,
-.rolled {
+.passing {
 	border-radius: var(--corner);
 	corner-shape: var(--corner-shape);
 }

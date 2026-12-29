@@ -5,6 +5,9 @@ import 'bcdice/lib/bcdice/game_system/Cthulhu_English';
 import 'bcdice/lib/bcdice/game_system/DiceBot';
 import 'bcdice/lib/bcdice/game_system/DungeonsAndDragons5';
 import cthulhu from 'bcdice/lib/bcdice/i18n/Cthulhu.en_us.json';
+import { tally, type Face, type Rolled as Term } from 'engine/dice';
+import { evaluate, FormulaError, parse } from 'engine/formula';
+import { came, facesOf, type Drawn, type How } from './drawn';
 import type { DiceRules } from './protocol';
 import { TableError } from './limits';
 import { say } from './say';
@@ -32,17 +35,19 @@ export const fairDice: Roller = (sides) => {
 	return (buf[0] % sides) + 1;
 };
 
-/** Puts fields into dice text: CC<={Firearms} becomes CC<=50. */
-export function fill(text: string, field: (name: string) => string | undefined): string {
-	const filled = text.replace(/\{([^{}]*)\}/g, (_, name: string) => {
+/** Puts fields where a text names them: CC<={Firearms} becomes CC<=50. */
+export function put(text: string, field: (name: string) => string | undefined): string {
+	return text.replace(/\{([^{}]*)\}/g, (_, name: string) => {
 		const value = field(name.trim());
 		if (value === undefined || value === '')
 			throw new TableError(say('No field {field}.', { field: name.trim() }));
 		return value;
 	});
-	// BCDice can't read the 1d20+-1 that a negative field leaves.
-	return filled.replace(/\+-/g, '-').replace(/--/g, '+');
 }
+
+/** Dice text with its fields put in. BCDice can't read the 1d20+-1 that a negative one leaves. */
+export const fill = (text: string, field: (name: string) => string | undefined): string =>
+	put(text, field).replace(/\+-/g, '-').replace(/--/g, '+');
 
 /**
  * Reads the dot commands people type at a table: .r 2d6 rolls, .ra 60 or .ra Spot checks,
@@ -59,6 +64,85 @@ export function dotCommand(text: string, rules: DiceRules): string {
 export interface Rolled {
 	text: string;
 	secret: boolean;
+	drawn: Drawn;
+}
+
+/** Fate dice, which BCDice reads under none of these rules: the engine rolls them, as in a rule. */
+function rollFate(command: string, dice: Roller): Rolled | undefined {
+	const [, s, ask] = /^(s?)(.*)$/i.exec(command)!;
+	const terms: Term[] = [];
+	let v: unknown;
+	try {
+		v = evaluate(parse(ask), { fields: [], values: {} }, dice, terms);
+	} catch (e) {
+		if (e instanceof FormulaError) return undefined;
+		throw e;
+	}
+	if (typeof v !== 'number') return undefined;
+	const all = terms.flatMap((t) => t.faces);
+	const end = came(all, String(v));
+	return {
+		text: `(${ask}) → ${tally(terms)} → ${end.out}`,
+		secret: !!s,
+		drawn: { ask, ...facesOf(all), ...end }
+	};
+}
+
+/**
+ * The dice with those that count for nothing marked. BCDice tells only what each came up, so
+ * which were kept is worked out from what it was asked, as it repeats it: (4D6KH3).
+ */
+function marked(asked: string, faces: Face[]): Face[] {
+	const terms = [...asked.matchAll(/(\d+)D\d+(?:(KH|KL|DH|DL)(\d+))?/g)].map(([, n, how, k]) => ({
+		n: Number(n),
+		how,
+		k: Number(k)
+	}));
+	const twice = /^\(A[TR].*([AD])\)$/.exec(asked)?.[1];
+	if (twice && faces.length === 2) terms.push({ n: 2, how: twice === 'A' ? 'KH' : 'KL', k: 1 });
+	if (terms.reduce((sum, t) => sum + t.n, 0) !== faces.length) return faces;
+	const off = new Set<Face>();
+	let at = 0;
+	for (const { n, how, k } of terms) {
+		const own = faces.slice(at, (at += n)).sort((a, b) => a[1] - b[1]);
+		if (how === 'KH') own.slice(0, n - k).forEach((f) => off.add(f));
+		if (how === 'KL') own.slice(k).forEach((f) => off.add(f));
+		if (how === 'DH') own.slice(n - k).forEach((f) => off.add(f));
+		if (how === 'DL') own.slice(0, k).forEach((f) => off.add(f));
+	}
+	return faces.map((f) => (off.has(f) ? [f[0], f[1], 1] : f));
+}
+
+type Result = NonNullable<ReturnType<typeof parseResult>>;
+
+/** BCDice writes "(2D6+3) → 7[5,2]+3 → 10": what was asked, how it went, then what it came to. */
+function drawn(ask: string, text: string, result: Result): Drawn {
+	const [asked, ...parts] = text.split('\n\n')[0].split(' → ');
+	const faces = marked(
+		asked,
+		result.detailedRands.map(({ sides, value }): Face => [sides, value])
+	);
+	const how = (['critical', 'fumble', 'success', 'failure'] satisfies How[]).find((h) => result[h]);
+	const word = how && parts.length > 1 ? parts.pop() : undefined;
+	const plain = word?.toLowerCase() === how;
+	const working = parts.length > 1 ? parts[0].replace(/^\d+(?!\d*\[)|\d+\[[^\]]*\]/g, '') : '';
+	const plus = (/(?:[+-]\d+)+$/.exec(working)?.[0].match(/[+-]\d+/g) ?? []).reduce(
+		(sum, n) => sum + Number(n),
+		0
+	);
+	const need = faces.length === 1 && faces[0][0] === 100 ? /<=(\d+)/.exec(asked)?.[1] : undefined;
+	// Asked several times over, each has an answer of its own.
+	const many = text.split('\n\n').map((one) => one.split(' → ').at(-1));
+	const out = many.length > 1 ? many.join(', ') : parts.at(-1);
+	return {
+		ask,
+		...facesOf(faces),
+		...(plus && { plus }),
+		...(need && { need: Number(need) }),
+		...(out && { out }),
+		...(how && { how }),
+		...(word && !plain && { word })
+	};
 }
 
 /** Rolls one BCDice command on the room's own dice, answered in English. */
@@ -67,6 +151,11 @@ export function roll(command: string, rules: DiceRules, dice: Roller): Rolled {
 		say('"{text}" isn\'t dice this table\'s rules can read.', { text: command })
 	);
 	if (command.length > MAX_COMMAND) throw unread;
+	if (/[\d)]df(?!\w)/i.test(command)) {
+		const fate = rollFate(command, dice);
+		if (!fate) throw unread;
+		return fate;
+	}
 	const game = BCDice.GameSystem[RULES[rules].game].$new(command) as unknown as {
 		locale: string;
 		randomizer: { $random: Roller };
@@ -76,5 +165,7 @@ export function roll(command: string, rules: DiceRules, dice: Roller): Rolled {
 	game.randomizer.$random = dice;
 	const result = parseResult(game.$eval());
 	if (!result) throw unread;
-	return { text: result.text.replaceAll(' ＞ ', ' → '), secret: result.secret };
+	const text = result.text.replaceAll(' ＞ ', ' → ');
+	const ask = result.secret ? command.slice(1) : command;
+	return { text, secret: result.secret, drawn: drawn(ask, text, result) };
 }

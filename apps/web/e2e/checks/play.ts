@@ -1,4 +1,4 @@
-import { BASE, ok, soon, test, wait } from '../lib';
+import { BASE, NEWEST, ok, soon, test, wait } from '../lib';
 
 test('an evening at one table', async ({ person }) => {
 	const gm = await person('gm'),
@@ -71,7 +71,7 @@ test('an evening at one table', async ({ person }) => {
 
 	// The shot by hand.
 	await alice.click('.window[aria-label=Alice] [aria-label="Roll Shoot"]');
-	await bob.until(`document.querySelector('[role=log] li')?.textContent.includes('Shoot')`);
+	await bob.until(`${NEWEST}?.includes('Shoot')`);
 	await soon(
 		'Shoot is judged for everyone',
 		async () => /^Alice: Shoot: \(1D100<=50\) → \d+ → [\w /]+$/.test((await bob.log())[0]),
@@ -79,7 +79,7 @@ test('an evening at one table', async ({ person }) => {
 	);
 	await alice.click('.tree .thing|Revolver', 2);
 	await alice.click('.window[aria-label=Revolver] [aria-label="Roll Damage"]');
-	await bob.until(`/1D10\\)/.test(document.querySelector('[role=log] li').textContent)`);
+	await bob.until(`/1D10\\)/.test(${NEWEST})`);
 	await soon(
 		'Damage reaches Bob without its name',
 		async () => /^Alice: \(1D10\) → \d+$/.test((await bob.log())[0]),
@@ -87,7 +87,7 @@ test('an evening at one table', async ({ person }) => {
 	);
 	await gm.click('.tree .thing|Cultist');
 	await gm.type('.detail .field input', '-7');
-	await gm.until(`document.querySelector('[role=log] li').textContent.includes('HP')`);
+	await gm.until(`${NEWEST}?.includes('HP')`);
 	await soon(
 		'−7 typed takes seven off, logged',
 		async () => (await gm.log())[0] === 'Carol (GM): Cultist: HP 9 → 2',
@@ -236,22 +236,21 @@ test('an evening at one table', async ({ person }) => {
 		`[...document.querySelectorAll('.detail .field label')].some(l=>l.textContent==='Luck')`
 	);
 	ok('a field is added', true);
-	await alice.type('.side section form input', '.ra Luck');
+	await alice.say('.ra Luck');
 	await alice.settled();
 	await soon(
 		'.ra Luck checks it',
 		async () => /\(1D100<=55\)/.test((await alice.log())[0]),
 		async () => (await alice.log())[0]
 	);
-	await alice.type('.side section form input', '1d100<={Lukc}');
+	await alice.say('1d100<={Lukc}');
 	await alice.settled();
 	await soon(
 		'a wrong field name rolls nothing',
 		async () => (await alice.toast()) === 'No field Lukc.',
 		() => alice.toast()
 	);
-	await alice.click('[role=alert] button');
-	await alice.type('.side section form input', '.rh 1d6');
+	await alice.say('.rh 1d6');
 	await alice.settled();
 	await soon(
 		'a hidden roll stays between her and the GM',
@@ -293,8 +292,8 @@ test('an evening at one table', async ({ person }) => {
 	);
 	await alice.click('[aria-label="Hide the detail"]');
 	await alice.click('.window[aria-label=Alice] [aria-label="Roll Shoot"]');
-	await alice.until(`!!document.querySelector('.rolled')`);
-	ok('with the log folded away a roll still shows', true);
+	await alice.until(`!!document.querySelector('.passing')`);
+	ok('with the pane folded away a roll still shows', true);
 	await alice.click('[aria-label="Show the detail"]');
 	await alice.shot('3-alice');
 	await gm.shot('4-gm-late');

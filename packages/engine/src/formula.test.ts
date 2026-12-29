@@ -586,6 +586,15 @@ describe('what rules add', () => {
 			expect(rolled('-1d4', 2)).toEqual([-2, '1d4=2']);
 		});
 
+		it('reads NdF as Fate dice, and dF alone as the name it always was', () => {
+			expect(rolled('4dF', 1, 2, 3, 3)).toEqual([1, '4dF=-1+0+1+1=1']);
+			expect(rolled('MID("-o+",1dF+2,1)', 3)).toEqual(['+', '1dF=1']);
+			expect(rolled('(Level)df*2', 1, 1, 2)[0]).toBe(-4);
+			const s = sheet(['DF', 'number', 5]);
+			expect(evaluate(parse(compile('DF+1', s.fields)), s)).toBe(6);
+			expect(() => parse('4dFoo')).toThrow('unexpected "dFoo"');
+		});
+
 		it('keeps or drops dice and holds each to a floor or ceiling', () => {
 			expect(rolled('4D6KH3', 1, 6, 3, 4)).toEqual([13, '4d6kh3={6 4 3 | 1}=13']);
 			expect(rolled('2d20k', 5, 17)).toEqual([17, '2d20kh1={17 | 5}=17']);

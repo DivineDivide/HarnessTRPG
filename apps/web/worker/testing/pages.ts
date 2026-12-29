@@ -15,6 +15,7 @@ import type {
 	ServerMessage
 } from '../protocol';
 import { read } from '../say';
+import { strike } from '../talk';
 
 const server = createTestHarness({
 	root: import.meta.dirname,
@@ -35,6 +36,8 @@ export const linkTo = (room: string, key: string) => new URL(`/r/${room}#${key}`
 
 /** The Worker's own bindings, to ask of the database or a room what no page can. */
 export const bindings = () => server.getWorker<Env>().getEnv();
+/** How long an answer may take: a computer that is busy is slow, not wrong. */
+const PATIENCE = 10_000;
 export const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 export const watch = async (room: string) =>
 	(await (await fetch(new URL(`/${room}/watch`, url))).json()) as { woke: number; rows: number };
@@ -84,15 +87,15 @@ export class Page {
 			Object.assign(this, { view, log, online });
 		} else if (m.t === 'change') {
 			for (const op of m.ops) apply(this.view, op);
-			this.log.push(...m.log);
+			this.log = strike([...this.log, ...m.log], m.struck);
 		} else if (m.t === 'online') this.online = m.online;
 		else if (m.t === 'over') this.over = read(m.why);
 		this.got.push(m);
 	}
 
 	async until(ok: () => boolean) {
-		for (let i = 0; !ok(); i++) {
-			if (i > 400) throw new Error(`${this.as} waited in vain`);
+		for (const end = Date.now() + PATIENCE; !ok();) {
+			if (Date.now() > end) throw new Error(`${this.as} waited in vain`);
 			await wait(5);
 		}
 	}
@@ -115,7 +118,7 @@ export class Page {
 		const t = this.thing(name);
 		return this.send({ t: 'field', id: t.id, field: fieldOf(t, 'HP')!.id, text });
 	};
-	lines = () => this.log.map((l) => `${l.who}: ${read(l.text)}`);
+	lines = () => this.log.map((l) => `${read(l.who)}: ${read(l.text)}`);
 	/** Says what this page shows. */
 	sit = (seat: Seat) => this.ws.send(JSON.stringify({ seat }));
 	/** Sends what the room passes on and never answers. */
@@ -161,8 +164,8 @@ export class Claude {
 	}
 
 	async until(ok: () => boolean) {
-		for (let i = 0; !ok(); i++) {
-			if (i > 400) throw new Error('a Claude waited in vain');
+		for (const end = Date.now() + PATIENCE; !ok();) {
+			if (Date.now() > end) throw new Error('a Claude waited in vain');
 			await wait(5);
 		}
 	}

@@ -3,7 +3,8 @@ import type { LiveMessage } from '../worker/live';
 import type { AboutClaude, ClientMessage, Offers, ViewThing } from '../worker/protocol';
 import { say, type Words } from '../worker/say';
 import { GM, mapSize, type Kind } from '../worker/tree';
-import { Connection } from './connection.svelte';
+import { kindOf } from './chat/lines';
+import { Connection, type Line } from './connection.svelte';
 import { CELL, Desk, MIN } from './desk.svelte';
 import { save } from './files/save';
 import { Taking } from './files/taking.svelte';
@@ -80,6 +81,20 @@ export class Game {
 	notice = $state.raw<{ text: string; n: number } | null>(null);
 	/** What the table that was last searched may add from its source. */
 	offers = $state.raw<{ of: string; offers: Offers } | null>(null);
+	/** What is being typed in the chat, and to whom. It outlives the pane it is typed in. */
+	readonly typing = $state({ text: '', as: '', to: '', wrong: '' });
+	/** The time of the last line this person had before them. */
+	private readTo = $state(0);
+	/** What was said and rolled since. What was only done is not worth a number. */
+	unread = $derived.by(() => {
+		const { kinds } = this.desk;
+		return this.conn.log.filter((l) => {
+			const kind = kindOf(l);
+			return kind !== 'action' && kinds[kind] && l.at > this.readTo;
+		}).length;
+	});
+	/** A roll that came while the chat was out of sight, to show in passing. */
+	passing = $state.raw<Line | null>(null);
 	/** The key this page just made for its person's Claude. The room can't say it again. */
 	key = $state('');
 	private notices = 0;
@@ -96,8 +111,12 @@ export class Game {
 		this.conn.onNotice = (words) => this.tell(words);
 		this.conn.onMessage = (m) => {
 			this.tokens.hears(m);
+			if (m.t === 'full' && !this.readTo) this.read();
+			else if (m.t === 'change' && m.log.length) this.heard();
 			if (m.t === 'made') {
 				this.desk.selected = m.id;
+				// Its name is typed in the detail.
+				if (!m.named) this.desk.chat = false;
 				if (m.named) this.open(m.id);
 				else this.made = m.id;
 				if (this.desk.narrow) this.desk.right = !m.named;
@@ -139,9 +158,29 @@ export class Game {
 	}
 
 	/** Asks for something that only means anything now, such as a roll. */
-	ask(m: ClientMessage | AboutClaude | { t: 'undo' } | { t: 'redo' }): void {
+	ask(
+		m: ClientMessage | AboutClaude | { t: 'undo' } | { t: 'redo' },
+		heard?: (error?: Words) => void
+	): void {
 		this.notice = null;
-		this.conn.ask(m);
+		this.conn.ask(m, heard);
+	}
+
+	/** Whether the chat is before this person's eyes. */
+	get chatting(): boolean {
+		return this.desk.right && this.desk.chat;
+	}
+
+	/** Everything in the chat so far has been before them. */
+	read(): void {
+		this.readTo = this.conn.log.at(-1)?.at ?? 0;
+		this.passing = null;
+	}
+
+	private heard(): void {
+		const last = this.conn.log.at(-1)!;
+		if (this.chatting) this.read();
+		else if (last.kind === 'dice') this.passing = last;
 	}
 
 	/** Hears what others do right now, such as dragging a token, until the returned call. */
@@ -150,9 +189,14 @@ export class Game {
 		return () => this.ears.delete(ear);
 	}
 
-	tell(words: Words): void {
+	/** What the room says, as a sentence that stands by itself. */
+	worded(words: Words): string {
 		const text = told(words);
-		this.notice = { text: text.charAt(0).toUpperCase() + text.slice(1), n: ++this.notices };
+		return text.charAt(0).toUpperCase() + text.slice(1);
+	}
+
+	tell(words: Words): void {
+		this.notice = { text: this.worded(words), n: ++this.notices };
 	}
 
 	/** A person's name, or the GM's for what is kept from players. */

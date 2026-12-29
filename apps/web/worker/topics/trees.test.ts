@@ -436,7 +436,7 @@ describe('a formula that reads a tree', () => {
 		g.send('alice', { t: 'treeFrom', ...g.at(), from: g.from('Shop') });
 		g.pick('alice', 'rowice');
 		g.table().roller = () => 4;
-		const roll = { t: 'roll', text: '1d6+{Path}', from: g.thing('Ada').id };
+		const roll = { t: 'say', text: '1d6+{Path}', from: g.thing('Ada').id };
 		expect(g.send('alice', roll).bob).toMatch(/7$/);
 		g.grow('gina', 'Vault');
 		for (const p of ['gina', 'alice']) expect(() => g.send(p, roll)).toThrow('No field Path.');

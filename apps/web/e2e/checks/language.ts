@@ -1,4 +1,4 @@
-import { BASE, make, ok, soon, test, wait, type Person } from '../lib';
+import { BASE, BOX, CHAT, make, ok, soon, test, wait, type Person } from '../lib';
 
 const J = JSON.stringify;
 const box = (x: number, y: number, w = 160, h = 56) => ({ tab: 'main', box: { x, y, w, h } });
@@ -208,8 +208,8 @@ test('one room, read in two languages', async ({ person }) => {
 	const before = { alice: await alice.log(), bob: await bob.log() };
 	await alice.page.reload();
 	await bob.page.reload();
-	await alice.until(`document.querySelectorAll('[role=log] li').length>2`);
-	await bob.until(`document.querySelectorAll('[role=log] li').length>2`);
+	await alice.until(`document.querySelectorAll('[role=log] [role=group]').length>2`);
+	await bob.until(`document.querySelectorAll('[role=log] [role=group]').length>2`);
 	const same = (a: string[], b: string[]) => a.some((l) => b.includes(l) && /→/.test(l));
 	ok(
 		'after a reload each still reads it so',
@@ -219,10 +219,12 @@ test('one room, read in two languages', async ({ person }) => {
 	// Changing the language keeps what is open and what is half written.
 	await bob.page.mouse.dblclick(...(await bob.at(thing('艾達'))));
 	await bob.until(`!!document.querySelector('.window[aria-label="艾達"]')`);
-	const dice = `document.querySelector('[role=log]').parentElement.querySelector('form input')`;
-	await bob.click(await bob.place(dice));
+	const dice = `document.querySelector('${BOX}')`;
+	await bob.click(CHAT);
+	await bob.click(BOX);
 	await bob.write('2d6+');
 	await bob.js(`window.stays=${dice}`);
+	await bob.click('.side .tabs button:first-child');
 	await bob.click(thing('霧港'));
 	await bob.choose('語言', 'English');
 	await soon('the page turns to English at once', () =>

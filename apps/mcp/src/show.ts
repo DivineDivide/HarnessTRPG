@@ -3,6 +3,7 @@ import { render, type Name } from 'engine/formula';
 import { EVENTS } from '../../web/worker/given';
 import { namesIn, rowNames } from '../../web/worker/names';
 import type {
+	LogEntry,
 	RoomView,
 	ViewColumn,
 	ViewField,
@@ -10,7 +11,7 @@ import type {
 	ViewRule,
 	ViewThing
 } from '../../web/worker/protocol';
-import { read, type Words } from '../../web/worker/say';
+import { read } from '../../web/worker/say';
 import { GM } from '../../web/worker/tree';
 import { callIt, columnsOf, oneLine, pathOf, roomOf, rowName, rowsOf } from './find';
 
@@ -234,7 +235,7 @@ export function thingText(v: RoomView, t: ViewThing): string {
 		.join('\n');
 }
 
-export function overview(v: RoomView, online: readonly string[], log: readonly Said[]): string {
+export function overview(v: RoomView, online: readonly string[], log: readonly Line[]): string {
 	const lines: string[] = [];
 	const under = (id: string, depth: number) => {
 		for (const t of v.things.filter((x) => x.parent === id)) {
@@ -260,14 +261,19 @@ export function overview(v: RoomView, online: readonly string[], log: readonly S
 		...(lines.length > THINGS
 			? [`… and ${lines.length - THINGS} more: read a thing to see what it holds`]
 			: []),
-		...(log.length
-			? ['Lately:', ...log.slice(-HEARD).map((l) => `- ${l.who}: ${cut(read(l.text), false)}`)]
-			: [])
+		...(log.length ? ['Lately:', ...log.slice(-HEARD).map((l) => `- ${lineOf(l)}`)] : [])
 	]
 		.filter((x) => v.me.gm || !x.startsWith('Templates:'))
 		.join('\n');
 }
-type Said = { who: string; text: Words };
+type Line = Pick<LogEntry, 'who' | 'text' | 'kind' | 'as' | 'to' | 'undone'>;
+
+/** Talk is marked as what someone said, or it could pass for something that was done. */
+function lineOf({ who, as, to, kind, text, undone }: Line): string {
+	const by = as ? `${read(as)} (${read(who)})` : read(who);
+	const only = to ? ` to ${read(to)} only` : '';
+	return `${by}${kind === 'chat' ? ' says' : ''}${only}: ${cut(read(text), false)}${undone ? ' (taken back)' : ''}`;
+}
 
 /** What is wrong on a thing that a change was just made to: Claude would not see it otherwise. */
 export function troubles(v: RoomView, t: ViewThing): string[] {

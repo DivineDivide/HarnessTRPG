@@ -91,17 +91,17 @@ test('a potion is drunk: rules are written and pressed', async ({ person }) => {
 	// The button says on focus what it will do. One press is one line, and one step to undo.
 	await soon(
 		'now it can be pressed',
-		async () => (await alice.js(grey('Use Drink potion'))) === 'false'
+		async () => (await alice.js(grey('Roll Drink potion'))) === 'false'
 	);
-	const lines = `document.querySelector(${J(press('Use Drink potion'))}).parentElement.querySelector('ul').textContent`;
+	const lines = `document.querySelector(${J(press('Roll Drink potion'))}).parentElement.querySelector('ul').textContent`;
 	ok(
 		'what it does stands under it',
-		/HP \+= 1d6 \(if XLOOKUP.*Inventory: Qty -= 1/.test(await alice.js(lines)),
+		(await alice.js(lines)).trim() === 'Rolls 1d6HP changesInventory: Qty changes',
 		await alice.js(lines)
 	);
 	await bob.quiet();
 	const since = bob.frames.length;
-	await alice.js(`document.querySelector(${J(press('Use Drink potion'))}).focus()`);
+	await alice.js(`document.querySelector(${J(press('Roll Drink potion'))}).focus()`);
 	await alice.key('Enter');
 	for (const p of [alice, bob]) await shows(p, 'a potion is gone', potions, '1');
 	const line =
@@ -122,10 +122,10 @@ test('a potion is drunk: rules are written and pressed', async ({ person }) => {
 
 	// With none left, it is grey, says why, and nothing comes of a press.
 	for (const n of ['1', '0']) {
-		await alice.click(press('Use Drink potion'));
+		await alice.click(press('Roll Drink potion'));
 		await shows(alice, `${n} left`, potions, n);
 	}
-	await soon('it is grey', async () => (await alice.js(grey('Use Drink potion'))) === 'true');
+	await soon('it is grey', async () => (await alice.js(grey('Roll Drink potion'))) === 'true');
 	await alice.settled();
 	const before = (await alice.log()).length;
 	await alice.key('Tab');
@@ -154,7 +154,7 @@ test('a potion is drunk: rules are written and pressed', async ({ person }) => {
 	await alice.key('Enter');
 	await alice.settled();
 	const points = await alice.js(hp);
-	await alice.click(press('Use Drink potion'));
+	await alice.click(press('Roll Drink potion'));
 	await soon(
 		'the log says why it failed',
 		async () =>
@@ -226,7 +226,7 @@ test('one press for all, a button in a row, and what counts down', async ({ pers
 	await alice.hover(press('Eat of Healing potion'));
 	await soon(
 		'a mouse over it reads what it does',
-		async () => (await tipOf(alice)) === 'Qty -= 1 (if Qty>0)',
+		async () => (await tipOf(alice)) === 'Qty changes',
 		() => tipOf(alice)
 	);
 	await show(bob, 'Mira');
@@ -495,7 +495,7 @@ test('a finger reads what a button does', async ({ person }) => {
 	}
 	const under = `${at(nibble)}.parentElement.querySelector('ul').textContent.trim()`;
 	const does = await bob.js(under);
-	ok('what a Move does stands under it', does === 'Bag: Qty -= 1 (if Name="Apple")', does);
+	ok('what a Move does stands under it', does === 'Bag: Qty changes', does);
 	await bob.shot('touch');
 	const told = async (what: string, line: string) =>
 		soon(
@@ -524,7 +524,7 @@ test('a finger reads what a button does', async ({ person }) => {
 	await read(crumb, 'conditions hold now');
 
 	// Held on one that would work, it only reads.
-	await read(apple, 'Qty -= 1 (if Qty>0)');
+	await read(apple, 'Qty changes');
 	await bob.shot('held');
 	await bob.settled();
 	await gm.quiet();

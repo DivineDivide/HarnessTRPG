@@ -25,7 +25,7 @@
 	<div class="move">
 		<ThingButton {game} thing={move} look="row" />
 		<span class="muted">{dice(move)}</span>
-		<Press {game} thing={move} name={move.name} spelled />
+		<Press {game} thing={move} name={move.name} lines="brief" />
 	</div>
 {/each}
 {#if rest.length}

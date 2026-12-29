@@ -1,5 +1,5 @@
 import { cell, cellar, field, said, show, turn } from '../cellar';
-import { ok, soon, test, type Person } from '../lib';
+import { BOX, CHAT, ok, soon, test, type Person } from '../lib';
 
 const table = (id: string, label: string, rows: object, more = {}) => ({
 	...{ id, label, kind: 'table' },
@@ -33,7 +33,6 @@ const file = {
 	}
 };
 
-const DICE = '[aria-label="Dice to roll"]';
 const luck = `${field('Luck')}?.querySelector('input')`;
 const typing = (p: Person) => p.js(`document.activeElement.matches('input, textarea')`);
 const shows = (p: Person, what: string, e: string, value: string) =>
@@ -78,16 +77,17 @@ test('Esc leaves a text box, and Ctrl+Y does it again', async ({ person }) => {
 
 	// A box that sends nothing keeps its words, and nothing is rolled.
 	let lines = (await gm.log()).length;
-	await gm.click(DICE);
+	await gm.click(CHAT);
+	await gm.click(BOX);
 	await gm.write('2d6');
 	await gm.key('Escape');
 	ok('Esc leaves the dice line', !(await typing(gm)));
-	ok('with its dice in it', (await gm.js(`document.querySelector('${DICE}').value`)) === '2d6');
+	ok('with its dice in it', (await gm.js(`document.querySelector('${BOX}').value`)) === '2d6');
 	await gm.quiet();
 	ok('not rolled', (await gm.log()).length === lines, await gm.log());
 
 	// Letters still being put together are the input method's, and so is its Esc.
-	await gm.click(DICE);
+	await gm.click(BOX);
 	await gm.cdp('Input.imeSetComposition', { text: 'ㄓ', selectionStart: 1, selectionEnd: 1 });
 	await gm.key('Escape');
 	ok('Esc in the middle of a word does not leave', await typing(gm));
@@ -96,6 +96,7 @@ test('Esc leaves a text box, and Ctrl+Y does it again', async ({ person }) => {
 	ok('the next one does', !(await typing(gm)));
 
 	// A cell takes back what was typed there.
+	await gm.click('.side .tabs button:first-child');
 	const qty = `${cell('Bag', 0, 'Qty')}?.querySelector('textarea')`;
 	lines = (await gm.log()).length;
 	await gm.click(await gm.place(qty));

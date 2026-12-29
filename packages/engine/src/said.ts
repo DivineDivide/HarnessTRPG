@@ -4,11 +4,20 @@
 export interface Said {
 	p: string;
 	v?: Record<string, string | number | Said>;
+	/** The thing whose name it is, for a page to open. */
+	id?: string;
 }
 /** Text that is the same in every language, such as a name or a roll, needs no phrase. */
 export type Words = string | Said;
 
 export const say = (p: string, v?: Said['v']): Said => (v ? { p, v } : { p });
+
+/** A thing's name that opens it. To whoever knows no links, it reads as the name alone. */
+export const link = ({ id, name }: { id: string; name: string }): Said => ({
+	p: '{name}',
+	v: { name },
+	id
+});
 
 /** Marks a list of phrases, so that each is known to need a translation. */
 export const phrases = <const T>(all: T): T => all;

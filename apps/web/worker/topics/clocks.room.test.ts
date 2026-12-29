@@ -70,7 +70,7 @@ describe('a turn in the real room', () => {
 		await Promise.all([press(gina, 'next', 1), press(gina, 'next', 1)]);
 		expect([look(gina).now, gina.hp('Bo'), doom()]).toEqual([2, 8, 1]);
 		await press(gina, 'next');
-		for (let i = 0; i < 30; i++) await gina.send({ t: 'roll', text: '1d6' });
+		for (let i = 0; i < 30; i++) await gina.send({ t: 'say', text: '1d6' });
 		await gina.send({ t: 'rename', id: gina.thing('Bo').id, name: 'Beau' });
 		await sleep(name);
 		await press(gina, 'back');

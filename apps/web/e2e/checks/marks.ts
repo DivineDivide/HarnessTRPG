@@ -1,4 +1,5 @@
 import { apply } from 'engine/sync';
+import { read } from '../../worker/say';
 import { byHand, cellar, field, heard, leaked, said, show } from '../cellar';
 import { ok, soon, test, type Person } from '../lib';
 
@@ -231,7 +232,11 @@ test('tokens are measured, marked and moved, and a place is heard', async ({ per
 	);
 	await alice.quiet();
 	const lines = heard(alice, since).flatMap((m) => m.log ?? []);
-	ok('Alice was sent it once', lines.length === 1 && J(lines).includes('Bo: HP 9 → 7'), lines);
+	ok(
+		'Alice was sent it once',
+		lines.length === 1 && read(lines[0].text).includes('Bo: HP 9 → 7'),
+		lines
+	);
 	await bob.click('[aria-label="Take back your last change"]');
 	await show(bob, 'Bo');
 	await soon(

@@ -1,4 +1,4 @@
-import { BASE, make, ok, soon, test, wait } from '../lib';
+import { BASE, BOX, CHAT, make, ok, soon, test, wait } from '../lib';
 
 test('every control is the site’s own, by mouse and by key', async ({ person }) => {
 	const id = await make('carol', { system: 'mill-creek' });
@@ -151,14 +151,16 @@ test('every control is the site’s own, by mouse and by key', async ({ person }
 		'tip'
 	);
 	ok('a hint comes on hover', true);
-	await p.click('.side section input');
+	await p.click(CHAT);
+	await p.click(BOX);
 	await wait(80);
 	await soon('the dice line explains itself, above it', () =>
 		p.js(
-			`(()=>{const t=document.querySelector('.tip:popover-open')?.getBoundingClientRect();return !!t&&t.bottom<=document.querySelector('.side section input').getBoundingClientRect().top&&t.right<=1360})()`
+			`(()=>{const t=document.querySelector('.tip:popover-open')?.getBoundingClientRect();return !!t&&t.bottom<=document.querySelector('${BOX}').getBoundingClientRect().top&&t.right<=1360})()`
 		)
 	);
 	await p.shot('u-tip');
+	await p.click('.side .tabs button:first-child');
 
 	// A list low on the screen opens upward and stays on it.
 	await p.size(1360, 420);

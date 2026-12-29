@@ -15,11 +15,27 @@ describe('cast', () => {
 	it('adds NdM, showing each face, and one die as its face alone', () => {
 		expect(roll({ k: 'd', n: 2, sides: 6 }, 3, 4)).toEqual({
 			total: 7,
-			rolled: { dice: '2d6', shows: '3+4=7' }
+			rolled: {
+				...{ dice: '2d6', shows: '3+4=7', total: 7 },
+				faces: [
+					[6, 3],
+					[6, 4]
+				]
+			}
 		});
 		expect(roll({ k: 'd', n: 1, sides: 20 }, 13)).toEqual({
 			total: 13,
-			rolled: { dice: '1d20', shows: '13' }
+			rolled: { dice: '1d20', shows: '13', total: 13, faces: [[20, 13]] }
+		});
+	});
+
+	it('rolls Fate dice, whose faces are minus, blank and plus', () => {
+		expect(roll({ k: 'df', n: 4 }, 1, 2, 3, 3)).toEqual({
+			total: 1,
+			rolled: {
+				...{ dice: '4dF', shows: '-1+0+1+1=1', total: 1 },
+				faces: [-1, 0, 1, 1].map((f) => ['F', f])
+			}
 		});
 	});
 
@@ -45,7 +61,14 @@ describe('cast', () => {
 	it("rolls CoC's bonus and penalty tens dice over one units die, 00 and 0 being 100", () => {
 		expect(roll({ k: 'b', n: 2 }, 2, 7, 1, 10)).toEqual({
 			total: 2,
-			rolled: { dice: 'b2', shows: '{2 | 12 72}=2' }
+			rolled: {
+				...{ dice: 'b2', shows: '{2 | 12 72}=2', total: 2 },
+				faces: [
+					[100, 2],
+					[100, 12, 1],
+					[100, 72, 1]
+				]
+			}
 		});
 		expect(roll({ k: 'p', n: 1 }, 10, 10, 5)).toMatchObject({ total: 100 });
 		expect(roll({ k: 'b', n: 1 }, 10, 10, 3)).toMatchObject({ total: 30 });
@@ -54,7 +77,10 @@ describe('cast', () => {
 	it('counts WoD successes, adding a die for each that reaches again', () => {
 		expect(roll({ k: 'a', n: 5, again: 8 }, 9, 2, 10, 4, 1, 3, 8, 5)).toEqual({
 			total: 3,
-			rolled: { dice: '5a8', shows: '{<9*> 2 <10*> 4 1},{3 <8*>},{5}=3' }
+			rolled: {
+				...{ dice: '5a8', shows: '{<9*> 2 <10*> 4 1},{3 <8*>},{5}=3', total: 3 },
+				faces: [9, 2, 10, 4, 1, 3, 8, 5].map((f) => (f < 8 ? [10, f, 1] : [10, f]))
+			}
 		});
 		expect(roll({ k: 'a', n: 3, again: 0, sides: 6, at: 4 }, 4, 5, 1)).toMatchObject({
 			total: 2,
@@ -65,7 +91,10 @@ describe('cast', () => {
 	it("rolls Double Cross's criticals on, 10 a round, then the last round's highest", () => {
 		expect(roll({ k: 'c', n: 4, crit: 7 }, 7, 2, 9, 3, 8, 1, 4)).toEqual({
 			total: 24,
-			rolled: { dice: '4c7', shows: '{<7> 2 <9> 3},{<8> 1},{4}=24' }
+			rolled: {
+				...{ dice: '4c7', shows: '{<7> 2 <9> 3},{<8> 1},{4}=24', total: 24 },
+				faces: [7, 2, 9, 3, 8, 1, 4].map((f) => [10, f])
+			}
 		});
 	});
 
