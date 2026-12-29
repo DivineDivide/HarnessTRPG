@@ -69,10 +69,15 @@
 			color: var(--paper);
 		}
 	}
-	/* A finger needs more room than a line of words has. */
+	/* A finger needs more room than a line of words has, and the words stay where they are. */
 	@media (pointer: coarse) {
 		button.link {
-			padding-block: 6px;
+			position: relative;
+		}
+		button.link::after {
+			position: absolute;
+			inset: -9px 0;
+			content: '';
 		}
 	}
 </style>
