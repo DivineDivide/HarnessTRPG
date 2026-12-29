@@ -7,6 +7,10 @@ then the site in real browsers. Run it before a pull request; a line that fails 
 that runs it alone. CI runs the same ones. Writing a check, or one fails: read
 `.claude/skills/testing/SKILL.md`.
 
+**An agent on somebody's own computer leaves out `verify` and `e2e`**: the browsers make it too
+slow to use. It runs `npm run lint`, `check`, `build` and `test`, and a cloud session runs the
+browser part, as the `testing` skill says.
+
 `npm run dev` serves the site and its Worker on http://localhost:7480. `npm run play` opens a room
 to try by hand, its GM and a player side by side.
 

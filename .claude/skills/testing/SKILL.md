@@ -1,7 +1,7 @@
 ---
 name: testing
 description: |-
-  Use when choosing, writing, running or fixing a check here: a unit test, a test of the real room, a browser story in e2e/checks, a test for a fixed bug, or a check that fails only sometimes or only on GitHub. Trigger on "add a test", "how do I verify this", "why did verify fail", "flaky", "write a browser check". Covers which layer a check belongs to, the helpers each has, and the traps of each.
+  Use when choosing, writing, running or fixing a check here: a unit test, a test of the real room, a browser story in e2e/checks, a test for a fixed bug, or a check that fails only sometimes or only on GitHub. Trigger on "add a test", "how do I verify this", "why did verify fail", "flaky", "write a browser check". Covers which layer a check belongs to, where the browser stories run (in the cloud, not on somebody's own computer), the helpers each has, and the traps of each.
 ---
 
 # Testing: three layers
@@ -17,6 +17,29 @@ description: |-
 
 A fixed bug starts as a check that fails, at the layer that could have seen it. Each part was right
 and together they were wrong? That is layer 3, or the real room in layer 2.
+
+## Where the stories run
+
+The stories start a site and four Chromes, which makes the computer slow for whoever is using it.
+So an agent on somebody's own computer runs layers 1 and 2 there and gives layer 3 to a cloud
+session. That covers `npm run e2e`, `npx playwright test`, and `npm run verify`, which ends with them.
+
+1. Here: `npm run lint`, `npm run check`, `npm run build` and `npm test` pass. Write the story too.
+2. Commit, and push the branch: the cloud has only what is on GitHub.
+3. Start one cloud session for the branch, not one per story. Its brief says:
+   - which branch to switch to, since it may start on the default one, then `npm ci`;
+   - what to run: `npm run verify`, or `npm run e2e maps` for one topic;
+   - what each new story proves, and to read this skill when one fails;
+   - to mend a story that looks too early, but only report a fault in the site;
+   - to push what it changed, and report its branch, each check that failed and what was `not run`.
+4. Merge the branch it names, and read its diff first.
+
+- **A pull request is open?** GitHub runs every story on each push. Read that result and start no
+  session, unless something failed there and needs repeated runs.
+- **Already in the cloud?** Run them all where you are.
+- **No cloud session to be had?** Run only the story you changed, `npm run e2e maps -- --workers=1`,
+  and leave the rest to GitHub.
+- **`POINTERS=1`** needs a key that only its owner's computer has: ask them before running it.
 
 ## Unit tests
 
@@ -52,9 +75,11 @@ A story is people doing something together: `person('bob', { w: 390, mobile: tru
 
 ## When a check fails
 
+A story is run again where the stories run, above.
+
 1. Run it alone: the failing line names the command. `SHOTS=1` keeps the pictures of every step in
    `apps/web/test-results`; a failure always keeps one of each page.
-2. It passes alone? Run it twice at the same time, in two terminals. Most such failures are the
+2. It passes alone? Run it twice at the same time. Most such failures are the
    check looking too early: `soon`, `settled` and `quiet` are the cure, not a longer wait.
 3. It fails only on GitHub? That is Linux. Chrome there ignores a tap for half a second after a
    finger lifts while moving, and shortcuts read `Ctrl+Z`, not `⌘Z`.
