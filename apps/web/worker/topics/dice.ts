@@ -1,4 +1,5 @@
-import { dotCommand, fill, roll } from '../dice';
+import { dotCommand, fill, put, roll } from '../dice';
+import { came } from '../drawn';
 import { fieldOf, labelOf, valueOf } from '../fields';
 import { shownTo } from '../formulas';
 import { KIND } from '../kinds';
@@ -25,60 +26,114 @@ function fieldNear(table: Table, v: Viewer, from: Thing | undefined, name: strin
 	};
 	const near = from ? [from, ...tree.holders(from)].flatMap(has) : [];
 	const own = tree.all().filter((t) => t.kind === 'character' && t.owner === v.id);
-	const found = near[0] ?? (own.flatMap(has).length === 1 ? own.flatMap(has)[0] : undefined);
-	return found && KIND[found.f.kind].fill(found.f, { table, v, thing: found.thing });
+	return near[0] ?? (own.flatMap(has).length === 1 ? own.flatMap(has)[0] : undefined);
 }
 
-/** Rolls dice text; `title` names what was pressed, for those who may know. */
+/** What was pressed, for those who may know: in one, and its parts for a roll that is drawn. */
+interface Title {
+	text: Words;
+	parts: Words[];
+}
+type Titled = (r: Viewer) => Title | undefined;
+
+/** Rolls dice text. Without a title it was typed, and everybody is told of it. */
 function rolled(
 	table: Table,
 	v: Viewer,
 	text: string,
 	from: Thing | undefined,
-	title: (r: Viewer) => Words | undefined
-): (r: Viewer) => Words | undefined {
-	const command = fill(text, (name) => fieldNear(table, v, from, name));
-	const { text: result, secret } = roll(command, table.about.dice, table.roller);
+	titled?: Titled
+): (r: Viewer) => Line | undefined {
+	const command = fill(text, (name) => {
+		const at = fieldNear(table, v, from, name);
+		return at && KIND[at.f.kind].fill(at.f, { table, v, thing: at.thing });
+	});
+	const { text: result, secret, drawn } = roll(command, table.about.dice, table.roller);
 	return (r) => {
-		if (secret && !r.gm && r.id !== v.id) return say('rolls in secret');
-		const name = title(r);
+		if (secret && !r.gm && r.id !== v.id)
+			return { text: say('rolls in secret'), kind: 'dice', roll: { faces: [], hidden: true } };
+		const title = titled?.(r);
 		// A GM's Move that others can't see is rolled unseen; a player's shows its dice.
-		if (name === undefined) return v.gm ? undefined : result;
-		const full = name ? say('{thing}: {text}', { thing: name, text: result }) : result;
-		return secret ? say('{roll} (secret)', { roll: full }) : full;
+		if (titled && !title && v.gm) return undefined;
+		const full = title ? say('{thing}: {text}', { thing: title.text, text: result }) : result;
+		return {
+			text: secret ? say('{roll} (secret)', { roll: full }) : full,
+			kind: 'dice',
+			roll: { ...(title && { title: title.parts }), ...drawn, ...(secret && { secret }) }
+		};
 	};
 }
 
-/** The dice a Move rolls, as text; none while its field is hidden by its condition. */
-export function diceOf(table: Table, t: Thing): string {
-	const f = fieldOf(t, 'Dice');
+/** A text field of a Move that only shapes its press; blank while its condition hides it. */
+function wordsOf(table: Table, t: Thing, label: string): string {
+	const f = fieldOf(t, label);
 	if (f?.kind !== 'text' || (f.showIf && table.answers.on(t, f) !== true)) return '';
 	return String(valueOf(f)).trim();
+}
+
+/** The dice a Move rolls, as text. */
+export const diceOf = (table: Table, t: Thing): string => wordsOf(table, t, 'Dice');
+
+/**
+ * What a Move says came of its press, read once its rules have run: `{Total}` in its Result. It
+ * is for those who are shown every field it names, and its own words for who may look inside it.
+ */
+function resultOf(table: Table, v: Viewer, id: string): (r: Viewer) => string | undefined {
+	const t = table.tree.get(id);
+	const text = wordsOf(table, t, 'Result');
+	if (!text) return () => undefined;
+	const may = /^\{[^{}]*\}$/.test(text) ? [] : [shownTo(table, t, fieldOf(t, 'Result'))];
+	const result = put(text, (name) => {
+		const at = fieldNear(table, v, t, name);
+		if (at) may.push(shownTo(table, at.thing, at.f));
+		return at && KIND[at.f.kind].fill(at.f, { table, v, thing: at.thing });
+	});
+	return (r) => (may.every((shows) => shows(r)) ? result : undefined);
 }
 
 /** One line for the press and all it did. Without dice it is for those who are told of a change. */
 function pressed(
 	table: Table,
 	v: Viewer,
-	did: Played | undefined,
-	title: (r: Viewer) => Words | undefined,
-	roll?: ReturnType<typeof rolled>
+	did: Played,
+	titled: Titled,
+	roll?: ReturnType<typeof rolled>,
+	result: ReturnType<typeof resultOf> = () => undefined
 ): Result {
 	const log = table.tell(v, (r): Words | Line | undefined => {
-		const text = did?.line(r);
+		const title = titled(r);
+		const text = did.line(r);
 		const first = roll?.(r);
-		if (first)
+		if (first) {
+			const { faces, hidden } = first.roll!;
+			const out = hidden ? undefined : result(r);
 			return {
-				text: text ? say('{roll} · {did}', { roll: first, did: text }) : first,
-				kind: 'dice'
+				...first,
+				text: text ? say('{roll} · {did}', { roll: first.text, did: text }) : first.text,
+				roll: {
+					...first.roll!,
+					...(out !== undefined && came(faces, out)),
+					...(text && { did: did.rows(r) })
+				}
 			};
-		const name = title(r);
-		if (!name || !(text || did?.ran(r))) return text;
-		const what = did?.failed ? say('{press} changed nothing', { press: name }) : name;
-		return text ? joined([what, text]) : what;
+		}
+		if (did.failed)
+			return title && text
+				? joined([say('{press} changed nothing', { press: title.text }), text])
+				: text;
+		const drawn = did.drawn(r, result(r));
+		if (!text && !(title && did.ran(r))) return undefined;
+		const all = title && text ? joined([title.text, text]) : (title?.text ?? text!);
+		if (!drawn) return all;
+		return {
+			// Of a roll that changed nothing, this is all there is to read.
+			text: text || !drawn.out ? all : say('{thing}: {text}', { thing: all, text: drawn.out }),
+			kind: 'dice',
+			roll: { ...(title && { title: title.parts }), ...drawn }
+		};
 	});
-	if (did?.failed) return { log, reply: { t: 'error', message: did.line(v)! } };
-	return { log, ...(did && { pressed: true, ...(!did.changed(v) && { unseen: true }) }) };
+	if (did.failed) return { log, reply: { t: 'error', message: did.line(v)! } };
+	return { log, pressed: true, ...(!did.changed(v) && { unseen: true }) };
 }
 
 /** A press that comes to nothing, as far as its presser may know, is none: nothing hidden ran. */
@@ -103,7 +158,8 @@ function pressRow(table: Table, v: Viewer, m: On & { row?: string; column?: stri
 	return pressed(table, v, did, (r) => {
 		if (!table.tree.edits(r, thing)) return undefined;
 		const name = called({ answers, t: thing, f, r: row }, r);
-		return joined([column.name, typeof name === 'string' ? `${labelOf(f)} ${name}` : labelOf(f)]);
+		const at = typeof name === 'string' ? `${labelOf(f)} ${name}` : labelOf(f);
+		return { text: joined([column.name, at]), parts: [column.name, at] };
 	});
 }
 
@@ -123,24 +179,26 @@ export const dice = {
 		const { dead } = table.buttons.does(v, t, !!text);
 		if (dead) throw new TableError(dead);
 		const by = tree.holders(t).find((h) => h.kind === 'character');
-		const title = (r: Viewer) => {
+		const titled: Titled = (r) => {
 			if (!tree.sees(r, t)) return undefined;
 			// Alice rolling for Alice needs saying once.
-			const named = text && by && by.name !== table.nameOf(v.id) && tree.sees(r, by);
-			return named ? joined([link(by), link(t)]) : link(t);
+			const whose = by && by.name !== table.nameOf(v.id) && tree.sees(r, by) ? [link(by)] : [];
+			return {
+				text: text ? joined([...whose, link(t)]) : link(t),
+				parts: [link(t), ...whose]
+			};
 		};
-		const roll = text ? rolled(table, v, text, t, title) : undefined;
+		const roll = text ? rolled(table, v, text, t, titled) : undefined;
 		const did = play(table, v, { press: { character: t.id, field: '' } });
 		if (!roll) refuseIdle(did, v);
-		return pressed(table, v, did, title, roll);
+		return pressed(table, v, did, titled, roll, did.failed ? undefined : resultOf(table, v, t.id));
 	},
 
 	/** Dice typed by hand; `from` is the thing whose fields it may name. */
 	roll(table: Table, v: Viewer, m: { text: string; from?: string }): Result {
 		const from = m.from ? table.seen(v, m.from) : undefined;
 		const text = dotCommand(cleanText(m.text), table.about.dice);
-		const line = rolled(table, v, text, from, () => '');
-		return { log: table.tell(v, (r) => ({ text: line(r)!, kind: 'dice' })) };
+		return { log: table.tell(v, rolled(table, v, text, from)) };
 	},
 
 	dice(table: Table, v: Viewer, m: { rules: DiceRules }): Result {

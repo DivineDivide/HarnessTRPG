@@ -3,6 +3,7 @@ import type { RtcDown } from 'engine/cursor';
 import type { Column, Row, Rule } from 'engine/doc';
 import type { Op } from 'engine/sync';
 import type { Field, Fixed, Tab } from './fields';
+import type { Drawn } from './drawn';
 import type { Here } from './here';
 import type { LiveMessage } from './live';
 import type { Does, Would } from './play';
@@ -173,8 +174,10 @@ export interface Ask {
 
 /** A line of the log as one person gets it. Without a kind it tells of something done. */
 export interface Line {
+	/** All of it in words, for whoever draws nothing. */
 	text: Words;
 	kind?: 'dice';
+	roll?: Drawn;
 }
 
 /** One log line, worded for the person it is sent to. */

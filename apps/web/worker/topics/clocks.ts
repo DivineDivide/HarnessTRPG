@@ -2,7 +2,7 @@ import { labelOf, valueOf } from '../fields';
 import { shownTo } from '../formulas';
 import { FIRST } from '../kinds/clock';
 import { TableError } from '../limits';
-import { joined, play } from '../play';
+import { outcome, play } from '../play';
 import { link, say, type Words } from '../say';
 import { clockId } from '../sheet';
 import type { Result, Table } from '../table';
@@ -36,10 +36,9 @@ function turn(table: Table, v: Viewer, m: On & { at: number }, by: 1 | -1): Resu
 			? say('{field} {was} → {now}', { field: name, was: at, now })
 			: say('Back: {clock} {was} → {now}', { clock: name, was: at, now });
 	const log = table.tell(v, (r) => {
-		const did = done.line(r);
 		// A turn that was stopped is news only to those who may know what stopped it.
-		if (!sees(r) || (done.failed && !did)) return did;
-		return did ? joined([words, did]) : words;
+		const known = sees(r) && !(done.failed && !done.line(r));
+		return outcome(done, r, known ? words : undefined);
 	});
 	if (done.failed) return { log, reply: { t: 'error', message: done.line(v)! } };
 	return { log, pressed: true, ...(by > 0 && { turn: { clock, to: now } }) };

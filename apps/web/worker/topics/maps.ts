@@ -1,7 +1,7 @@
 import { EVENTS } from '../given';
 import { TableError } from '../limits';
-import { joined, play, type News, type Played } from '../play';
-import { link, say, type Words } from '../say';
+import { outcome, play, type News, type Played } from '../play';
+import { link, say } from '../say';
 import type { Result, Table } from '../table';
 import type { Thing, Viewer, Who } from '../tree';
 import { names } from './access';
@@ -30,10 +30,6 @@ function sets(
 	return did;
 }
 
-/** What someone did, then what its rules did, each for those who may know of it. */
-const and = (line: Words | undefined, did: Words | undefined) =>
-	line && did ? joined([line, did]) : (line ?? did);
-
 export const maps = {
 	/** Marks a thing on its scene's map, in place of what was marked there, or takes its mark off. */
 	mark(table: Table, v: Viewer, m: { id: string; on: boolean }): Result {
@@ -56,7 +52,7 @@ export const maps = {
 		const line = on ? say('marks {thing}', called) : say('takes the mark off {thing}', called);
 		return {
 			pressed: true,
-			log: table.tell(v, (r) => and(news(r) ? line : undefined, did?.line(r)))
+			log: table.tell(v, (r) => outcome(did, r, news(r) ? line : undefined))
 		};
 	},
 
@@ -98,7 +94,7 @@ export const maps = {
 			pressed: true,
 			// It would tell of where the group was, could they take it back.
 			...(here.has(v.id) && { unseen: true }),
-			log: table.tell(v, (r) => and(opens(r) ? line : undefined, did?.line(r)))
+			log: table.tell(v, (r) => outcome(did, r, opens(r) ? line : undefined))
 		};
 	},
 

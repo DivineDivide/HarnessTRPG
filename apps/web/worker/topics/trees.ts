@@ -5,7 +5,7 @@ import { canHang } from 'engine/map';
 import { labelOf, type Fixed } from '../fields';
 import { drawn, rowsIn, tableOf } from '../kinds/tree';
 import { TableError } from '../limits';
-import { joined, play } from '../play';
+import { outcome, play } from '../play';
 import { link, say, type Words } from '../say';
 import type { Result, Table } from '../table';
 import type { Viewer } from '../tree';
@@ -97,10 +97,9 @@ export const trees = {
 				: say('{thing}: {text}', { thing: link(thing), text });
 		};
 		const log = table.tell(v, (r) => {
-			const rules = did.line(r);
 			// One that a rule stopped is news only to those who may know of that rule.
-			if (!before(r) || !after(r) || (did.failed && !rules)) return rules;
-			return rules ? joined([line(r), rules]) : line(r);
+			const known = before(r) && after(r) && !(did.failed && !did.line(r));
+			return outcome(did, r, known ? line(r) : undefined);
 		});
 		if (did.failed) return { log, reply: { t: 'error', message: did.line(v)! } };
 		return { log, pressed: true };

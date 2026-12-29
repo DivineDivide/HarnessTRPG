@@ -3,6 +3,7 @@
 // each person by what they may know: a rule on a hidden thing leaves no trace with the others.
 import type { Character, Row, When } from 'engine/doc';
 import { tally } from 'engine/dice';
+import { parseLine, rolls, same } from 'engine/formula';
 import {
 	fire,
 	heard,
@@ -16,12 +17,14 @@ import {
 	type Ran
 } from 'engine/rules';
 import type { Op } from 'engine/sync';
+import { came, facesOf, type Drawn } from './drawn';
 import { labelOf, type Field, type Fixed } from './fields';
 import { Answers, HIDDEN, WHY } from './formulas';
 import { isEvent } from './given';
 import { blankCells, MOST_ROWS } from './kinds/table';
 import { tableOf, type TableAt } from './kinds/tree';
 import { LIMITS } from './limits';
+import type { Line } from './protocol';
 import { caughtUp, columnsOf, follows, rowsOf, sourceFor, sourcesOf } from './rows';
 import { link, say, type Said, type Words } from './say';
 import { asPlay, clockId, engineOp, onTree, signed } from './sheet';
@@ -117,8 +120,15 @@ export interface Played {
 	ran(r: Viewer): boolean;
 	/** Whether it changed anything that this person is shown. */
 	changed(r: Viewer): boolean;
-	/** The changes on each thing, with their dice, or why a rule failed; nothing for no news. */
+	/** The changes on each thing, with their dice, or why a rule failed; none for no news. */
+	rows(r: Viewer): Words[];
+	/** The same in one. */
 	line(r: Viewer): Words | undefined;
+	/**
+	 * Its dice, for whoever may read all of what rolled them, with what came of them: the
+	 * `result` when there is one, or else the one text they were written into, or their total.
+	 */
+	drawn(r: Viewer, result?: string): Drawn | undefined;
 }
 
 /** Several words told one after another. */
@@ -127,6 +137,20 @@ export const joined = (all: Words[], by: ' · ' | ', ' = ' · '): Words =>
 		if (typeof a === 'string' && typeof b === 'string') return a + by + b;
 		return by === ', ' ? say('{a}, {b}', { a, b }) : say('{a} · {b}', { a, b });
 	});
+
+/** What someone did, then what its rules did: a roll for those who may know of its dice. */
+export function outcome(
+	did: Played | undefined,
+	r: Viewer,
+	title: Words | undefined
+): Words | Line | undefined {
+	const line = did?.line(r);
+	const text = title && line ? joined([title, line]) : (title ?? line);
+	const drawn = text && did?.drawn(r);
+	return drawn
+		? { text, kind: 'dice', roll: { ...(title && { title: [title] }), ...drawn } }
+		: text;
+}
 
 /** Runs a press, a turn, or one back, of which `past` is what the turn did. */
 export function play(
@@ -253,33 +277,77 @@ function tell(
 		x.rolled.length > 0 &&
 		names(r, x) &&
 		parts(x.rule).every((part) => was.knows(r, before.get(x.on)!, part));
+	/** Of what was taken back, the numbers came to nothing. */
+	const rolledFor = (r: Viewer) =>
+		ran.filter((x) => dice(r, x) && !ran.some((y) => y.on === x.on && y.failed));
+	/** Whether these rules wrote their dice into that text. */
+	const holdsDice = (n: Change, by: Ran[]) =>
+		n.field.kind === 'text' &&
+		by.some(
+			(x) =>
+				x.on === n.on &&
+				x.rule.then.some((stored) => {
+					if (!stored.trim()) return false;
+					const { target, expr } = parseLine(signed(stored).text);
+					const here =
+						target.t === 'ref' ? target.id === n.field.id : same(target.s, n.field.label);
+					return here && !!expr && rolls(expr);
+				})
+		);
+	const rows = (r: Viewer, but: Change[] = [], tallied = true): Words[] =>
+		order.flatMap((id): Words[] => {
+			const said = [
+				...news
+					.filter((n) => n.on === id && !but.includes(n) && told(r, n))
+					.map((n) => change(r, n)),
+				...ran.filter((x) => x.on === id && x.failed && names(r, x)).map((x) => why(r, x))
+			];
+			if (!said.length) return [];
+			const mine = tallied ? rolledFor(r).filter((x) => x.on === id) : [];
+			const thing = link(before.get(id)!);
+			const rolls = tally(mine.flatMap((x) => x.rolled));
+			const at = { thing, text: joined(said, ', ') };
+			return [
+				rolls ? say('{thing}: {text} ({rolls})', { ...at, rolls }) : say('{thing}: {text}', at)
+			];
+		});
 	const on = [...new Set([...news.map((n) => n.on), ...ran.map((x) => x.on)])];
 	const order = on.sort((a, b) => before.get(a)!.n - before.get(b)!.n);
 	return {
 		failed,
 		ran: (r) => ran.some((x) => x.fired && names(r, x)),
 		changed: (r) => news.some((n) => told(r, n)),
+		rows: (r) => rows(r),
 		line(r) {
-			const all = order.flatMap((id): Words[] => {
-				const mine = ran.filter((x) => x.on === id);
-				const said = [
-					...news.filter((n) => n.on === id && told(r, n)).map((n) => change(r, n)),
-					...mine.filter((x) => x.failed && names(r, x)).map((x) => why(r, x))
-				];
-				if (!said.length) return [];
-				// Of what was taken back, the numbers came to nothing.
-				const done = mine.some((x) => x.failed) ? [] : mine.filter((x) => dice(r, x));
-				const rolls = tally(done.flatMap((x) => x.rolled));
-				const text = joined(said, ', ');
-				const thing = link(before.get(id)!);
-				return [
-					say(rolls ? '{thing}: {text} ({rolls})' : '{thing}: {text}', { thing, text, rolls })
-				];
-			});
+			const all = rows(r);
 			return all.length ? joined(all) : undefined;
+		},
+		drawn(r, result) {
+			const by = failed ? [] : rolledFor(r);
+			const terms = by.flatMap((x) => x.rolled);
+			const faces = terms.flatMap((x) => x.faces);
+			if (!faces.length) return undefined;
+			const into = news.filter((n) => holdsDice(n, by) && told(r, n));
+			const [text = ''] = into.map((n) => {
+				const f = table.tree.get(n.on).fields.find((x) => x.id === n.field.id)!;
+				return String(f.value).trim();
+			});
+			const one = into.length === 1 && text.length <= MOST_SHOWN && !text.includes('\n');
+			// Fate dice are always added up.
+			const adds = terms.length === 1 || faces.every(([sides]) => sides === 'F');
+			const total = adds ? String(terms.reduce((sum, x) => sum + x.total, 0)) : undefined;
+			const did = rows(r, result !== undefined || one ? into : [], false);
+			return {
+				...facesOf(faces),
+				...came(faces, result ?? (one ? text : total)),
+				...(did.length && { did })
+			};
 		}
 	};
 }
+
+/** Letters of a text that stand beside the dice. */
+const MOST_SHOWN = 60;
 
 /** A rule as a button's hint tells it: where it stands, and what it says as far as one may read it. */
 export interface Would {
