@@ -1,5 +1,7 @@
 // Claude names things as people do, never by id. A name that fits two is refused with both.
+import { nameColumn, type Column, type Row } from 'engine/doc';
 import { plainName } from 'engine/markdown';
+import { itemText } from 'engine/source';
 import type {
 	RoomView,
 	ViewColumn,
@@ -96,24 +98,23 @@ export function column(f: ViewField, name: string): ViewColumn {
 	);
 }
 
-/** What a row is called: its first column that can be. */
+/** What a row is called, by the same column as in the room. */
 export function rowName(f: ViewField, r: ViewRow): string {
-	const c = columnsOf(f).find((c) => ['text', 'choice', 'formula'].includes(c.kind));
-	const cell = c && r.cells[c.id];
-	return typeof cell === 'string' || typeof cell === 'number' ? String(cell) : '';
+	const c = nameColumn({ columns: columnsOf(f) as Column[] });
+	return c ? oneLine(itemText({ id: '', name: '', columns: [c], rows: [] }, r as Row).title) : '';
 }
 
 /** By its number as `read` shows it, from 1, or by its name. */
-export function row(f: ViewField, which: unknown, called = (r: ViewRow) => rowName(f, r)): ViewRow {
+export function row(f: ViewField, which: unknown): ViewRow {
 	const rows = rowsOf(f);
 	const n = typeof which === 'number' ? which : /^\d+$/.test(String(which)) ? Number(which) : NaN;
 	if (rows[n - 1]) return rows[n - 1];
-	const found = rows.filter((r) => same(called(r), String(which)));
+	const found = rows.filter((r) => same(rowName(f, r), String(which)));
 	if (found.length === 1) return found[0];
 	throw new Refused(
 		found.length
 			? `${found.length} rows of ${f.label} are called ${which}. Say its number.`
-			: `${f.label} has no row ${which}. It has ${rows.length || 'none'}${rows.length ? `: ${named(rows.map((r, i) => `${i + 1} ${called(r)}`.trim()))}` : ''}.`
+			: `${f.label} has no row ${which}. It has ${rows.length || 'none'}${rows.length ? `: ${named(rows.map((r, i) => `${i + 1} ${rowName(f, r)}`.trim()))}` : ''}.`
 	);
 }
 

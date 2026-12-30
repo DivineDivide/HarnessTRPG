@@ -6,6 +6,7 @@
 import {
 	cellOf,
 	globalId,
+	nameColumn,
 	newId,
 	tagsIn,
 	valueOf,
@@ -54,7 +55,7 @@ import { tally, type Roll, type Rolled } from './dice';
 import { spotsOf } from './board';
 import { mapSource, nameIn } from './map';
 import { read, say, Told, type Said, type Words } from './said';
-import { choose, follow, nameColumn, sourceOf, type Source } from './source';
+import { choose, follow, sourceOf, type Source } from './source';
 import { apply, equal, get, revert, type Op, type Path } from './sync';
 
 /**
@@ -642,7 +643,8 @@ function list(
 	const named = (r: Row, k: Column | undefined, s: string) =>
 		!!k && same(String(r.cells[k.id] ?? ''), s);
 	if (op === '-=') {
-		for (const r of valueOf(c, f) as Row[]) {
+		// A copy, as each one taken out leaves the list itself.
+		for (const r of [...(valueOf(c, f) as Row[])]) {
 			if (name && named(r, key, name)) w.op({ k: 'del', p: [...p, r.id] });
 		}
 		return;

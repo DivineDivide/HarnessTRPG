@@ -2,12 +2,14 @@
 // formulas and rules re-bound where they land.
 
 import {
+	globalId,
 	newId,
 	uniqueLabel,
 	valueOf,
 	type Character,
 	type Clock,
 	type Field,
+	type Row,
 	type Rule,
 	type Value,
 	type When
@@ -31,7 +33,13 @@ import { compileRule } from './rules';
  * Fields with boxes measured from their top-left, their values if kept, and the names they
  * read outside themselves, by which those are looked up again where they land.
  */
-export type Group = { fields: Field[]; values?: Record<string, Value>; names: Name[] };
+export type Group = {
+	fields: Field[];
+	values?: Record<string, Value>;
+	names: Name[];
+	/** Whose they are, which a clip kept by an older page doesn't say. */
+	sheet?: string;
+};
 
 // JSON, not structuredClone: these run inside `session.change`, on the live state's proxies.
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v));
@@ -48,32 +56,8 @@ const texts = (f: Field) => [
 ];
 const whenId = (w: When) => ('press' in w ? w.press : w.tick);
 
-/** `f` with the references in its formulas and rules swapped by `ids`. */
-function renamed(f: Field, ids: Map<string, string>): Field {
-	const swap = (t: string) =>
-		[...ids].reduce((s, [a, b]) => s.split(refText(a)).join(refText(b)), t);
-	const rules = (rs: Rule[] | undefined) =>
-		rs?.map((r) => ({
-			...r,
-			when: 'press' in r.when && ids.has(r.when.press) ? { press: ids.get(r.when.press)! } : r.when,
-			...(r.if !== undefined && { if: swap(r.if) }),
-			then: r.then.map(swap)
-		}));
-	return {
-		...f,
-		...(f.formula !== undefined && { formula: swap(f.formula) }),
-		...(f.showIf !== undefined && { showIf: swap(f.showIf) }),
-		...(f.rules && { rules: rules(f.rules) }),
-		...(f.columns && {
-			columns: f.columns.map((c) => ({
-				...c,
-				...(c.formula !== undefined && { formula: swap(c.formula) }),
-				...(c.showIf !== undefined && { showIf: swap(c.showIf) }),
-				...(c.rules && { rules: rules(c.rules) })
-			}))
-		})
-	};
-}
+const isRows = (v: Value): v is Row[] =>
+	Array.isArray(v) && v.every((r) => typeof r === 'object' && 'cells' in r);
 
 /**
  * Fields of `c` as a group to place elsewhere, boxes measured from the group's top-left.
@@ -94,6 +78,7 @@ export function lift(
 		(n) => !ids.includes(n.id) && (heard.has(n.id) || said.some((t) => t.includes(refText(n.id))))
 	);
 	return {
+		sheet: c.id,
 		fields: picked.map((f) => ({ ...clone(f), box: { ...f.box, x: f.box.x - x, y: f.box.y - y } })),
 		...(contents && {
 			values: Object.fromEntries(picked.map((f) => [f.id, clone(valueOf(c, f))]))
@@ -125,12 +110,14 @@ function make(
 	const made: Field[] = [];
 	for (const f of g.fields) {
 		const label = uniqueLabel(f.label, [...others, ...made]);
-		made.push({ ...renamed(clone(f), ids), id: ids.get(f.id)!, label, ...where(f) });
+		const columns = f.columns && clone(f.columns).map((k) => ({ ...k, id: ids.get(k.id)! }));
+		made.push({ ...clone(f), id: ids.get(f.id)!, label, ...(columns && { columns }), ...where(f) });
 	}
-	const from = [...g.names, ...made];
+	// By the old ids and the new labels a text is read, and by the new ids it is written again.
+	const from = [...g.names, ...g.fields.map((f, i) => ({ ...f, label: made[i].label }))];
 	const to = names({ fields: [...others, ...made], values: {}, clocks, others: room, id: self });
-	const again = (t: string, row: Name[]) => {
-		const text = render(t, [...row, ...from]);
+	const again = (t: string, was: Name[], row: Name[]) => {
+		const text = render(t, [...was, ...from]);
 		try {
 			return compile(text, [...row, ...to]);
 		} catch (e) {
@@ -139,6 +126,7 @@ function make(
 		}
 	};
 	const whenFor = (w: When): When => {
+		if ('press' in w && ids.has(w.press)) return { press: ids.get(w.press)! };
 		const n = g.names.find((x) => x.id === whenId(w));
 		if (!n) return w;
 		if ('press' in w) {
@@ -154,25 +142,26 @@ function make(
 		const k = clocks.find((x) => x.id === w.tick) ?? clocks.find((x) => same(x.name, n.label));
 		return k ? { tick: k.id } : w;
 	};
-	const rule = (r: Rule, row: Name[]): Rule => {
+	const rule = (r: Rule, was: Name[], row: Name[]): Rule => {
 		const typed = {
 			...r,
-			...(r.if !== undefined && { if: render(r.if, [...row, ...from]) }),
-			then: r.then.map((l) => render(l, [...row, ...from]))
+			...(r.if !== undefined && { if: render(r.if, [...was, ...from]) }),
+			then: r.then.map((l) => render(l, [...was, ...from]))
 		};
 		return { ...compileRule(typed, [...row, ...to]), id: newId(), when: whenFor(r.when) };
 	};
-	for (const f of made) {
-		if (f.formula) f.formula = again(f.formula, []);
-		if (f.showIf) f.showIf = again(f.showIf, []);
-		if (f.rules) f.rules = f.rules.map((r) => rule(r, []));
+	made.forEach((f, i) => {
+		if (f.formula) f.formula = again(f.formula, [], []);
+		if (f.showIf) f.showIf = again(f.showIf, [], []);
+		if (f.rules) f.rules = f.rules.map((r) => rule(r, [], []));
+		const was = rowNames(g.fields[i]);
 		const row = rowNames(f);
 		for (const col of f.columns ?? []) {
-			if (col.formula) col.formula = again(col.formula, row);
-			if (col.showIf) col.showIf = again(col.showIf, row);
-			if (col.rules) col.rules = col.rules.map((r) => rule(r, row));
+			if (col.formula) col.formula = again(col.formula, was, row);
+			if (col.showIf) col.showIf = again(col.showIf, was, row);
+			if (col.rules) col.rules = col.rules.map((r) => rule(r, was, row));
 		}
-	}
+	});
 	return made;
 }
 
@@ -198,8 +187,16 @@ export function place(
 	let d = at;
 	while (g.fields.some((f) => taken(f, d))) d = { x: d.x + 2 * SNAP, y: d.y + 2 * SNAP };
 
-	const ids = new Map(g.fields.map((f) => [f.id, id()]));
+	// Its columns too: a rule knows a button in a row by its column's id alone.
+	const old = g.fields.flatMap((f) => [f.id, ...(f.columns ?? []).map((k) => k.id)]);
+	const ids = new Map(old.map((x) => [x, id()]));
 	const made = make(g, c.fields, clocks, ids, (f) => ({ tab, box: boxAt(f, d) }), room, c.id);
+	const { sheet } = g;
+	const from = (at: string | undefined) => {
+		const f = g.fields.find((f) => sheet !== undefined && at === globalId({ id: sheet }, f));
+		return f ? globalId(c, { id: ids.get(f.id)! }) : at;
+	};
+	for (const x of made.flatMap((f) => [f, ...(f.columns ?? [])])) if (x.from) x.from = from(x.from);
 	// A copied binding is a new one, apart from the fields it was copied from.
 	const binds = new Map<string, string>();
 	for (const f of made) {
@@ -210,7 +207,15 @@ export function place(
 	loosen(made);
 	for (const f of g.fields) {
 		const v = g.values?.[f.id];
-		if (v !== undefined) c.values[ids.get(f.id)!] = clone(v);
+		if (v === undefined) continue;
+		const own = clone(v);
+		if (isRows(own))
+			for (const r of own) {
+				const cells = Object.entries(r.cells);
+				r.cells = Object.fromEntries(cells.map(([k, x]) => [ids.get(k) ?? k, x]));
+				if (r.link) r.link.table = from(r.link.table)!;
+			}
+		c.values[ids.get(f.id)!] = own;
 	}
 	c.fields.push(...made);
 	return made.map((f) => f.id);

@@ -60,6 +60,20 @@ describe('finding a part of one', () => {
 		expect(() => find.row(kit, 9)).toThrow(/no row 9. It has 3: 1 Rope/);
 	});
 
+	it('knows a row by the column called Name, wherever that stands, as the room does', () => {
+		const gear = field('gear', 'Gear', 'table', {
+			columns: [
+				{ id: 't', name: 'Type', kind: 'text' },
+				{ id: 'n', name: 'Name', kind: 'text' }
+			],
+			value: ['Dagger', 'Bow'].map((n, i) => ({ id: `r${i}`, cells: { t: 'Weapon', n } }))
+		});
+		expect(find.row(gear, 'dagger').id).toBe('r0');
+		expect(() => find.row(gear, 'Weapon')).toThrow(
+			'Gear has no row Weapon. It has 2: 1 Dagger, 2 Bow.'
+		);
+	});
+
 	it('knows what a rule can hear, and refuses the rest', () => {
 		const hears = (when: object) => find.cause(view, bram, when as Record<string, unknown>);
 		expect(hears({ clock: 'Turn' })).toEqual({ tick: 'room!turn' });
