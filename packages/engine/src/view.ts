@@ -45,3 +45,13 @@ export function opening(boxes: Box[], w: number, h: number, margin = 16): View {
 		z
 	};
 }
+
+/**
+ * How far to go along one side to show something that begins `at` there: until all of it shows, or
+ * to its middle when nothing did, and never past the end of what is too large to show whole.
+ */
+export function toShow(at: number, size: number, room: number): number {
+	const rest = at + size - room;
+	if (at >= room || at + size <= 0) return (at + rest) / 2;
+	return Math.min(Math.max(0, Math.min(at, rest)), Math.max(at, rest));
+}
