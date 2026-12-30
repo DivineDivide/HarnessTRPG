@@ -3,7 +3,7 @@
 import { uniqueLabel } from 'engine/doc';
 import { onSheet, type Box } from 'engine/layout';
 import { labelOf, type FieldData, type Tab } from '../fields';
-import { cleanName, LIMITS, TableError } from '../limits';
+import { cleanName, gone, LIMITS, TableError } from '../limits';
 import { link, say, type Words } from '../say';
 import { laidOut, spotOn, type Spot } from '../spots';
 import {
@@ -31,7 +31,6 @@ export interface Put {
 	hideLabel?: boolean;
 }
 
-const gone = () => new TableError(say('That is gone.'));
 const wrong = () => new TableError(say("That can't stand on a sheet."));
 
 function sheetOn(table: Table, v: Viewer, id: string): ThingData {

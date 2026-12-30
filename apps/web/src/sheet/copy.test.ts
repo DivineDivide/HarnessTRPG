@@ -88,3 +88,73 @@ describe('copying fields', () => {
 		expect(twice[0].label).toBe('HP 2');
 	});
 });
+
+describe('copying a table with what belongs to it', () => {
+	/** Ash's acts, each with a button, the HP that a press costs, and the tree drawn of the acts. */
+	function room() {
+		const at = (y: number) => ({ tab: 'main', box: { x: 0, y, w: 240, h: 96 } });
+		const who = (name: string, id: string, fields: object[]) => ({
+			...{ kind: 'character', name, id, open: 'all', fields },
+			tabs: [{ id: 'main', name: 'Main' }]
+		});
+		const acts = {
+			...{ id: 'acts', label: 'Acts', kind: 'table', ...at(0) },
+			columns: [
+				{ id: 'nm', name: 'Name', kind: 'text' },
+				{ id: 'use', name: 'Use', kind: 'button' }
+			],
+			value: [{ id: 'r1', cells: { nm: 'Hit' } }]
+		};
+		const rules = [{ id: 'ru', when: { press: 'use' }, then: ['@hp -= 1'] }];
+		const hp = { id: 'hp', label: 'HP', kind: 'number', value: 10, rules, ...at(200) };
+		const parents = { r1: '' };
+		const tree = { ...{ id: 'tr', label: 'Tree', kind: 'tree', value: 'r1' }, parents, ...at(400) };
+		const ash = who('Ash', 'ash', [acts, hp, { ...tree, from: 'ash!acts' }]);
+		const holds = [ash, who('Bea', 'bea', [])];
+		const file = { format: 2, dice: 'DiceBot', room: { kind: 'room', name: 'R', holds } };
+		const table = Table.create(file, { id: 'gina', name: 'Gina' });
+		const thing = (name: string) =>
+			table.view('gina').things.find((t) => t.name === name) as ViewThing;
+		const field = (name: string, label: string) =>
+			thing(name).fields.find((f) => f.label === label)!;
+		const paste = (labels: string[], to: string) => {
+			const { things } = table.view('gina');
+			const ids = labels.map((l) => field('Ash', l).id);
+			const clip = JSON.parse(JSON.stringify(copyFields(thing('Ash'), ids, things)));
+			const fields = pasteFields(clip, thing(to), 'main', things);
+			table.handle('gina', { t: 'addFields', id: thing(to).id, fields });
+			table.settle();
+		};
+		return { table, thing, field, paste };
+	}
+
+	it('has each button do what stands beside it, and not what the other one does', () => {
+		const { table, thing, field, paste } = room();
+		paste(['Acts', 'HP'], 'Ash');
+		expect(thing('Ash').fields.map((f) => f.label)).toEqual([
+			'Acts',
+			'HP',
+			'Tree',
+			'Acts 2',
+			'HP 2'
+		]);
+		const press = (label: string) => {
+			const { id, columns, value } = field('Ash', label);
+			const at = { row: (value as readonly { id: string }[])[0].id, column: columns![1].id };
+			table.handle('gina', { t: 'press', id: thing('Ash').id, field: id, ...at });
+			return [field('Ash', 'HP').value, field('Ash', 'HP 2').value];
+		};
+		expect(press('Acts')).toEqual([9, 10]);
+		expect(press('Acts 2')).toEqual([9, 9]);
+	});
+
+	it('draws a tree from the table that came with it', () => {
+		const { thing, field, paste } = room();
+		paste(['Acts', 'Tree'], 'Bea');
+		const acts = field('Bea', 'Acts');
+		const tree = field('Bea', 'Tree');
+		expect(tree.from).toBe(`${thing('Bea').id}!${acts.id}`);
+		expect(tree.nodes).toMatchObject([{ id: 'r1', name: 'Hit' }]);
+		expect(acts.value).toMatchObject([{ id: 'r1', cells: { [acts.columns![0].id]: 'Hit' } }]);
+	});
+});

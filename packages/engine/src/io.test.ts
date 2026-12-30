@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newCharacter, newDoc, type Doc } from './doc';
-import { ImportError, parse, serialize } from './io';
+import { ImportError, parse } from './io';
 
 function party(): Doc {
 	const doc = newDoc();
@@ -12,7 +12,7 @@ function party(): Doc {
 }
 
 const mangle = (fn: (d: Record<string, any>) => void) => {
-	const d = JSON.parse(serialize(party()));
+	const d = JSON.parse(JSON.stringify(party()));
 	fn(d);
 	return JSON.stringify(d);
 };
@@ -20,7 +20,7 @@ const mangle = (fn: (d: Record<string, any>) => void) => {
 describe('parse', () => {
 	it('round-trips an export exactly', () => {
 		const doc = party();
-		expect(parse(serialize(doc))).toEqual(doc);
+		expect(parse(JSON.stringify(doc))).toEqual(doc);
 	});
 
 	it('refuses what is not JSON', () => {

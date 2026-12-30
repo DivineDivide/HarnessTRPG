@@ -3,8 +3,8 @@
 // unplaced. The field's value is the current row's id. `lay` is the drawing alone, which a
 // scene uses for the scenes inside it.
 
-import type { Doc, Field, Row } from './doc';
-import { nameColumn, sourceOf, type Source } from './source';
+import { nameColumn, type Doc, type Field, type Row } from './doc';
+import { sourceOf, type Source } from './source';
 
 /** One drawn: its column (depth) and its line in the drawing, in row heights. */
 export type Laid = { id: string; parent: string | null; depth: number; line: number };
@@ -97,12 +97,4 @@ export function canHang(
 		seen.add(p);
 	}
 	return true;
-}
-
-/** The rows from a root down to `id`, which a press's mark follows. */
-export function pathTo(tree: Tree, id: string): Set<string> {
-	const by = new Map(tree.spots.map((s) => [s.row.id, s]));
-	const path = new Set<string>();
-	for (let s = by.get(id); s; s = s.parent ? by.get(s.parent) : undefined) path.add(s.row.id);
-	return path;
 }

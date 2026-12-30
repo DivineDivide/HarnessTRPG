@@ -152,6 +152,27 @@ describe('rows', () => {
 		expect(g.cells('alice', 'Bo', 'Kit').map((r) => r.Name)).toEqual(['Lamp', 'Hemp']);
 	});
 
+	it('are named in the first column that is no button', () => {
+		const g = game();
+		g.make('bob', 'Bo', 'Kit', { Name: 'text', Item: 'text' });
+		const first = { ...g.at('Bo', 'Kit'), column: g.col('Bo', 'Kit', 'Name') };
+		g.send('bob', { t: 'columnKind', ...first, kind: 'button' });
+		g.send('bob', { t: 'addRow', ...g.at('Bo', 'Kit'), text: 'Rope' });
+		expect(g.cells('alice', 'Bo', 'Kit')).toEqual([{ Item: 'Rope' }]);
+		expect(g.heard().alice).toBe('Bo: Rope added to Kit');
+	});
+
+	it('take a name in the kind of its column, as a cell does', () => {
+		const g = game();
+		g.make('bob', 'Bo', 'Kit', { Name: 'text' });
+		const at = g.at('Bo', 'Kit');
+		g.send('bob', { t: 'columnKind', ...at, column: g.col('Bo', 'Kit', 'Name'), kind: 'number' });
+		const add = (text: string) => g.send('bob', { t: 'addRow', ...at, text });
+		expect(() => add('7/10')).toThrow('Name is a number: type 7, or -7.');
+		add('7');
+		expect(g.cells('alice', 'Bo', 'Kit')).toEqual([{ Name: 7 }]);
+	});
+
 	it('refuse what is written by hand', () => {
 		const g = armed();
 		g.take('bob', 'Bo');

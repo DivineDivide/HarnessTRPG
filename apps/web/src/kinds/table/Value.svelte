@@ -4,7 +4,7 @@
 
 <script lang="ts">
 	import { frame, labelled, placed } from 'engine/cards';
-	import type { Column } from 'engine/doc';
+	import { nameColumn, type Column } from 'engine/doc';
 	import { pageStarts } from 'engine/pages';
 	import { tick, untrack } from 'svelte';
 	import type { ViewColumn, ViewRow } from '../../../worker/protocol';
@@ -16,7 +16,7 @@
 	import Cell from './Cell.svelte';
 	import Handle from './Handle.svelte';
 	import Pick from './Pick.svelte';
-	import { columnsOf, leastOf, nameOf, rowName, rowsOf } from './table';
+	import { columnsOf, leastOf, rowName, rowsOf } from './table';
 
 	let { game, thing, field, id }: ValueProps = $props();
 
@@ -166,7 +166,7 @@
 		return drag.to === others.length && others.at(-1)?.id === row.id ? 'under' : '';
 	};
 
-	const names = $derived(nameOf(columns));
+	const names = $derived(nameColumn({ columns }));
 	/** Whether a new row's name can be typed; otherwise it starts blank. */
 	const typable = $derived(
 		names && !['formula', 'image', 'track', 'resource'].includes(names.kind)

@@ -14,7 +14,7 @@ import {
 } from './doc';
 import { names, rowNames } from './formula';
 const names_ = (doc: Doc, c: Character) => names(sheetOf(doc, c));
-import { LOG, compileRule, fire, hint, isAct, ready, sheetOf, type Act } from './rules';
+import { LOG, compileRule, fire, hint, ready, sheetOf, type Act } from './rules';
 import { apply, equal } from './sync';
 
 const box = { x: 0, y: 0, w: 96, h: 56 };
@@ -241,18 +241,6 @@ describe('firing', () => {
 		for (let at = 1; at <= LOG + 5; at++) fire(doc, { tick: { clock: turn.id, at } }, dice(1));
 		expect(doc.log).toHaveLength(LOG);
 		expect(doc.log![0].text).toBe('Turn 6 → 7');
-	});
-
-	it('takes only well-formed acts from a client', () => {
-		expect(isAct({ id: 'a', act: { tick: { clock: 'k', at: 3 } } })).toBe(true);
-		expect(isAct({ id: 'a', act: { press: { character: 'c', field: 'f' } } })).toBe(true);
-		expect(isAct({ id: 'a', act: { tick: { clock: 'k', at: 'now' } } })).toBe(false);
-		expect(isAct({ id: 'a', act: { tick: { clock: 'k', at: 1 }, back: {} } })).toBe(false);
-		expect(isAct({ id: 'a', ops: [] })).toBe(false);
-		const row = { character: 'c', field: 't', column: 'b', row: 'r' };
-		expect(isAct({ id: 'a', act: { press: row } })).toBe(true);
-		expect(isAct({ id: 'a', act: { press: { ...row, row: undefined } } })).toBe(false);
-		expect(isAct({ id: 'a', act: { press: { ...row, column: undefined } } })).toBe(true);
 	});
 
 	it('runs no rules on a field whose kind cannot hold them', () => {
@@ -564,6 +552,19 @@ describe('rows and entries a rule adds and takes out', () => {
 		rule(doc, c, statuses, { press: cure.id }, '', 'Statuses -= "Stun"', 'Statuses += "Plague"');
 		expect(press(cure).undo).toEqual([]);
 		expect(names()).toEqual(['Poison', 'Stun', 'poison', 'Sad']);
+	});
+
+	it('takes out rows of one name that stand next to each other, and puts them back', () => {
+		const { doc, c, statuses, ids, press, names } = setup();
+		const all = ['Poison', 'Poison', 'Poison', 'Stun'];
+		c.values[statuses.id] = all.map((name, i) => ({ id: `r${i}`, cells: { [ids.name]: name } }));
+		const before = structuredClone(get(c, statuses));
+		const cure = add(c, 'Cure', 'button');
+		rule(doc, c, statuses, { press: cure.id }, '', 'Statuses -= "Poison"');
+		const done = press(cure);
+		expect(names()).toEqual(['Stun']);
+		for (const op of done.undo) apply(doc, op);
+		expect(get(c, statuses)).toEqual(before);
 	});
 
 	it('lets a status take itself out as it runs out, and Back puts it back where it was', () => {

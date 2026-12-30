@@ -6,6 +6,7 @@
 import {
 	cellOf,
 	globalId,
+	nameColumn,
 	newId,
 	tagsIn,
 	valueOf,
@@ -18,8 +19,7 @@ import {
 	type LogLine,
 	type Resource,
 	type Row,
-	type Rule,
-	type When
+	type Rule
 } from './doc';
 import {
 	FormulaError,
@@ -54,7 +54,7 @@ import { tally, type Roll, type Rolled } from './dice';
 import { spotsOf } from './board';
 import { mapSource, nameIn } from './map';
 import { read, say, Told, type Said, type Words } from './said';
-import { choose, follow, nameColumn, sourceOf, type Source } from './source';
+import { choose, follow, sourceOf, type Source } from './source';
 import { apply, equal, get, revert, type Op, type Path } from './sync';
 
 /**
@@ -76,29 +76,6 @@ export type Act =
 	  }
 	| { tick: { clock: string; at: number } }
 	| { back: { clock: string; at: number } };
-
-const isObj = (v: unknown): v is Record<string, unknown> =>
-	typeof v === 'object' && v !== null && !Array.isArray(v);
-
-/** Checks an act a client sent. */
-export function isAct(v: unknown): v is { id: string; act: Act } {
-	if (!isObj(v) || typeof v.id !== 'string' || !isObj(v.act)) return false;
-	const { press, tick, back } = v.act;
-	if (Object.keys(v.act).length !== 1) return false;
-	if (isObj(press)) {
-		const opt = (v: unknown) => v === undefined || typeof v === 'string';
-		return (
-			typeof press.character === 'string' &&
-			typeof press.field === 'string' &&
-			opt(press.column) &&
-			opt(press.row) &&
-			opt(press.token) &&
-			(press.column === undefined || press.row !== undefined)
-		);
-	}
-	const t = tick ?? back;
-	return isObj(t) && typeof t.clock === 'string' && Number.isFinite(t.at);
-}
 
 /** One change, as a log line tells it. */
 export type News = {
@@ -642,7 +619,8 @@ function list(
 	const named = (r: Row, k: Column | undefined, s: string) =>
 		!!k && same(String(r.cells[k.id] ?? ''), s);
 	if (op === '-=') {
-		for (const r of valueOf(c, f) as Row[]) {
+		// A copy, as each one taken out leaves the list itself.
+		for (const r of [...(valueOf(c, f) as Row[])]) {
 			if (name && named(r, key, name)) w.op({ k: 'del', p: [...p, r.id] });
 		}
 		return;

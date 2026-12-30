@@ -6,7 +6,7 @@ import { engineKind, labelOf, type Field, type FieldData, type Fixed } from '../
 import { written } from '../kinds/formula';
 import { MOST_LINES, MOST_RULES } from '../kinds/table';
 import { isEvent } from '../given';
-import { cleanText, TableError } from '../limits';
+import { cleanText, gone, TableError } from '../limits';
 import { hearable } from '../play';
 import { columnsOf } from '../rows';
 import { link, say } from '../say';
@@ -19,8 +19,6 @@ import type { On } from './kinds';
 /** On a field, or on a column of a table. */
 type OnRules = On & { column?: string };
 type OnRule = OnRules & { rule: string };
-
-const gone = () => new TableError(say('That is gone.'));
 
 /** The field, or its column, that holds the rules a message is about. */
 function holder(table: Table, v: Viewer, m: OnRules) {

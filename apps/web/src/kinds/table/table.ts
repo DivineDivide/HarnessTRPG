@@ -1,7 +1,7 @@
 // What the parts of a table share. A cell and a column are each like a field of their kind, so
 // they are drawn and typed into by the same parts: `through` sends those parts' messages as the
 // table's own.
-import { blank } from 'engine/doc';
+import { blank, nameColumn } from 'engine/doc';
 import type { FieldKind } from '../../../worker/fields';
 import type {
 	ClientMessage,
@@ -28,14 +28,8 @@ export const columnsOf = (f: ViewField) => (f.columns ?? []) as readonly ViewCol
 export const rowsOf = (f: ViewField) =>
 	(Array.isArray(f.value) ? f.value : []) as readonly ViewRow[];
 
-/** The column its rows are known by, as the room picks it. */
-export function nameOf(columns: readonly ViewColumn[]): ViewColumn | undefined {
-	const named = columns.filter((c) => c.kind !== 'button');
-	return named.find((c) => c.name.trim().toLowerCase() === 'name') ?? named[0];
-}
-
 export function rowName(columns: readonly ViewColumn[], row: ViewRow): string {
-	const v = row.cells[nameOf(columns)?.id ?? ''];
+	const v = row.cells[nameColumn({ columns })?.id ?? ''];
 	return typeof v === 'string' || typeof v === 'number' ? String(v).trim() : '';
 }
 

@@ -1,9 +1,18 @@
 // A table field: its rows, which whoever may change the thing fills, its columns, and rows
 // drawn from another table. A row stays plain cells; `rows.ts` is what each person sees of it.
 import { lay, room, spot } from 'engine/cards';
-import { blank, fits, tagsIn, uniqueLabel, type Cell, type Column, type Row } from 'engine/doc';
+import {
+	blank,
+	fits,
+	nameColumn,
+	tagsIn,
+	uniqueLabel,
+	type Cell,
+	type Column,
+	type Row
+} from 'engine/doc';
 import { onSheet, type Box } from 'engine/layout';
-import { nameColumn, type Source } from 'engine/source';
+import type { Source } from 'engine/source';
 import { equal } from 'engine/sync';
 import {
 	labelOf,
@@ -30,7 +39,7 @@ import {
 } from '../kinds/table';
 import { MOST_BOXES } from '../kinds/track';
 import { readNumber } from '../kinds/typed';
-import { bytes, cleanLabel, cleanText, LIMITS, TableError } from '../limits';
+import { bytes, cleanLabel, cleanText, gone, LIMITS, TableError } from '../limits';
 import { roomClock } from '../play';
 import {
 	columnsOf,
@@ -56,8 +65,6 @@ type OnColumn = On & { column: string };
 type OnCell = OnRow & OnColumn;
 /** Cells by their columns, as typed: of the row with this id, or of a new one. */
 type Filled = { row?: string; cells: Record<string, string> };
-
-const gone = () => new TableError(say('That is gone.'));
 
 const find = <T extends { id: string }>(list: readonly T[], id: string): T => {
 	const x = list.find((x) => x.id === id);
@@ -395,10 +402,8 @@ export const tables = {
 		const text = cleanText(m.text).trim();
 		const c = nameColumn({ columns: columnsOf(f) as Column[] });
 		if (text && c) {
-			if (c.kind === 'formula' || c.kind === 'button')
-				throw new TableError(say("{field} can't be typed into.", { field: c.name }));
-			const to = KIND[c.kind].typed(asField(row, c), text, { table, v, thing });
-			row.cells[c.id] = to.value as Cell;
+			typable(c, undefined);
+			row.cells[c.id] = typedCell(asField(row, c), text, { table, v, thing });
 		}
 		return addRow(table, v, thing, f, row);
 	},

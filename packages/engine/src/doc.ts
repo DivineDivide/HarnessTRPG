@@ -182,6 +182,14 @@ export const newId = () => crypto.randomUUID();
  */
 export const globalId = (c: { id: string }, f: { id: string }) => `${c.id}!${f.id}`;
 
+/** The column a table's rows are known by: Name, else the first; a button names nothing. */
+export function nameColumn<C extends Pick<Column, 'name' | 'kind'>>(table: {
+	columns?: readonly C[];
+}): C | undefined {
+	const named = (table.columns ?? []).filter((c) => c.kind !== 'button');
+	return named.find((c) => c.name.trim().toLowerCase() === 'name') ?? named[0];
+}
+
 /**
  * A table to keep statuses in, one a row, whose Left counts down as `clock` ticks. Rules
  * on its columns, such as Poison's on Stacks, make the rest of a status.
@@ -253,17 +261,6 @@ export function newCharacter(name: string, from?: Layout): Character {
 		...layout,
 		values: Object.fromEntries(layout.fields.map((f) => [f.id, blank(f.kind)]))
 	};
-}
-
-/**
- * `c` whole, values and all, under a new id. Where it names itself as `Name!Label`, in a
- * formula, a source or a row's link, the copy names the copy, as a copied Excel sheet does.
- * JSON, not structuredClone, since `c` may be live state.
- */
-export function duplicate(c: Character, name: string): Character {
-	const id = newId();
-	const copy: Character = JSON.parse(JSON.stringify(c).split(`${c.id}!`).join(`${id}!`));
-	return { ...copy, id, name };
 }
 
 /** `label`, numbered when another field has it, so a formula's label names one field. */

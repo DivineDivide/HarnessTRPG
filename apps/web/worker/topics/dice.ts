@@ -3,7 +3,7 @@ import { came } from '../drawn';
 import { fieldOf, labelOf, valueOf } from '../fields';
 import { shownTo } from '../formulas';
 import { KIND } from '../kinds';
-import { TableError } from '../limits';
+import { gone, TableError } from '../limits';
 import { joined, play, type Played } from '../play';
 import { DICE_RULES, type DiceRules } from '../protocol';
 import { columnsOf, rowsOf } from '../rows';
@@ -152,7 +152,7 @@ function pressRow(table: Table, v: Viewer, m: On & { row?: string; column?: stri
 	const [thing, f] = fieldOfKind(table, v, m, 'table');
 	const row = rowsOf(f).find((x) => x.id === m.row);
 	const column = columnsOf(f).find((c) => c.id === m.column && c.kind === 'button');
-	if (!row || !column) throw new TableError(say('That is gone.'));
+	if (!row || !column) throw gone();
 	const at = { table: f.id, row };
 	const { dead } = table.buttons.does(v, thing, false, column.id, at);
 	if (dead) throw new TableError(dead);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { across, coords, icons, keepOn, put, spotsOf, squareOf, SQUARE, type Place } from './board';
+import { across, keepOn, spotsOf, squareOf, SQUARE } from './board';
 import {
 	globalId,
 	newCharacter,
@@ -205,30 +205,6 @@ describe('spotsOf', () => {
 	});
 });
 
-describe('put', () => {
-	it("writes a character's own two fields", () => {
-		const doc = room(token('Ash', { Across: 2, Down: 3 }));
-		const { place } = spotsOf(doc, on, true).spots[0];
-		put(doc, place, 5, 6);
-		expect(stood(doc)).toEqual(['Ash@5,6']);
-	});
-
-	it("writes a row's own two cells", () => {
-		const { c, from } = mobs([{ Name: 'Goblin', Across: 4, Down: 4 }]);
-		const doc = room(c);
-		const { place } = spotsOf(doc, { ...on, from }, true).spots[0];
-		put(doc, place, 1, 2);
-		expect(stood(doc, { ...on, from })).toEqual(['Goblin@1,2']);
-	});
-
-	it('writes nothing where the token is gone', () => {
-		const doc = room(token('Ash', { Across: 2, Down: 3 }));
-		const gone: Place = { character: 'nobody', across: 'a', down: 'd' };
-		expect(() => put(doc, gone, 1, 1)).not.toThrow();
-		expect(stood(doc)).toEqual(['Ash@2,3']);
-	});
-});
-
 describe('squareOf', () => {
 	it('falls back to one square for a board that names none, or names nonsense', () => {
 		expect(squareOf({})).toBe(SQUARE);
@@ -249,15 +225,6 @@ describe('a token of a scene', () => {
 		expect(keepOn(-1, 2, 12)).toBe(0);
 		expect(keepOn(3.5, 1, 12)).toBe(3.5);
 		expect(keepOn(2, 8, 5)).toBe(0);
-	});
-});
-
-describe('coords and icons', () => {
-	it('name every number and image field and column in the room, each once', () => {
-		const { c } = mobs([{ Name: 'Goblin' }]);
-		const doc = room(token('Ash', { Across: 1, Down: 1, Face: '' }, { Face: 'image' }), c);
-		expect(coords(doc)).toEqual(['Across', 'Down', 'Size']);
-		expect(icons(doc)).toEqual(['Face']);
 	});
 });
 

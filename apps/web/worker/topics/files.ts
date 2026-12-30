@@ -3,7 +3,7 @@
 import type { Column, Row, Rule } from 'engine/doc';
 import { valueOf, type FieldData } from '../fields';
 import { HIDDEN } from '../formulas';
-import { LIMITS, TableError } from '../limits';
+import { bytes, LIMITS, TableError } from '../limits';
 import type { ViewField, ViewRow, ViewThing } from '../protocol';
 import { link, say, type Words } from '../say';
 import {
@@ -190,8 +190,6 @@ function listed(names: Words[]): Words {
 	return say('{a}, {b} and {n} more', { a, b, n: names.length - 2 });
 }
 
-const bytes = (o: unknown) => new TextEncoder().encode(JSON.stringify(o)).length;
-
 export const files = {
 	/** The room, or one thing with all it holds, as this person may see it. */
 	export(table: Table, v: Viewer, m: { id?: string }): Result {
@@ -215,7 +213,7 @@ export const files = {
 			all.map((t) => owned(v, { ...t, fields: t.fields.map((f) => refer(answerless(f), clocks)) }))
 		);
 		// Kept whole in one row of the log, or it could not be taken back.
-		if (bytes([more, templates]) > LIMITS.row * 0.9)
+		if (bytes(JSON.stringify([more, templates])) > LIMITS.row * 0.9)
 			throw new TableError(say('That is too much to add to a room at once.'));
 		const made = more.map(([top, ...inside]) => tree.graft([top, ...inside], to));
 		const root = tree.get(table.about.root);

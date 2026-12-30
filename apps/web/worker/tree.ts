@@ -3,7 +3,7 @@
 import { across, keepOn } from 'engine/board';
 import { apply, diff, type Op } from 'engine/sync';
 import { fieldOf, valueOf, type Field, type FieldData, type Fixed, type Tab } from './fields';
-import { LIMITS, TableError } from './limits';
+import { gone, LIMITS, TableError } from './limits';
 import { say } from './say';
 import type { Spot } from './spots';
 
@@ -188,7 +188,7 @@ export class Tree {
 
 	get(id: string): Thing {
 		const t = this.things.get(id);
-		if (!t) throw new TableError(say('That is gone.'));
+		if (!t) throw gone();
 		return t;
 	}
 
