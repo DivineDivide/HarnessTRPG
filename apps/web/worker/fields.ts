@@ -10,6 +10,7 @@ import {
 } from 'engine/doc';
 import type { Box } from 'engine/layout';
 import { plainName } from 'engine/markdown';
+import { phrases } from './say';
 
 export type { Box, Resource, Row, Tab };
 
@@ -96,6 +97,23 @@ export const valueOf = <K extends FieldKind>(f: { kind: K; value: unknown }): Va
 /** What a field is called where nothing is bold or slanted: without the marks for it. */
 export const labelOf = ({ label }: { label: string }): string =>
 	(/[*_~`\\]/.test(label) && plainName(label)) || label;
+
+/**
+ * The fields the site gives a new thing, or finds by name. The data has their names as they stand
+ * here, in every language; what the page shows in their place is its own matter.
+ */
+export const BUILT_IN: readonly string[] = phrases([
+	'Columns',
+	'Rows',
+	'Picture',
+	'Size',
+	'HP',
+	'Notes',
+	'Statuses',
+	'Dice',
+	'Result',
+	'Text'
+]);
 
 /** Finds a field whatever its capitals, so {firearms} reads Firearms. */
 export const fieldOf = <F extends { label: string }>(

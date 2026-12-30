@@ -12,7 +12,7 @@ import type { Would } from '../../worker/play';
 import type { ViewColumn, ViewField, ViewRule, ViewThing } from '../../worker/protocol';
 import type { Game } from '../game.svelte';
 import type { Option } from '../Select.svelte';
-import { t } from '../text';
+import { fieldLabel, t } from '../text';
 
 const columnsOf = (f: ViewField) => (f.columns ?? []) as readonly ViewColumn[];
 const buttonsOf = (f: ViewField) => columnsOf(f).filter((c) => c.kind === 'button');
@@ -21,7 +21,7 @@ const buttonsOf = (f: ViewField) => columnsOf(f).filter((c) => c.kind === 'butto
 const placed = (own: boolean, thing: ViewThing, ...rest: string[]) =>
 	[...(own ? [] : [thing.name]), ...rest.map(plainName)].join(': ');
 
-/** Where a rule stands, and the names it may use. Nothing of what this page was never sent. */
+/** Where a rule stands, and its names as they are read. Nothing of what this page was never sent. */
 function standing(game: Game, on: ViewThing, r: Would) {
 	const thing = game.things.get(r.on);
 	const field = thing?.fields.find((f) => f.id === r.field);
@@ -30,9 +30,11 @@ function standing(game: Game, on: ViewThing, r: Would) {
 	const column = columnsOf(field).find((c) => c.id === r.column);
 	const known = [
 		...rowNames(column ? columnsOf(field) : []),
-		...namesIn([...game.things.values()], thing.id)
+		...namesIn([...game.things.values()], thing.id).map((n) =>
+			n.given ? n : { ...n, label: fieldLabel(n) }
+		)
 	];
-	const what = placed(own, thing, field.label, ...(column ? [column.name] : []));
+	const what = placed(own, thing, fieldLabel(field), ...(column ? [column.name] : []));
 	return { thing, field, own, column, known, what };
 }
 
@@ -114,7 +116,7 @@ export function hints(game: Game, on: ViewThing, rules: readonly Would[] = [], t
 		const { thing, field, own, column, known, what } = at;
 		if (!r.then) return [t('{what} changes', { what })];
 		// A column is named with its table, unless the button stands in the same row.
-		const where = column && field.id !== table ? [field.label] : [];
+		const where = column && field.id !== table ? [fieldLabel(field)] : [];
 		return hinted([{ ...r, on: placed(own, thing, ...where), then: r.then, known }], (does, cond) =>
 			t('{does} (if {cond})', { does, cond })
 		);
@@ -160,7 +162,7 @@ export function causes(game: Game, thing: ViewThing): Option[] {
 					]
 				: []),
 			...x.fields.flatMap((f): Option[] => {
-				const at = placed(x.id === thing.id || x.id === room, x, f.label);
+				const at = placed(x.id === thing.id || x.id === room, x, fieldLabel(f));
 				if (f.kind === 'clock')
 					return [{ value: `tick ${x.id}!${f.id}`, label: at, icon: 'clock' }];
 				// A tree is pressed by picking a row, which is told to whoever may read its rows.
@@ -201,7 +203,7 @@ export function drivenBy(game: Game, thing: ViewThing, field: ViewField, column 
 	return [...game.things.values()].flatMap((x) =>
 		x.fields.flatMap((f) => {
 			const own = !!column && x.id === thing.id;
-			const at = (...rest: string[]) => placed(own, x, f.label, ...rest);
+			const at = (...rest: string[]) => placed(own, x, fieldLabel(f), ...rest);
 			return [
 				...(ruled.includes(engineKind(f.kind)) && hears(x, f)
 					? [{ thing: x, label: at(), key: `${x.id}!${f.id}` }]

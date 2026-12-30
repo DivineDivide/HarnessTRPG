@@ -1,12 +1,11 @@
 <script lang="ts">
-	import { plainName } from 'engine/markdown';
 	import { COLUMN_NAME } from '../../../worker/kinds';
 	import { COLUMN_KINDS, READY, type ColumnKind } from '../../../worker/kinds/table';
 	import Icon from '../../Icon.svelte';
 	import Select from '../../Select.svelte';
 	import type { SettingsProps } from '../../settings';
 	import { READY_TABLES } from '../../sheet/kinds';
-	import { t } from '../../text';
+	import { fieldName, t } from '../../text';
 	import CardLayout from './CardLayout.svelte';
 	import ColumnRow from './ColumnRow.svelte';
 	import { columnsOf, rowsOf } from './table';
@@ -16,7 +15,7 @@
 	const uid = $props.id();
 	const at = $derived({ id: thing.id, field: field.id });
 	const columns = $derived(columnsOf(field));
-	const label = $derived(plainName(field.label));
+	const label = $derived(fieldName(field));
 
 	let name = $state('');
 	let kind = $state<ColumnKind>('text');

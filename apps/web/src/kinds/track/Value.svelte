@@ -1,12 +1,11 @@
 <script lang="ts">
-	import { plainName } from 'engine/markdown';
 	import { valueOf } from '../../../worker/fields';
-	import { t } from '../../text';
+	import { fieldName, t } from '../../text';
 	import type { ValueProps } from '..';
 	import { Soon } from '../soon.svelte';
 
 	let { game, thing, field, id }: ValueProps = $props();
-	const name = $derived(plainName(field.label));
+	const name = $derived(fieldName(field));
 	const boxes = new Soon(
 		() => game,
 		() => valueOf(field) as boolean[]

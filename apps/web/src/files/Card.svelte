@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { SystemField, SystemThing } from '../../worker/system';
 	import Icon from '../Icon.svelte';
-	import { t } from '../text';
+	import { fieldLabel, t } from '../text';
 	import type { Bag } from './bag';
 	import { brief } from './brief';
 
@@ -27,7 +27,7 @@
 		<dl>
 			{#each on as f (f.id)}
 				<div>
-					<dt>{f.label}</dt>
+					<dt>{fieldLabel(f)}</dt>
 					<dd>{f.kind === 'formula' ? t('worked out') : brief(f)}</dd>
 				</div>
 			{/each}

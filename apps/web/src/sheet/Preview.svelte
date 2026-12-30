@@ -3,6 +3,7 @@
 	import type { Fixed } from '../../worker/fields';
 	import { laidOut } from '../../worker/spots';
 	import type { SystemField, SystemThing } from '../../worker/system';
+	import { fieldLabel } from '../text';
 
 	/** A template's first tab, small enough to pick it by. */
 	let { thing }: { thing: Fixed<SystemThing> } = $props();
@@ -12,7 +13,7 @@
 		const first = sheet.tabs![0].id;
 		const fields = (sheet.fields ?? []) as Fixed<SystemField[]>;
 		const all: { name: string; tab?: string; box?: Fixed<Box> }[] = [
-			...fields.map((f) => ({ name: f.label, tab: f.tab, box: f.box })),
+			...fields.map((f) => ({ name: fieldLabel(f), tab: f.tab, box: f.box })),
 			...(sheet.holds ?? []).map((x) => ({ name: x.name, ...x.spot }))
 		];
 		return all.flatMap((x) => (x.box && x.tab === first ? [{ name: x.name, ...x.box }] : []));

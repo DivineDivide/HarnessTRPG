@@ -3,9 +3,10 @@
 	import { placed } from 'engine/cards';
 	import type { Column, Resource } from 'engine/doc';
 	import type { Box } from 'engine/layout';
-	import { plainName, type Tables } from 'engine/markdown';
+	import type { Tables } from 'engine/markdown';
 	import type { ViewColumn, ViewField, ViewRow } from '../../worker/protocol';
 	import Markdown from '../kinds/text/Markdown.svelte';
+	import { fieldName } from '../text';
 
 	/** A field as a picture shows it: whole, with nothing to press or scroll. */
 	let {
@@ -83,9 +84,9 @@
 {/snippet}
 
 <div class="drawn" class:behind style:min-height={behind ? `${box!.h - 10}px` : undefined}>
-	{#if !field.hideLabel}<div class="label">{plainName(field.label)}</div>{/if}
+	{#if !field.hideLabel}<div class="label">{fieldName(field)}</div>{/if}
 	{#if field.kind !== 'table'}
-		{@render value(field.kind, held, plainName(field.label), field.bar !== false)}
+		{@render value(field.kind, held, fieldName(field), field.bar !== false)}
 	{:else if !rows.length}
 		<span class="none">—</span>
 	{:else if field.cards}

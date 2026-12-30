@@ -1,8 +1,7 @@
 <script lang="ts">
-	import { plainName } from 'engine/markdown';
 	import { valueOf } from '../../../worker/fields';
 	import type { SettingsProps } from '../../settings';
-	import { t } from '../../text';
+	import { fieldName, t } from '../../text';
 	import Stepper from '../Stepper.svelte';
 	import { Typed, willBe } from '../typed.svelte';
 
@@ -18,5 +17,5 @@
 
 <div class="line">
 	<label for={uid}>{t('Boxes')}</label>
-	<Stepper {typed} id={uid} name={t('Boxes of {field}', { field: plainName(field.label) })} />
+	<Stepper {typed} id={uid} name={t('Boxes of {field}', { field: fieldName(field) })} />
 </div>

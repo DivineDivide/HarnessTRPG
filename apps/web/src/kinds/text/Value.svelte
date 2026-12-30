@@ -1,9 +1,8 @@
 <script lang="ts">
-	import { plainName } from 'engine/markdown';
 	import { getContext } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
 	import { valueOf } from '../../../worker/fields';
-	import { t } from '../../text';
+	import { fieldName, t } from '../../text';
 	import type { ValueProps } from '..';
 	import Pager from '../Pager.svelte';
 	import Shown from '../Shown.svelte';
@@ -21,7 +20,7 @@
 	);
 	/** What a Move rolls is shown as typed: Markdown would take the *s of 2d6*3+1d4*2. */
 	const dice = $derived(thing.kind === 'move' && field.label.toLowerCase() === 'dice');
-	const name = $derived(plainName(field.label));
+	const name = $derived(fieldName(field));
 	const tables = $derived(tablesFor(() => game.tables, thing.id));
 	/** In a box on a sheet it flips pages. Elsewhere it is as tall as it is. */
 	const boxed = getContext<boolean>('boxed');

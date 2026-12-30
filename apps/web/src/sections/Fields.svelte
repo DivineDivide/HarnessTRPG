@@ -10,7 +10,7 @@
 	import Icon from '../Icon.svelte';
 	import { SETTINGS } from '../kinds';
 	import Select from '../Select.svelte';
-	import { t } from '../text';
+	import { fieldName, t } from '../text';
 	import type { SectionProps } from '.';
 
 	let { game, thing }: SectionProps = $props();
@@ -31,9 +31,8 @@
 	let find = $state('');
 	const found = $derived.by(() => {
 		const part = thing.fields.length > MANY ? find.trim().toLowerCase() : '';
-		return part
-			? thing.fields.filter((f) => labelOf(f).toLowerCase().includes(part))
-			: thing.fields;
+		const has = (name: string) => name.toLowerCase().includes(part);
+		return part ? thing.fields.filter((f) => has(labelOf(f)) || has(fieldName(f))) : thing.fields;
 	});
 
 	function add(e: SubmitEvent) {

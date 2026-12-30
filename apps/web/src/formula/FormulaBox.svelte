@@ -1,10 +1,10 @@
 <script lang="ts">
-	import { FormulaError, highlight, render, suggest, type Name } from 'engine/formula';
+	import { FormulaError, highlight, nameOf, render, suggest, type Name } from 'engine/formula';
 	import { tick, untrack } from 'svelte';
 	import { namesIn, readTyped, rowNames, type Part } from '../../worker/names';
 	import type { ViewColumn } from '../../worker/protocol';
 	import type { SettingsProps } from '../settings';
-	import { t, told } from '../text';
+	import { fieldLabel, t, told } from '../text';
 	import { say, type Words } from '../../worker/say';
 
 	// A formula is typed with names and kept with ids. One that can't be read isn't sent: the
@@ -42,7 +42,13 @@
 	let at = $state(0);
 
 	const things = $derived(game.conn.view?.things ?? []);
-	const names = $derived([...rowNames(row), ...namesIn(things, thing.id)]);
+	const names = $derived([
+		...rowNames(row),
+		...namesIn(things, thing.id).map((n) => {
+			const shown = n.given ? n.label : fieldLabel(n);
+			return shown === n.label ? n : { ...n, shown };
+		})
+	]);
 	const stored = $derived(rule ? rule.text : (field[part as 'formula'] ?? ''));
 	const written = (text: string) => text && `${rule ? '' : '='}${render(text, names)}`;
 	let text = $state(untrack(() => written(stored)));
@@ -71,6 +77,14 @@
 		return names.filter((n) => n.kind !== 'image' && n.kind !== 'button' && (!n.given || has(n)));
 	});
 	const hints = $derived(asking ? suggest(text, caret, offered) : { from: 0, options: [] });
+	/** The reader's word beside a built-in name, by how a formula writes that, or only its end. */
+	const called = $derived(
+		new Map(
+			offered
+				.filter((n) => n.shown)
+				.flatMap((n) => [n, { label: n.label }].map((x) => [nameOf(x), n.shown]))
+		)
+	);
 	const chosen = $derived(Math.min(at, hints.options.length - 1));
 
 	function save() {
@@ -180,7 +194,7 @@
 						onpointerdown={(e) => e.preventDefault()}
 						onclick={() => take(option)}
 					>
-						{option}
+						{option}{#if called.has(option)}<small>{called.get(option)}</small>{/if}
 					</button>
 				{/each}
 			</div>
@@ -306,6 +320,10 @@
 		min-height: var(--hit);
 		padding: 3px 10px;
 		overflow-wrap: anywhere;
+	}
+	small {
+		margin-left: 6px;
+		opacity: 0.75;
 	}
 	.hints [aria-selected='true'] {
 		background: var(--ink);

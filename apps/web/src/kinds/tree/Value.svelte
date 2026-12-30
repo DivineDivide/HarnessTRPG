@@ -4,7 +4,7 @@
 
 <script lang="ts">
 	import type { ValueProps } from '..';
-	import { t } from '../../text';
+	import { fieldLabel, t } from '../../text';
 	import { boxAround } from '../room';
 	import { branch, drawingOf } from './tree';
 
@@ -73,7 +73,7 @@
 				class="drawing"
 				role="tree"
 				tabindex="-1"
-				aria-label={field.label}
+				aria-label={fieldLabel(field)}
 				style:width="{tree.deep * COLUMN + W}px"
 				style:height="{tree.lines * line - 8}px"
 				onkeydown={thing.edit ? keydown : undefined}

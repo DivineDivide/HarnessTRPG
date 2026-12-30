@@ -6,11 +6,10 @@
 	import { frame, labelled, placed } from 'engine/cards';
 	import type { Column } from 'engine/doc';
 	import { pageStarts } from 'engine/pages';
-	import { plainName } from 'engine/markdown';
 	import { tick, untrack } from 'svelte';
 	import type { ViewColumn, ViewRow } from '../../../worker/protocol';
 	import Icon from '../../Icon.svelte';
-	import { t } from '../../text';
+	import { fieldLabel, fieldName, t } from '../../text';
 	import type { ValueProps } from '..';
 	import Pager from '../Pager.svelte';
 	import { boxAround, roomBelow, zoomOf } from '../room';
@@ -31,7 +30,7 @@
 	const columns = $derived(columnsOf(field));
 	const rows = $derived(rowsOf(field));
 	const edit = $derived(thing.edit);
-	const label = $derived(plainName(field.label));
+	const label = $derived(fieldName(field));
 	let width = $state(0);
 	let drawn = $state(DRAWN);
 
@@ -190,7 +189,8 @@
 	/** Its source by name, for whoever may read it. */
 	const source = $derived.by(() => {
 		const [from, f] = (field.from ?? '').split('!');
-		return game.things.get(from)?.fields.find((x) => x.id === f)?.label;
+		const found = game.things.get(from)?.fields.find((x) => x.id === f);
+		return found && fieldLabel(found);
 	});
 	const cellId = (row: ViewRow, c: ViewColumn) => `${id}-${row.id}-${c.id}`;
 	/** A cell this person has no value of looks the same whether it is blank or kept from them. */

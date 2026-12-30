@@ -6,7 +6,7 @@
 	import type { IconName } from '../icons';
 	import { follow } from '../pointer';
 	import { written } from '../shortcuts.svelte';
-	import { t } from '../text';
+	import { fieldLabel, t } from '../text';
 	import { sizeFor, type Arranging } from './arranging.svelte';
 	import type { Items } from './items';
 	import { KIND_WORD, OFFERED, READY_TABLES, type ReadyTable } from './kinds';
@@ -38,7 +38,7 @@
 			kind: 'table' as const,
 			ready
 		})),
-		...loose.fields.map((f) => ({ key: f.id, id: f.id, name: f.label, kind: f.kind })),
+		...loose.fields.map((f) => ({ key: f.id, id: f.id, name: fieldLabel(f), kind: f.kind })),
 		...loose.things.map((x) => ({
 			key: x.id,
 			id: x.id,

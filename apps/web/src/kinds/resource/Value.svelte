@@ -4,10 +4,9 @@
 
 <script lang="ts">
 	import { curAt, curFor, fullness } from 'engine/bar';
-	import { plainName } from 'engine/markdown';
 	import { valueOf, type Resource } from '../../../worker/fields';
 	import { follow } from '../../pointer';
-	import { t } from '../../text';
+	import { fieldName, t } from '../../text';
 	import type { ValueProps } from '..';
 	import Shown from '../Shown.svelte';
 	import Stepper from '../Stepper.svelte';
@@ -21,7 +20,7 @@
 		willBe
 	);
 	const shown = $derived(Number(willBe(typed.draft, String(cur))) || 0);
-	const name = $derived(plainName(field.label));
+	const name = $derived(fieldName(field));
 	let slider = $state<HTMLElement>();
 	let dragging = $state(false);
 

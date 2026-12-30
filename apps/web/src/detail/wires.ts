@@ -2,9 +2,9 @@
 // hear one. Told only from what this person was sent, so nothing here knows of a hidden link.
 import type { When } from 'engine/doc';
 import { recast } from 'engine/formula';
-import { plainName } from 'engine/markdown';
 import { isEvent } from '../../worker/given';
 import type { ViewColumn, ViewField, ViewRule, ViewThing } from '../../worker/protocol';
+import { fieldName } from '../text';
 
 export interface Wire {
 	thing: ViewThing;
@@ -42,9 +42,9 @@ const readsOf = ({ formula, showIf, from, rules }: Working): string[] => [
 /** What a field of another thing is called; '' is the thing itself, as when a Move is pressed. */
 function called(thing: ViewThing, id: string): string {
 	for (const f of thing.fields) {
-		if (f.id === id) return plainName(f.label);
+		if (f.id === id) return fieldName(f);
 		const column = (f.columns as readonly ViewColumn[] | undefined)?.find((c) => c.id === id);
-		if (column) return `${plainName(f.label)} › ${column.name}`;
+		if (column) return `${fieldName(f)} › ${column.name}`;
 	}
 	return '';
 }
@@ -60,7 +60,7 @@ function reads(x: ViewThing): { by: string; to: string; id: string }[] {
 			readsOf(part).flatMap((ref) => {
 				const [to, id] = ref.split('!');
 				if (id === undefined || to === x.id) return [];
-				return [{ by: plainName(f.label), to, id: isEvent(id) ? '' : id }];
+				return [{ by: fieldName(f), to, id: isEvent(id) ? '' : id }];
 			})
 		)
 	);
