@@ -8,6 +8,7 @@ import {
 	type Doc,
 	type Field,
 	type Kind,
+	type Row,
 	type Value,
 	type When
 } from './doc';
@@ -178,5 +179,67 @@ describe('copying fields together', () => {
 		const cid = newCharacter('Cid');
 		place(g, cid, there.clocks, cid.tabs[0].id, { x: 0, y: 0 });
 		expect(cid.fields[0].rules![0].when).toEqual({ tick: there.clocks[0].id });
+	});
+
+	it('gives a copied table columns of its own, so that its button is no longer the first one', () => {
+		const doc = newDoc();
+		const ash = newCharacter('Ash');
+		doc.characters.push(ash);
+		const acts = add(ash, 'Acts', 'table', [{ id: 'r', cells: { n: 'Hit', cost: 2 } }]);
+		acts.columns = [
+			{ id: 'n', name: 'Name', kind: 'text' },
+			{ id: 'cost', name: 'Cost', kind: 'number' },
+			{ id: 'use', name: 'Use', kind: 'button' },
+			{ id: 'twice', name: 'Twice', kind: 'formula', formula: '@cost * 2' }
+		];
+		const hp = add(ash, 'HP', 'number', 10);
+		rule(doc, ash, hp, { press: 'use' }, 'HP -= SUM(Acts[Twice])');
+		// A field whose id begins as a column's does is another one.
+		add(ash, 'Next', 'number', 4).id = 'nx';
+		const named = add(ash, 'Named', 'formula');
+		named.formula = '@nx + 1';
+		const tab = ash.tabs[0].id;
+		const ids = [acts.id, hp.id, named.id, 'nx'];
+		place(lift(ash, doc.clocks, ids, true), ash, doc.clocks, tab, { x: 0, y: 400 });
+
+		const copy = by(ash, 'Acts 2');
+		const [n, cost, use, twice] = copy.columns!.map((c) => c.id);
+		expect([n, cost, use, twice].some((id) => ['n', 'cost', 'use', 'twice'].includes(id))).toBe(
+			false
+		);
+		expect(ash.values[copy.id]).toEqual([{ id: 'r', cells: { [n]: 'Hit', [cost]: 2 } }]);
+		expect(copy.columns![3].formula).toBe(`${refText(cost)} * 2`);
+		expect(by(ash, 'Named 2').formula).toBe(`${refText(by(ash, 'Next 2').id)} + 1`);
+
+		const press = (field: string, column: string) =>
+			fire(doc, { press: { character: ash.id, field, column, row: 'r' } }, () => 1);
+		const hps = () => [ash.values[hp.id], ash.values[by(ash, 'HP 2').id]];
+		press(acts.id, 'use');
+		expect(hps()).toEqual([6, 10]);
+		press(copy.id, use);
+		expect(hps()).toEqual([6, 6]);
+	});
+
+	it('draws on the copy of a table that was copied with it, and else on the same one', () => {
+		const { doc, ash, bea } = setup();
+		const lib = add(ash, 'Library', 'table', [{ id: 'a', cells: { n: 'Rope' } }]);
+		lib.columns = [{ id: 'n', name: 'Name', kind: 'text' }];
+		const from = globalId(ash, lib);
+		const link = { table: from, row: 'a' };
+		const pack = add(ash, 'Pack', 'table', [{ id: 'b', cells: { n: 'Rope' }, link }]);
+		pack.columns = [{ id: 'n', name: 'Name', kind: 'choice', from }];
+		pack.from = from;
+		const paste = (...copied: Field[]) => {
+			const ids = copied.map((f) => f.id);
+			const g = lift(ash, doc.clocks, ids, true);
+			place(g, bea, doc.clocks, bea.tabs[0].id, { x: 0, y: 0 });
+			const it = bea.fields.filter((f) => f.label.startsWith('Pack')).at(-1)!;
+			const [row] = bea.values[it.id] as Row[];
+			return [it.from, it.columns![0].from, row.link!.table];
+		};
+		expect(paste(pack)).toEqual([from, from, from]);
+		const together = paste(pack, lib);
+		const own = globalId(bea, by(bea, 'Library'));
+		expect(together).toEqual([own, own, own]);
 	});
 });
