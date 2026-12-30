@@ -2,13 +2,16 @@
 // they read of each other follows the copy; what they read beside that is looked up by name
 // where they land, among what this person sees.
 import type { Clip } from 'engine/clip';
-import type { Character } from 'engine/doc';
+import type { Character, Field, Value } from 'engine/doc';
 import { lift, place } from 'engine/group';
 import { bounds } from 'engine/layout';
 import type { FieldData } from '../../worker/fields';
 import type { ViewThing } from '../../worker/protocol';
 import { asDoc } from '../../worker/sheet';
 import { newId, type Thing } from '../../worker/tree';
+
+/** A field as the engine has it, but holding its value, as ours do. */
+type Whole = Field & { value: Value };
 
 const NOWHERE = { x: 0, y: 0, w: 48, h: 48 };
 
@@ -48,6 +51,8 @@ export function pasteFields(
 ): FieldData[] {
 	const { characters, clocks } = around(sheet, seen);
 	const c = whole(sheet);
-	const ids = place(clip, c, clocks, tab, clip.at, characters, newId);
-	return c.fields.filter((f) => ids.includes(f.id)) as unknown as FieldData[];
+	const values = Object.fromEntries((clip.fields as Whole[]).map((f) => [f.id, f.value]));
+	const ids = place({ ...clip, values }, c, clocks, tab, clip.at, characters, newId);
+	const made = c.fields.filter((f) => ids.includes(f.id));
+	return made.map((f) => ({ ...f, value: c.values[f.id] })) as unknown as FieldData[];
 }

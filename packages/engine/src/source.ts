@@ -4,6 +4,7 @@
 
 import {
 	globalId,
+	nameColumn,
 	newId,
 	valueOf,
 	type Cell,
@@ -42,10 +43,6 @@ export const sources = (doc: Doc): Source[] =>
 
 export const sourceOf = (doc: Doc, id: string | undefined): Source | undefined =>
 	id === undefined ? undefined : sources(doc).find((s) => s.id === id);
-
-/** The column a source's rows are known by: Name, else the first. */
-export const nameColumn = (src: Pick<Source, 'columns'>): Column | undefined =>
-	src.columns.find((c) => same(c.name, 'Name')) ?? src.columns[0];
 
 /** The source column a choice column names rows by: its own name, else the source's names. */
 export const keyOf = (src: Source, col: Column): Column | undefined =>

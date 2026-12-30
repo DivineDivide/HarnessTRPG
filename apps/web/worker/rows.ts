@@ -1,16 +1,8 @@
 // A table field's rows: what each reader is sent of their cells, and rows drawn from another
 // table, which follow it. How cells are filled from a source is the engine's.
-import type { Character, Column, Row } from 'engine/doc';
+import { nameColumn, type Character, type Column, type Row } from 'engine/doc';
 import { isErr, show } from 'engine/formula';
-import {
-	choose,
-	follow,
-	fromSource,
-	itemText,
-	nameColumn,
-	rowFrom,
-	type Source
-} from 'engine/source';
+import { choose, follow, fromSource, itemText, rowFrom, type Source } from 'engine/source';
 import { get, type Op } from 'engine/sync';
 import { labelOf, valueOf, type Field, type Fixed } from './fields';
 import { WHY, type Answers } from './formulas';

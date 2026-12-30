@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { globalId, newCharacter, newDoc, newId, type Character, type Field, type Row } from './doc';
+import {
+	globalId,
+	nameColumn,
+	newCharacter,
+	newDoc,
+	newId,
+	type Character,
+	type Column,
+	type Field,
+	type Row
+} from './doc';
 import { names, rowNames } from './formula';
 import { compileRule, fire, sheetOf } from './rules';
 import { choose, follow, fromSource, rowFrom, sourceOf } from './source';
@@ -120,6 +130,17 @@ describe('rows drawn from another table', () => {
 		expect(rows()[0].link).toBeUndefined();
 		expect(rows()[0].cells[damage.id]).toBe('1d8');
 	});
+});
+
+it('knows rows by the column called Name, or else by the first that is no button', () => {
+	const by = (...columns: [name: string, kind: Column['kind']][]) =>
+		nameColumn({ columns: columns.map(([name, kind], i) => ({ id: `${i}`, name, kind })) })?.id;
+	expect(by(['Type', 'text'], ['name ', 'text'])).toBe('1');
+	expect(by(['Use', 'button'], ['Item', 'text'])).toBe('1');
+	expect(by(['Name', 'button'], ['Item', 'text'])).toBe('1');
+	expect(by(['Nr', 'number'], ['Item', 'text'])).toBe('0');
+	expect(by(['Use', 'button'])).toBeUndefined();
+	expect(nameColumn({})).toBeUndefined();
 });
 
 it('leaves a formula column to each table', () => {

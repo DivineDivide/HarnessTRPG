@@ -8,6 +8,7 @@ import { cast, type Die, type Keep, type Parts, type Roll, type Rolled, type Ter
 import {
 	cellOf,
 	globalId,
+	nameColumn,
 	valueOf,
 	type Character,
 	type Clock,
@@ -1057,16 +1058,13 @@ function read(n: Omit<Extract<Node, { t: 'ref' }>, 't'>, ctx: Ctx): Val {
 	}
 }
 
-/**
- * A map's current node, named by its source row's Name, else its first column, as
- * `nameColumn` in `source.ts` picks: that module imports this one, so it cannot be used here.
- */
+/** A map's current node, by the name of its source row. */
 function mapName(f: Field, row: string, sheet: Sheet): string {
 	const [owner, table] = (f.from ?? '').split('!');
 	const c = [sheet, ...(sheet.others ?? [])].find((x) => x.id === owner);
 	const t = c?.fields.find((x) => x.id === table && x.kind === 'table');
 	if (!c || !t || !row) return '';
-	const key = t.columns?.find((x) => same(x.name, 'Name')) ?? t.columns?.[0];
+	const key = nameColumn(t);
 	const v = key && (valueOf(c, t) as Row[]).find((r) => r.id === row)?.cells[key.id];
 	return v === undefined ? '' : String(v);
 }

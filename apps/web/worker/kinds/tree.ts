@@ -1,9 +1,9 @@
 // A tree draws the rows of its `from` table, each where its `parents` say, with one of them picked.
 // Nothing on it names that table, so whatever tells of its rows asks here who may read them there.
-import type { Column, Row } from 'engine/doc';
+import { nameColumn, type Column, type Row } from 'engine/doc';
 import { show } from 'engine/formula';
 import { treeOf } from 'engine/map';
-import { itemText, nameColumn, type Source } from 'engine/source';
+import { itemText, type Source } from 'engine/source';
 import type { KindRules } from '.';
 import { valueOf, type Field, type FieldData, type Fixed } from '../fields';
 import type { Answers } from '../formulas';

@@ -554,6 +554,19 @@ describe('rows and entries a rule adds and takes out', () => {
 		expect(names()).toEqual(['Poison', 'Stun', 'poison', 'Sad']);
 	});
 
+	it('takes out rows of one name that stand next to each other, and puts them back', () => {
+		const { doc, c, statuses, ids, press, names } = setup();
+		const all = ['Poison', 'Poison', 'Poison', 'Stun'];
+		c.values[statuses.id] = all.map((name, i) => ({ id: `r${i}`, cells: { [ids.name]: name } }));
+		const before = structuredClone(get(c, statuses));
+		const cure = add(c, 'Cure', 'button');
+		rule(doc, c, statuses, { press: cure.id }, '', 'Statuses -= "Poison"');
+		const done = press(cure);
+		expect(names()).toEqual(['Stun']);
+		for (const op of done.undo) apply(doc, op);
+		expect(get(c, statuses)).toEqual(before);
+	});
+
 	it('lets a status take itself out as it runs out, and Back puts it back where it was', () => {
 		const { doc, turn, c, statuses, ids, names, rows } = setup();
 		c.values[statuses.id] = [
