@@ -61,40 +61,46 @@ export function equal(a: unknown, b: unknown): boolean {
 
 /** The ops that turn `a` into `b`. Lists of things with ids are diffed item by item. */
 export function diff(a: unknown, b: unknown, p: Path = [], out: Op[] = []): Op[] {
-	if (a === b) return out;
+	if (a !== b) compare(a, b, [...p], out);
+	return out;
+}
+
+/** `at` is one path, walked down and back up: a copy at every value took most of the time. */
+function compare(a: unknown, b: unknown, at: Path, out: Op[]): void {
 	if (isObj(a) && isObj(b)) {
 		for (const k of Object.keys(a)) {
-			if (a[k] !== undefined && b[k] === undefined) out.push({ k: 'del', p: [...p, k] });
+			if (a[k] !== undefined && b[k] === undefined) out.push({ k: 'del', p: [...at, k] });
 		}
 		for (const k of Object.keys(b)) {
-			if (b[k] === undefined) continue;
-			if (a[k] === undefined) out.push({ k: 'set', p: [...p, k], v: b[k] });
-			else diff(a[k], b[k], [...p, k], out);
+			if (a[k] === b[k] || b[k] === undefined) continue;
+			at.push(k);
+			if (a[k] === undefined) out.push({ k: 'set', p: [...at], v: b[k] });
+			else compare(a[k], b[k], at, out);
+			at.pop();
 		}
 	} else if (isKeyed(a) && isKeyed(b)) {
+		const each = (was: unknown, x: { id: string }) => {
+			if (was === x) return;
+			at.push(x.id);
+			if (was) compare(was, x, at, out);
+			else out.push({ k: 'set', p: [...at], v: x });
+			at.pop();
+		};
+		// Most lists keep their items where they were, and nothing need be looked up.
+		if (a.length === b.length && a.every((x, i) => x.id === b[i].id))
+			return b.forEach((x, i) => each(a[i], x));
 		const before = new Map(a.map((x) => [x.id, x]));
 		const after = new Set(b.map((x) => x.id));
-		for (const x of a) if (!after.has(x.id)) out.push({ k: 'del', p: [...p, x.id] });
-		for (const x of b) {
-			const was = before.get(x.id);
-			if (was) diff(was, x, [...p, x.id], out);
-			else out.push({ k: 'set', p: [...p, x.id], v: x });
-		}
+		for (const x of a) if (!after.has(x.id)) out.push({ k: 'del', p: [...at, x.id] });
+		for (const x of b) each(before.get(x.id), x);
 		// Applying those keeps the survivors in place and appends the newcomers, so the
 		// order is named only when that is not where they belong.
 		const kept = [...a.filter((x) => after.has(x.id)), ...b.filter((x) => !before.has(x.id))];
-		const ids = b.map((x) => x.id);
-		if (
-			!equal(
-				kept.map((x) => x.id),
-				ids
-			)
-		)
-			out.push({ k: 'order', p, ids });
+		if (kept.length !== b.length || kept.some((x, i) => x.id !== b[i].id))
+			out.push({ k: 'order', p: [...at], ids: b.map((x) => x.id) });
 	} else if (!equal(a, b)) {
-		out.push({ k: 'set', p, v: b });
+		out.push({ k: 'set', p: [...at], v: b });
 	}
-	return out;
 }
 
 export function get(root: unknown, p: Path): unknown {
