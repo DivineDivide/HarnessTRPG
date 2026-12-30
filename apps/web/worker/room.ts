@@ -539,7 +539,9 @@ export class GameRoom extends DurableObject<Env> {
 		if (!seat) return;
 		this.look();
 		this.hold(ws, { seat });
-		this.tellAll();
+		// Nothing in the room is new, and a view of all of it takes as long as a change does.
+		const moved = (p: string) => ({ ...this.views.get(p)!, ...this.seated(p) });
+		this.tellAll(undefined, undefined, undefined, moved);
 	}
 
 	private hold(ws: WebSocket, part: Partial<Held>): void {
@@ -726,15 +728,18 @@ export class GameRoom extends DurableObject<Env> {
 		return [...new Set(this.sockets().map(([, { person }]) => person))];
 	}
 
+	private seated(person: string, leaving?: WebSocket): ReturnType<typeof hereFor> {
+		const seats = this.pages(leaving).map(([, h]): [string, Seat] => [h.person, h.seat]);
+		return hereFor(this.table!, this.table!.viewer(person), seats);
+	}
+
 	private viewFor(person: string, leaving?: WebSocket): RoomView {
 		const table = this.table!;
-		const seats = this.pages(leaving).map(([, h]): [string, Seat] => [h.person, h.seat]);
-		const v = table.viewer(person);
 		const { claudes } = this;
 		return {
 			...table.view(person),
-			...hereFor(table, v, seats),
-			asks: claudes.shown(v),
+			...this.seated(person, leaving),
+			asks: claudes.shown(table.viewer(person)),
 			...(claudes.has(person) && { claude: true })
 		};
 	}
@@ -747,11 +752,16 @@ export class GameRoom extends DurableObject<Env> {
 	}
 
 	/** Sends each person what changed for them: what they may not see never leaves the room. */
-	private tellAll(log?: NewEntry, skip?: WebSocket, struck?: Result['struck']): void {
+	private tellAll(
+		log?: NewEntry,
+		skip?: WebSocket,
+		struck?: Result['struck'],
+		viewOf = (person: string) => this.viewFor(person)
+	): void {
 		const at = Date.now();
 		const messages = new Map<string, ServerMessage | null>();
 		for (const person of this.hearers()) {
-			const view = this.viewFor(person);
+			const view = viewOf(person);
 			const ops = diff(this.views.get(person), view);
 			this.views.set(person, view);
 			const read = (e?: NewEntry) => (e ? this.table!.linesFor(person, [{ ...e, at }]) : []);
