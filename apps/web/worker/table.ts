@@ -6,7 +6,7 @@ import type { Field, Fixed } from './fields';
 import { Answers } from './formulas';
 import { ownWords } from './kinds/formula';
 import { tableOf } from './kinds/tree';
-import { TableError } from './limits';
+import { gone, TableError } from './limits';
 import { Buttons } from './play';
 import type { ClientMessage, DiceRules, Line, LogEntry, ServerMessage, View } from './protocol';
 import { caughtUp, keepUp, typedIn } from './rows';
@@ -242,7 +242,7 @@ export class Table {
 	/** A thing this person may see; one they may not is "gone", so a guessed id tells nothing. */
 	seen(v: Viewer, id: string): Thing {
 		const t = this.tree.get(id);
-		if (!this.tree.sees(v, t)) throw new TableError(say('That is gone.'));
+		if (!this.tree.sees(v, t)) throw gone();
 		return t;
 	}
 

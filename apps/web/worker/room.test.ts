@@ -139,6 +139,30 @@ describe('a room', () => {
 		await bob.until(() => !bob.view.here.length);
 	});
 
+	it('goes on from what each page has when someone only looks elsewhere', async () => {
+		const name = await room();
+		const [gina, bob] = [await Page.open(name, 'gina'), await Page.open(name, 'bob')];
+		await gina.until(() => gina.online.length === 2);
+		const [bobs, page] = [gina.thing('Bob').id, gina.thing('Torn page').id];
+		const looks = async (at: string) => {
+			gina.sit({ open: [at, page] });
+			await bob.until(() => bob.view.here[0]?.open[0] === at);
+		};
+		await gina.hit('Bob', '-1');
+		await looks(bobs);
+		await gina.hit('Bob', '-1');
+		await gina.send({ t: 'rename', id: gina.thing('Cultist').id, name: 'Osk' });
+		// Asleep it forgets what it sent, and must know all of it again for the next look.
+		await sleep(name);
+		await looks(gina.thing('Alice').id);
+		await gina.hit('Bob', '-1');
+		await bob.until(() => bob.hp('Bob') === gina.hp('Bob'));
+		const [gina2, bob2] = [await Page.open(name, 'gina'), await Page.open(name, 'bob')];
+		expect(bob.view).toEqual(bob2.view);
+		expect(gina.view).toEqual(gina2.view);
+		expect(JSON.stringify(bob.got)).not.toContain(page);
+	});
+
 	it('writes two rows for a change, however big the room', async () => {
 		const name = await room();
 		const gina = await Page.open(name, 'gina');

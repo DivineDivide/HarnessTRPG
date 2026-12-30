@@ -4,7 +4,7 @@
 import { equal } from 'engine/sync';
 import { CAPS } from './caps';
 import { labelOf } from './fields';
-import { TableError } from './limits';
+import { gone, TableError } from './limits';
 import type { Ask, ClientMessage, ServerMessage } from './protocol';
 import { say, type Words } from './say';
 import { readEntry, type NewEntry, type Result, type Table } from './table';
@@ -275,7 +275,7 @@ export class Claudes {
 	find(id: unknown): { person: string; draft: Draft } {
 		for (const [person, x] of this.waiting)
 			if (x.id === id && !x.came) return { person, draft: this.kv.get<Draft>(`draft ${person}`)! };
-		throw new TableError(say('That is gone.'));
+		throw gone();
 	}
 
 	settle(person: string, came: Ask['came']): void {
@@ -285,7 +285,7 @@ export class Claudes {
 
 	/** Its maker takes it back, or has heard what came of it. */
 	drop(person: string, id: unknown): void {
-		if (this.waiting.get(person)?.id !== id) throw new TableError(say('That is gone.'));
+		if (this.waiting.get(person)?.id !== id) throw gone();
 		this.waiting.delete(person);
 		this.kv.delete(ASK + person);
 		this.kv.delete(`draft ${person}`);

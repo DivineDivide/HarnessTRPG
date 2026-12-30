@@ -4,7 +4,7 @@ import type { Row } from 'engine/doc';
 import { canHang } from 'engine/map';
 import { labelOf, type Fixed } from '../fields';
 import { drawn, rowsIn, tableOf } from '../kinds/tree';
-import { TableError } from '../limits';
+import { gone, TableError } from '../limits';
 import { outcome, play } from '../play';
 import { link, say, type Words } from '../say';
 import type { Result, Table } from '../table';
@@ -14,8 +14,6 @@ import { fieldOfKind, type On } from './kinds';
 import { called, tables, tell } from './tables';
 
 type OnRow = On & { row: string };
-
-const gone = () => new TableError(say('That is gone.'));
 
 /** A tree of this person's to change, and its table, which they must be able to read. */
 function treeOn(table: Table, v: Viewer, m: On) {

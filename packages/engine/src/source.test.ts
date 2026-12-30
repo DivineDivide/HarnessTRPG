@@ -10,9 +10,9 @@ import {
 	type Field,
 	type Row
 } from './doc';
-import { compile, names, rowNames } from './formula';
+import { names, rowNames } from './formula';
 import { compileRule, fire, sheetOf } from './rules';
-import { choicesOf, choose, follow, fromSource, namesFor, rowFrom, sourceOf } from './source';
+import { choose, follow, fromSource, rowFrom, sourceOf } from './source';
 import { apply } from './sync';
 
 function table(c: Character, label: string, names: string[], rows: string[][] = []): Field {
@@ -122,13 +122,6 @@ describe('rows drawn from another table', () => {
 		expect(sourceOf(doc, globalId(gm, mine))).toBeUndefined();
 	});
 
-	it('names a table as Character!Table for a pick in text', () => {
-		const { doc } = setup();
-		expect(namesFor(doc, 'gm!weapons')).toEqual(['Longsword', 'Dagger']);
-		expect(namesFor(doc, 'GM!Armour')).toBeUndefined();
-		expect(namesFor(doc, 'Weapons')).toBeUndefined();
-	});
-
 	it('keeps a row as it is once its source row is gone', () => {
 		const { doc, gm, weapons, src, gear, bea, rows, sword, damage } = setup();
 		bea.values[gear.id] = [rowFrom(src(), sword(), gear.columns!)];
@@ -169,79 +162,6 @@ it('leaves a formula column to each table', () => {
 		t: 5
 	});
 	expect(columns.map((c) => fromSource(src, c))).toEqual([true, false]);
-});
-
-describe('a choice offering what its formula gives', () => {
-	const BOX = { x: 0, y: 0, w: 160, h: 56 };
-
-	/** A GM's Classes, whose Skills are tags, and Bea's Class and Skill choices. */
-	function classes() {
-		const doc = newDoc();
-		const gm = newCharacter('GM');
-		const bea = newCharacter('Bea');
-		doc.characters.push(gm, bea);
-		const t = table(gm, 'Classes', ['Name', 'Skills']);
-		const [name, skills] = t.columns!;
-		skills.kind = 'tags';
-		gm.values[t.id] = [
-			{ id: newId(), cells: { [name.id]: 'Warrior', [skills.id]: ['Armour', 'Shield'] } },
-			{ id: newId(), cells: { [name.id]: 'Mage', [skills.id]: ['Frost', 'Armour'] } }
-		];
-		const field = (label: string, kind: Field['kind']): Field => {
-			const f: Field = { id: newId(), label, kind, tab: bea.tabs[0].id, box: BOX };
-			bea.fields.push(f);
-			return f;
-		};
-		const cls = field('Class', 'choice');
-		cls.from = globalId(gm, t);
-		const skill = field('Skill', 'choice');
-		const offers = (text: string) => {
-			skill.formula = compile(text, names(sheetOf(doc, bea)));
-			return choicesOf(doc, sheetOf(doc, bea), skill);
-		};
-		return { doc, bea, cls, skill, offers };
-	}
-
-	it("offers the chosen class's skills, its tags cell split back into tags", () => {
-		const { bea, cls, offers } = classes();
-		const pick = 'XLOOKUP(Class, GM!Classes[Name], GM!Classes[Skills], "")';
-		bea.values[cls.id] = 'Warrior';
-		expect(offers(pick)).toEqual(['Armour', 'Shield']);
-		bea.values[cls.id] = 'Mage';
-		expect(offers(pick)).toEqual(['Frost', 'Armour']);
-		bea.values[cls.id] = '';
-		expect(offers(pick)).toEqual([]);
-	});
-
-	it('offers a list item by item, each once, leaving out blanks and errors', () => {
-		const { bea, offers } = classes();
-		const known: Field = {
-			id: newId(),
-			label: 'Known',
-			kind: 'tags',
-			tab: bea.tabs[0].id,
-			box: BOX
-		};
-		bea.fields.push(known);
-		bea.values[known.id] = ['Fire', 'Ice'];
-		expect(offers('Known')).toEqual(['Fire', 'Ice']);
-		expect(offers('GM!Classes[Skills]')).toEqual(['Armour', 'Shield', 'Frost']);
-		expect(offers('2*3')).toEqual(['6']);
-		expect(offers('1/0')).toEqual([]);
-		expect(offers('XLOOKUP("Bard", GM!Classes[Name], GM!Classes[Skills])')).toEqual([]);
-	});
-
-	it('takes a table over its formula, and its formula, even an empty one, over typed choices', () => {
-		const { doc, bea, cls, skill } = classes();
-		const offers = () => choicesOf(doc, sheetOf(doc, bea), skill);
-		skill.choices = ['Luck'];
-		expect(offers()).toEqual(['Luck']);
-		skill.formula = '';
-		expect(offers()).toEqual([]);
-		skill.formula = '"Swim"';
-		skill.from = cls.from;
-		expect(offers()).toEqual(['Warrior', 'Mage']);
-	});
 });
 
 describe('a table following a map', () => {

@@ -7,7 +7,7 @@ import { KIND, KIND_NAME } from '../kinds';
 import { MOST_BOXES } from '../kinds/track';
 import { leaveTree } from '../kinds/tree';
 import { readNumber } from '../kinds/typed';
-import { cleanText, TableError } from '../limits';
+import { cleanText, gone, TableError } from '../limits';
 import { say } from '../say';
 import type { Result, Table } from '../table';
 import type { Thing, Viewer } from '../tree';
@@ -87,7 +87,7 @@ export const kinds = {
 
 	tick(table: Table, v: Viewer, m: On & { box: number; on: boolean }): Result {
 		const [thing, f, boxes] = fieldOfKind(table, v, m, 'track');
-		if (!Number.isInteger(m.box) || !(m.box in boxes)) throw new TableError(say('That is gone.'));
+		if (!Number.isInteger(m.box) || !(m.box in boxes)) throw gone();
 		const value = boxes.map((on, i) => (i === m.box ? !!m.on : on));
 		return change(table, v, thing, f, { value });
 	},

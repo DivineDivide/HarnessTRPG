@@ -7,7 +7,7 @@
 // field 0 until somebody puts it somewhere. A token covers one square unless the board also
 // names a size field, which is how an enlarged creature comes to stand 2x2.
 
-import { cellOf, shown, valueOf, type Character, type Doc, type Field, type Row } from './doc';
+import { cellOf, shown, valueOf, type Character, type Doc, type Field } from './doc';
 import { same } from './formula';
 import { nameIn } from './map';
 import { sourceOf, type Source } from './source';
@@ -126,39 +126,3 @@ export function spotsOf(
 	}
 	return { spots, loose };
 }
-
-/** Stands a token on a square, writing the two numbers where that token keeps them. */
-export function put(doc: Doc, p: Place, x: number, y: number) {
-	const c = doc.characters.find((ch) => ch.id === p.character);
-	if (!c) return;
-	if (!('field' in p)) {
-		c.values[p.across] = x;
-		c.values[p.down] = y;
-		return;
-	}
-	const rows = c.values[p.field];
-	const row = Array.isArray(rows) ? (rows as Row[]).find((r) => r.id === p.row) : undefined;
-	if (!row) return;
-	row.cells[p.across] = x;
-	row.cells[p.down] = y;
-}
-
-/** Every field and column of `kind` in the room, by the name a board would call it. */
-const named = (doc: Doc, kind: 'number' | 'image'): string[] =>
-	[
-		...new Set(
-			doc.characters.flatMap((c) => [
-				...c.fields.filter((f) => f.kind === kind).map((f) => f.label),
-				...c.fields.flatMap((f) =>
-					(f.columns ?? []).filter((x) => x.kind === kind).map((x) => x.name)
-				)
-			])
-		)
-	]
-		.filter(Boolean)
-		.sort((a, b) => a.localeCompare(b));
-
-/** The names a board's Across, Down and Size may be set to. */
-export const coords = (doc: Doc) => named(doc, 'number');
-/** The names a board's Icon may be set to. */
-export const icons = (doc: Doc) => named(doc, 'image');

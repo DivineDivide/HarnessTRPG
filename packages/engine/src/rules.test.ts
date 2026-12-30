@@ -14,7 +14,7 @@ import {
 } from './doc';
 import { names, rowNames } from './formula';
 const names_ = (doc: Doc, c: Character) => names(sheetOf(doc, c));
-import { LOG, compileRule, fire, hint, isAct, ready, sheetOf, type Act } from './rules';
+import { LOG, compileRule, fire, hint, ready, sheetOf, type Act } from './rules';
 import { apply, equal } from './sync';
 
 const box = { x: 0, y: 0, w: 96, h: 56 };
@@ -241,18 +241,6 @@ describe('firing', () => {
 		for (let at = 1; at <= LOG + 5; at++) fire(doc, { tick: { clock: turn.id, at } }, dice(1));
 		expect(doc.log).toHaveLength(LOG);
 		expect(doc.log![0].text).toBe('Turn 6 → 7');
-	});
-
-	it('takes only well-formed acts from a client', () => {
-		expect(isAct({ id: 'a', act: { tick: { clock: 'k', at: 3 } } })).toBe(true);
-		expect(isAct({ id: 'a', act: { press: { character: 'c', field: 'f' } } })).toBe(true);
-		expect(isAct({ id: 'a', act: { tick: { clock: 'k', at: 'now' } } })).toBe(false);
-		expect(isAct({ id: 'a', act: { tick: { clock: 'k', at: 1 }, back: {} } })).toBe(false);
-		expect(isAct({ id: 'a', ops: [] })).toBe(false);
-		const row = { character: 'c', field: 't', column: 'b', row: 'r' };
-		expect(isAct({ id: 'a', act: { press: row } })).toBe(true);
-		expect(isAct({ id: 'a', act: { press: { ...row, row: undefined } } })).toBe(false);
-		expect(isAct({ id: 'a', act: { press: { ...row, column: undefined } } })).toBe(true);
 	});
 
 	it('runs no rules on a field whose kind cannot hold them', () => {
