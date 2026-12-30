@@ -457,6 +457,9 @@ async function editThings(e: Edit, a: Args): Promise<ViewThing[]> {
 				throw new Refused('A square is across and down.');
 			return x === undefined ? {} : { x: x - 1, y: y! - 1 };
 		};
+		const put = (id: string, to: string): ClientMessage =>
+			c.off_map ? { t: 'offMap', id, to } : { t: 'move', id, to, ...square() };
+		const placed = !!c.off_map || c.across !== undefined || c.down !== undefined;
 		let t: ViewThing;
 		if (act === 'add') {
 			const parent = (at ?? find.roomOf(e.view)).id;
@@ -468,7 +471,7 @@ async function editThings(e: Edit, a: Args): Promise<ViewThing[]> {
 					: { t: 'add', parent, kind: need(c, 'kind') as (typeof KINDS)[number], name }
 			);
 			const id = madeId(made);
-			if (c.across !== undefined) await e.send({ t: 'move', id, to: parent, ...square() });
+			if (placed) await e.send(put(id, parent));
 			t = e.view.things.find((x) => x.id === id)!;
 			const fields = Object.entries((c.fields as Args) ?? {});
 			await e.send(...fields.flatMap(([label, value]) => startField(t, label, value)));
@@ -485,13 +488,11 @@ async function editThings(e: Edit, a: Args): Promise<ViewThing[]> {
 					...(c.name === undefined
 						? []
 						: [{ t: 'rename' as const, id: copy, name: need(c, 'name') }]),
-					...(at ? [{ t: 'move' as const, id: copy, to: at.id, ...square() }] : [])
+					...(at || placed ? [put(copy, at?.id ?? t.parent!)] : [])
 				);
 				t = e.view.things.find((x) => x.id === copy)!;
-			} else if (act === 'move') {
-				const to = at?.id ?? t.parent!;
-				await e.send(c.off_map ? { t: 'offMap', id, to } : { t: 'move', id, to, ...square() });
-			} else if (act === 'rename') await e.send({ t: 'rename', id, name: need(c, 'name') });
+			} else if (act === 'move') await e.send(put(id, at?.id ?? t.parent!));
+			else if (act === 'rename') await e.send({ t: 'rename', id, name: need(c, 'name') });
 			else if (act === 'save_template')
 				await e.send({ t: 'keepTemplate', id, name: opt(c, 'name') ?? t.name });
 			else if (act === 'remove') {
