@@ -420,7 +420,8 @@ test('the built site in a browser', async ({ built, person: visit }) => {
 	await p.go(BASE + path);
 	await p.until(`!!document.querySelector('.room')`, 'joins');
 	ok('with a session the link joins', true);
-	ok('ids of ours only', !/check |@/.test(p.frames.join('')));
+	// The table's own rules say "a passed check", so a Google number is told by the id after it.
+	ok('ids of ours only', !/check [0-9a-f]{8}-|@/.test(p.frames.join('')));
 
 	// His session ends while the room is open: the next connection asks him to sign in.
 	db.prepare('UPDATE session SET ends = 0 WHERE person = ?').run(bob.id);
