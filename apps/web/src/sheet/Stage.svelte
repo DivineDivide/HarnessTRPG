@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { byLayer, EDGE, hits, readingOrder, SNAP, type Corner } from 'engine/layout';
-	import { fit, HOME, opening, toSheet, zoomAt, type View } from 'engine/view';
+	import { byLayer, EDGE, readingOrder, SNAP, type Corner } from 'engine/layout';
+	import { fit, HOME, opening, toSheet, toShow, zoomAt, type View } from 'engine/view';
 	import { setContext, untrack } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
 	import type { ViewThing } from '../../worker/protocol';
@@ -54,11 +54,44 @@
 	function look(v: View) {
 		game.desk.views[key] = v;
 	}
+	/** Moves on over the sheet, by pixels of the screen. */
+	const shift = (dx: number, dy: number) =>
+		look({ ...view, x: view.x + dx / view.z, y: view.y + dy / view.z });
 	// The pointers of others stand on the sheet, and are drawn anew when what is under them scrolls.
 	$effect(() => {
 		void [ox, oy, view.z];
 		stage.dispatchEvent(new Event('scroll'));
 	});
+
+	/**
+	 * Only the browser itself can scroll the stage, to what was searched for or to where one types.
+	 * The sheet moves as far instead, since the zoom would go along with a scroll.
+	 */
+	function scrolled() {
+		const { scrollLeft: x, scrollTop: y } = stage;
+		if (!x && !y) return;
+		stage.scrollTo(0, 0);
+		shift(x, y);
+	}
+
+	/** While a press gives something the focus, which must not move away under the pointer. */
+	let pressed = false;
+
+	/**
+	 * Brings in what the keyboard reaches. A browser would show no more of a text than its cursor,
+	 * and nothing above or left of the stage, since no scroll goes below 0.
+	 */
+	function reveal(e: FocusEvent) {
+		const target = e.target as Element;
+		if (pressed || !target.matches(':focus-visible') || target.closest('[popover]')) return;
+		// Its box may scroll too. What this does to the stage is taken back.
+		target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+		stage.scrollTo(0, 0);
+		const [s, r] = [stage, target].map((el) => el.getBoundingClientRect());
+		const dx = toShow(r.left - s.left, r.width, s.width);
+		const dy = toShow(r.top - s.top, r.height, s.height);
+		if (dx || dy) shift(dx, dy);
+	}
 
 	/** A point of the screen, from the middle of the stage as a view measures it. */
 	function fromMiddle(x: number, y: number): [number, number] {
@@ -119,6 +152,8 @@
 	}
 
 	function down(e: PointerEvent) {
+		pressed = true;
+		setTimeout(() => (pressed = false));
 		if (e.pointerType === 'touch') touch(e);
 		const target = e.target as Element;
 		if (pinch || target.closest('.zoom')) return;
@@ -190,7 +225,7 @@
 			const box = (e.target as Element).closest('.content');
 			if (!zooms && box && scrolls(box, dx, dy)) return;
 			e.preventDefault();
-			if (!zooms) return look({ ...view, x: view.x + dx / view.z, y: view.y + dy / view.z });
+			if (!zooms) return shift(dx, dy);
 			const by = Math.max(-NOTCH, Math.min(NOTCH, dy));
 			look(zoomAt(view, view.z * Math.exp(-by / 100), ...fromMiddle(e.clientX, e.clientY)));
 		};
@@ -198,14 +233,10 @@
 		return () => el.removeEventListener('wheel', on);
 	};
 
-	/** Reached by the keyboard, a box is selected, and brought into view. */
+	/** Reached by the keyboard, a box is selected. */
 	function focused(e: FocusEvent, item: Item) {
 		if (!hands || !(e.target as Element).matches(':focus-visible')) return;
 		if (!hands.chosen.includes(item.id)) hands.press(item.id, false);
-		const [a, b] = [toSheet(view, -w / 2, -h / 2), toSheet(view, w / 2, h / 2)];
-		const seen = { ...a, w: b.x - a.x, h: b.y - a.y };
-		const { x, y, w: bw, h: bh } = item.box;
-		if (!hits(seen, item.box)) look({ ...view, x: x + bw / 2, y: y + bh / 2 });
 	}
 
 	// All tabs side by side on one surface, so that a pointer on another tab is out of sight here.
@@ -229,6 +260,8 @@
 	bind:clientWidth={w}
 	bind:clientHeight={h}
 	onpointerdown={down}
+	onscroll={scrolled}
+	onfocusin={reveal}
 	{@attach wheel}
 	style:--step="{2 * SNAP * view.z}px"
 	style:--ox="{ox}px"
