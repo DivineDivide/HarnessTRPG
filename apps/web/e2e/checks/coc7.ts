@@ -12,6 +12,7 @@ const TABLES = {
 		roll: 'Roll',
 		spot: 'Spot Hidden',
 		board: 'Clue board',
+		about: 'About this table',
 		clue: 'Torn page'
 	},
 	Chinese: {
@@ -25,6 +26,7 @@ const TABLES = {
 		roll: '檢定',
 		spot: '偵查',
 		board: '線索板',
+		about: '關於這張桌子',
 		clue: '撕下的一頁'
 	}
 };
@@ -35,7 +37,6 @@ for (const [name, w] of Object.entries(TABLES))
 			bob = await person('bob', { locale: w.locale });
 		await gm.go(`${BASE}/?as=carol`);
 		await gm.until(`!!document.querySelector('.book')`, 'systems listed');
-		ok('the site says whose game it is', await gm.js(`/Chaosium/.test(document.body.textContent)`));
 		await gm.book(w.book);
 		await gm.until(
 			`location.pathname.startsWith('/r/')&&!!document.querySelector('.window')`,
@@ -44,6 +45,12 @@ for (const [name, w] of Object.entries(TABLES))
 		await bob.go(`${await gm.js(`location.origin+location.pathname`)}?as=bob`);
 		await bob.until(`!!document.querySelector('.window')`, 'joins');
 		ok('a player is told of no hidden clue', !(await bob.has(`.tree .thing|${w.clue}`)));
+		await bob.click(`.tree .thing|${w.about}`, 2);
+		await soon('the table says to a player whose game it is', () =>
+			bob.js(
+				`/Chaosium/.test(document.querySelector('.window[aria-label="${w.about}"]')?.textContent)`
+			)
+		);
 
 		await gm.click(`.tree .thing|${w.who}`);
 		await gm.choose(w.owner, 'Bob');
