@@ -66,6 +66,8 @@ export class Game {
 	readonly together: Together;
 	readonly pointers: Pointers;
 	readonly tokens = new Tokens(this);
+	/** What sends the changes that are still being gathered into one, such as presses of +. */
+	readonly gathering = new Set<() => void>();
 	/** A file someone is about to add. */
 	readonly taking = new Taking((words) => this.tell(words));
 	things = $derived.by(() => new Map(this.conn.view?.things.map((x) => [x.id, x])));
@@ -182,6 +184,8 @@ export class Game {
 		m: ClientMessage | AboutClaude | { t: 'undo' } | { t: 'redo' },
 		heard?: (error?: Words) => void
 	): void {
+		// A bonus die set just now must count in the roll.
+		for (const go of this.gathering) go();
 		this.notice = null;
 		this.conn.ask(m, heard);
 	}

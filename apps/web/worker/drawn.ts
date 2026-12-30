@@ -27,7 +27,7 @@ export interface Drawn {
 	out?: string;
 	how?: How;
 	/** The rules' own word for how it went, where that says more than `how`. */
-	word?: string;
+	word?: Words;
 	/** Kept between the roller, the GM and whom it was for. */
 	secret?: true;
 	/** Somebody else's secret: there is nothing here but what it changed in plain sight. */

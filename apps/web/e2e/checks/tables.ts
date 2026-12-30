@@ -310,13 +310,17 @@ test('a table is set up, laid out as cards and flipped', async ({ person }) => {
 	await gm.click('.settings .btn|Statuses');
 	const heads = `[...document.querySelectorAll('.settings li input')].map(x=>x.value).join()`;
 	await gm.until(`${heads}==='Name,Stacks,Left'`);
-	for (const name of ['Poison', 'Bleeding', 'Haste'])
+	for (const [i, name] of ['Poison', 'Bleeding', 'Haste'].entries()) {
 		await gm.type('[aria-label="New row in Statuses"]', name);
+		// Each row pushes the box for the next one down, and could do so under the click.
+		await gm.until(`${said(cell('Statuses', i, 'Name'))}==='${name}'`);
+	}
 	await gm.type('[aria-label="New column in Statuses"]', 'Total');
 	await gm.until(`${heads}==='Name,Stacks,Left,Total'`);
 	await gm.click('[aria-label="Settings of Total"]');
 	await gm.choose('Holds', 'Formula');
-	const box = `document.querySelector('.more .formula textarea')`;
+	// By its name, since until the room answers the first such box is another's, Shown if.
+	const box = `[...document.querySelectorAll('.more label')].find(l=>l.textContent.trim()==='Formula')?.control`;
 	await gm.click(await gm.place(box));
 	await gm.write('=Stacks*2+1');
 	await gm.key('Enter');

@@ -1,4 +1,4 @@
-// A table to try by hand: the site of this folder with an empty database, a Mill Creek room, and
+// A table to try by hand: the site of this folder with an empty database, a Call of Cthulhu room, and
 // two windows side by side, Carol who runs it and Bob who plays.
 import { chromium } from '@playwright/test';
 import start from './site.ts';
@@ -8,7 +8,7 @@ const site = process.env.E2E_SITE!;
 const made = await fetch(`${site}/api/rooms?as=carol`, {
 	method: 'POST',
 	headers: { Origin: site },
-	body: JSON.stringify({ system: 'mill-creek' })
+	body: JSON.stringify({ system: 'coc7' })
 });
 const { id } = (await made.json()) as { id: string };
 
@@ -23,10 +23,10 @@ async function visit(
 	act(ws, JSON.parse((await next()).data).view.things);
 	return { next, leave: () => ws.close() };
 }
-// Bob's character is his, once the room knows Bob.
+// Tom Hale is Bob's, once the room knows Bob.
 (await visit('bob')).leave();
 const carol = await visit('carol', (ws, things) => {
-	const his = things.find((t) => t.name === 'Bob')!.id;
+	const his = things.find((t) => t.name === 'Tom Hale')!.id;
 	ws.send(JSON.stringify({ mid: 'his', t: 'owner', id: his, owner: 'bob' }));
 });
 await carol.next();

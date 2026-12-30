@@ -76,7 +76,10 @@ export default {
 	'Make a room': '建立房間',
 	'Drop the file to open its table': '放開檔案以開啟',
 	'Open room': '開啟房間',
+	'This website uses trademarks and/or copyrights owned by Chaosium Inc/Moon Design Publications LLC, which are used under Chaosium Inc’s Fan Material Policy. We are expressly prohibited from charging you to use or access this content. This website is not published, endorsed, or specifically approved by Chaosium Inc. For more information about Chaosium Inc’s products, please visit www.chaosium.com.':
+		'本網站使用 Chaosium Inc／Moon Design Publications LLC 擁有的商標與著作，依 Chaosium Inc 的同人素材政策（Fan Material Policy）使用。我們不得向你收取使用或存取這些內容的費用。本網站未經 Chaosium Inc 出版、認可或特別核准。想進一步了解 Chaosium Inc 的產品，請至 www.chaosium.com。',
 	'Plain dice': '一般骰子',
+	'Call of Cthulhu, 7th edition': '克蘇魯的呼喚第七版',
 	'Call of Cthulhu, 6th edition': '克蘇魯的呼喚第六版',
 	'Dungeons & Dragons, 5th edition': '龍與地下城第五版',
 

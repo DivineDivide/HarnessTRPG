@@ -19,6 +19,7 @@ import { phrases } from './say';
 /** The BCDice rules a table can roll by, and what the page calls them. */
 export const DICE_RULES = phrases({
 	DiceBot: 'Plain dice',
+	Cthulhu7th: 'Call of Cthulhu, 7th edition',
 	'Cthulhu:English': 'Call of Cthulhu, 6th edition',
 	DungeonsAndDragons5: 'Dungeons & Dragons, 5th edition'
 });

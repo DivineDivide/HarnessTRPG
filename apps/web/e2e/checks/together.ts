@@ -1,7 +1,7 @@
-import { BASE, make, ok, soon, test, wait, type Person } from '../lib';
+import { BASE, make, ok, soon, test, wait, type Person, MILL } from '../lib';
 
 test('seeing what the others do', async ({ person }) => {
-	const id = await make('carol', { system: 'mill-creek' });
+	const id = await make('carol', MILL);
 	const g = await person('carol'),
 		p = await person('bob');
 	for (const [x, n] of [

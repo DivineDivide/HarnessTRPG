@@ -80,7 +80,7 @@ export interface Kept extends Step {
 export const ANYONE_ELSE = '*';
 
 /** The line this person gets, if any. */
-function lineOf(e: NewEntry, person: string): Line | undefined {
+export function lineOf(e: NewEntry, person: string): Line | undefined {
 	const own = e.text[Object.hasOwn(e.text, person) ? person : ANYONE_ELSE];
 	if (!own) return undefined;
 	if (typeof own === 'object' && 'text' in own) return own;

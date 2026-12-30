@@ -1,4 +1,4 @@
-import { BASE, NEWEST, ok, soon, test, wait } from '../lib';
+import { BASE, make, MILL, NEWEST, ok, soon, test, wait } from '../lib';
 
 test('an evening at one table', async ({ person }) => {
 	const gm = await person('gm'),
@@ -10,7 +10,8 @@ test('an evening at one table', async ({ person }) => {
 	await gm.until(`document.querySelectorAll('.book').length>2`, 'systems listed');
 	await gm.choose('You are', 'Carol');
 	await gm.shot('0-home');
-	await gm.book('Mill Creek');
+	const mill = await make('carol', MILL);
+	await gm.go(`${BASE}/r/${mill}`);
 	await gm.until(
 		`location.pathname.startsWith('/r/')&&!!document.querySelector('.window')`,
 		'room opens'

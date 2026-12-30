@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { read } from './say';
 import { dotCommand, fairDice, fill, roll } from './dice';
 
 /** Dice that come up the given faces in order. */
@@ -95,6 +96,48 @@ describe('a roll as it is drawn', () => {
 		const forty = drawn('40d6', 'DiceBot', ...Array.from({ length: 40 }, () => 2));
 		expect(forty).toMatchObject({ more: 20, out: '80' });
 		expect(forty?.faces).toHaveLength(20);
+	});
+});
+
+describe("Call of Cthulhu's 7th edition", () => {
+	/** Tens and units as the engine rolls them: the units first, and a 10 is a 0. */
+	const check = (command: string, ...queue: number[]) =>
+		roll(command, 'Cthulhu7th', faces(...queue));
+	const went = (target: number, face: number) => {
+		const { how, word } = check(`CC<=${target}`, face).drawn;
+		return word ? read(word) : how;
+	};
+
+	it('tells how well a check went', () => {
+		expect([50, 51, 25, 26, 10, 11].map((n) => went(50, n))).toEqual([
+			...['Regular success', 'failure', 'Hard success', 'Regular success'],
+			...['Extreme success', 'Hard success']
+		]);
+		expect([went(50, 1), went(3, 1)]).toEqual(['critical', 'critical']);
+	});
+
+	it('fumbles from 96 where the skill is under 50, and else on 100 alone', () => {
+		expect([95, 96, 100].map((n) => went(49, n))).toEqual(['failure', 'fumble', 'fumble']);
+		expect([96, 99, 100].map((n) => went(50, n))).toEqual(['failure', 'failure', 'fumble']);
+		expect(went(120, 100)).toBe('fumble');
+	});
+
+	it('takes the best of bonus dice and the worst of penalty dice', () => {
+		const bonus = check('CC1<=50', 5, 6, 2);
+		expect(bonus.drawn).toMatchObject({ need: 50, out: '25', how: 'success' });
+		expect(bonus.drawn.faces).toEqual([
+			[100, 25],
+			[100, 65, 1]
+		]);
+		expect(read(bonus.text)).toBe('(CC1<=50) → {25 | 65}=25 → Hard success');
+		expect(check('CC-1<=50', 5, 6, 2).drawn).toMatchObject({ out: '65', how: 'failure' });
+	});
+
+	it('rolls in secret, without a target, and all plain dice', () => {
+		expect(check('sCC<=50', 30)).toMatchObject({ secret: true, drawn: { ask: 'CC<=50' } });
+		expect(check('CC', 30).drawn).toEqual({ ask: 'CC', faces: [[100, 30]], out: '30' });
+		expect(check('1d8+1', 4).text).toBe('(1D8+1) → 4[4]+1 → 5');
+		expect(() => check('CC9x<=50', 1)).toThrow("isn't dice");
 	});
 });
 

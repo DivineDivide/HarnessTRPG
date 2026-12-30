@@ -97,6 +97,12 @@
 			</button>
 		{/each}
 	</div>
+	<!-- Chaosium asks for these words wherever its games are named. -->
+	<p class="owed">
+		{t(
+			'This website uses trademarks and/or copyrights owned by Chaosium Inc/Moon Design Publications LLC, which are used under Chaosium Inc’s Fan Material Policy. We are expressly prohibited from charging you to use or access this content. This website is not published, endorsed, or specifically approved by Chaosium Inc. For more information about Chaosium Inc’s products, please visit www.chaosium.com.'
+		)}
+	</p>
 	{#if over}<p class="drop names">{t('Drop the file to open its table')}</p>{/if}
 </main>
 
@@ -243,6 +249,13 @@
 	}
 	.book:hover:not(:disabled) .foot b {
 		text-decoration-color: transparent;
+	}
+	.owed {
+		max-width: 80ch;
+		margin: 40px 0 0;
+		background: var(--desk);
+		color: var(--muted);
+		font-size: 14px;
 	}
 	.drop {
 		position: absolute;

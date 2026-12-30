@@ -1,7 +1,7 @@
-import { BASE, BOX, CHAT, make, ok, soon, test, wait } from '../lib';
+import { BASE, BOX, CHAT, make, ok, soon, test, wait, MILL } from '../lib';
 
 test('every control is the site’s own, by mouse and by key', async ({ person }) => {
-	const id = await make('carol', { system: 'mill-creek' });
+	const id = await make('carol', MILL);
 	const p = await person('gm'),
 		q = await person('bob');
 	await p.go(`${BASE}/r/${id}?as=carol`);
