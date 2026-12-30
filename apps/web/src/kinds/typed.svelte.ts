@@ -75,12 +75,16 @@ export class Typed {
 		this.steps += by;
 		this.draft = String(Number(this.draft) + by);
 		clearTimeout(this.timer);
-		this.timer = setTimeout(() => this.sendSteps(), STEP_MS);
+		this.timer = setTimeout(this.sendSteps, STEP_MS);
+		this.of().game.gathering.add(this.sendSteps);
 	}
 
-	private sendSteps(): void {
+	private readonly sendSteps = () => {
+		if (!this.timer) return;
 		clearTimeout(this.timer);
+		this.timer = undefined;
+		this.of().game.gathering.delete(this.sendSteps);
 		if (this.steps) this.send(this.steps > 0 ? `+${this.steps}` : String(this.steps));
 		this.steps = 0;
-	}
+	};
 }
