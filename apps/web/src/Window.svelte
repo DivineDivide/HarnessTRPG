@@ -15,7 +15,7 @@
 
 	const desk = $derived(game.desk);
 	const full = $derived(win.full || desk.narrow);
-	const front = $derived(desk.top?.id === win.id);
+	const front = $derived(game.front?.id === win.id);
 	/** Its sheet is on the screen, and this person's to arrange. */
 	const arrangeable = $derived(
 		thing.edit && thing.inside && (thing.kind !== 'scene' || !!win.list)

@@ -80,6 +80,16 @@ export class Game {
 	selected = $derived.by(
 		() => this.things.get(this.desk.selected) ?? this.things.get(this.conn.view?.room ?? '')
 	);
+	/**
+	 * The window in front; of two as high, the later. The desk also keeps those of things that are
+	 * gone, which don't show.
+	 */
+	front = $derived.by(() =>
+		this.desk.wins
+			.filter((w) => this.things.has(w.id))
+			.sort((a, b) => a.z - b.z)
+			.at(-1)
+	);
 	carried = $state<Carried | null>(null);
 	/** A thing just made, whose name is ready to type. */
 	made = $state('');
