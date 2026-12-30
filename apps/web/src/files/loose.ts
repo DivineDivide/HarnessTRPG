@@ -1,6 +1,6 @@
 // What the formulas, conditions and rules of a file name that isn't in it. Only the page can say
 // so before they land somewhere and read #REF!.
-import { recast } from 'engine/formula';
+import { parseLine, recast } from 'engine/formula';
 import { EVENTS, givenOf } from '../../worker/given';
 import type { Left, Part } from '../../worker/older';
 import { say } from '../../worker/say';
@@ -18,6 +18,16 @@ const GONE = '#REF!';
 
 type Rule = NonNullable<SystemField['rules']>[number];
 const unsigned = (text: string) => signed(text).text;
+
+/** What a line that adds a row fills: columns of the table it adds to, and no fields. */
+function filled(line: string): string[] {
+	try {
+		const { cells = [] } = parseLine(unsigned(line));
+		return cells.flatMap(({ key }) => (key.t === 'ref' ? [key.id] : []));
+	} catch {
+		return [];
+	}
+}
 
 export function looseIn(file: AnyFile): Loose[] {
 	const held = new Set((('clocks' in file && file.clocks) || []).map(({ id }) => id));
@@ -53,13 +63,14 @@ const fieldsOf = (x: SystemThing) => (Array.isArray(x.fields) ? (x.fields as Sys
 
 function namesIn(f: SystemField): string[] {
 	const out: string[] = [];
-	const read = (text: string) => {
+	const read = (text: string, but: string[] = []) => {
 		if (text.includes(GONE)) out.push(GONE);
-		recast(unsigned(text), (m) => void (m.k === 'ref' && out.push(m.id)));
+		recast(unsigned(text), (m) => void (m.k === 'ref' && !but.includes(m.id) && out.push(m.id)));
 	};
 	const rule = ({ when, if: only, then }: Rule) => {
 		out.push('tick' in when ? when.tick : when.press);
-		for (const text of [only ?? '', ...then]) read(text);
+		read(only ?? '');
+		for (const line of then) read(line, filled(line));
 	};
 	for (const o of [f, ...(f.columns ?? [])]) {
 		for (const text of [o.formula, o.showIf]) if (text) read(text);

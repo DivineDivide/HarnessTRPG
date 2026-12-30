@@ -42,3 +42,6 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md). A coding agent reads [AGENTS.md](AGENTS
 [AGPL-3.0-or-later](LICENSE). Anyone who runs a changed copy as a service publishes their
 changes. Dice are read by [BCDice](https://github.com/bcdice/bcdice-js), under BSD-3-Clause.
 The type is Spectral and Archivo Narrow, under the SIL Open Font License.
+
+The rules in the 3.5 Fantasy tables (`systems/srd35*.json`, `scripts/srd35/`) are Open Game Content,
+under the [Open Game License 1.0a](scripts/srd35/OGL.txt) and not the AGPL.

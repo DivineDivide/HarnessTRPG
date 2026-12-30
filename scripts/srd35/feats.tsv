@@ -1,0 +1,111 @@
+name	type	needs	benefit	zh	zhNeeds	zhBenefit
+Acrobatic	General		+2 on Jump and Tumble checks	雜耍		跳躍與翻滾檢定 +2
+Agile	General		+2 on Balance and Escape Artist checks	靈活		平衡與脫逃術檢定 +2
+Alertness	General		+2 on Listen and Spot checks	警覺		聆聽與偵察檢定 +2
+Animal Affinity	General		+2 on Handle Animal and Ride checks	親和動物		馴養動物與騎術檢定 +2
+Armor Proficiency (Heavy)	General	Armor Proficiency (light), Armor Proficiency (medium)	No attack penalty in heavy armor; its check penalty applies only to skills such as Climb and Hide	擅長盔甲（重型）	擅長盔甲（輕型）、擅長盔甲（中型）	穿重型盔甲時攻擊無減值；防具檢定減值只影響攀爬、躲藏等技能
+Armor Proficiency (Light)	General		No attack penalty in light armor; its check penalty applies only to skills such as Climb and Hide	擅長盔甲（輕型）		穿輕型盔甲時攻擊無減值；防具檢定減值只影響攀爬、躲藏等技能
+Armor Proficiency (Medium)	General	Armor Proficiency (light)	No attack penalty in medium armor; its check penalty applies only to skills such as Climb and Hide	擅長盔甲（中型）	擅長盔甲（輕型）	穿中型盔甲時攻擊無減值；防具檢定減值只影響攀爬、躲藏等技能
+Athletic	General		+2 on Climb and Swim checks	競技		攀爬與游泳檢定 +2
+Augment Summoning	General	Spell Focus (conjuration)	Creatures you summon gain a +4 enhancement bonus to Strength and Constitution	強效召喚	專攻法術（咒法系）	召喚出的生物力量與體質獲得 +4 增強加值
+Blind-Fight	General		Reroll melee misses from concealment once; unseen foes get no melee edge; half the speed loss when blind	盲戰		近戰因隱蔽失手可重擲1次；隱形者近戰攻擊你無優勢；看不見時速度減值減半
+Brew Potion	Item Creation	Caster level 3rd	Brew spells up to 3rd level in 1 day; price spell level x caster level x 50 gp; pay half, plus 1/25 in XP	調製藥水	施法者等級 3	製作藥水（法術最高3級），需1天；價格為法術等級×施法者等級×50金幣；付半價及1/25經驗值
+Cleave	General	Str 13, Power Attack	When you drop a foe, make 1 extra melee attack on another in reach at the same bonus; once per round	順勢斬	力量 13、猛力攻擊	打倒敵人後，立即以相同加值對觸及內另一生物近戰攻擊1次；每輪限1次
+Combat Casting	General		+4 on Concentration checks to cast while on the defensive, grappling or pinned	戰鬥施法		防禦式施法、擒抱中或被壓制時，施法的專注檢定 +4
+Combat Expertise	General	Int 13	In melee, take up to –5 on attacks to add the same to AC as a dodge bonus; up to your base attack bonus	寓守於攻	智力 13	近戰攻擊檢定最多 –5，AC 獲得等量閃避加值；不可超過基本攻擊加值
+Combat Reflexes	General		Extra attacks of opportunity each round equal to your Dexterity bonus, even while flat-footed	戰鬥反射		每輪額外借機攻擊次數等於敏捷加值；措手不及時也能借機攻擊
+Craft Magic Arms and Armor	Item Creation	Caster level 5th	Make magic weapons, armor and shields; 1 day per 1,000 gp of price; pay half, plus 1/25 in XP	製造魔法武器及防具	施法者等級 5	製造魔法武器、盔甲與盾牌；價格每1,000金幣需1天；付半價及1/25經驗值
+Craft Rod	Item Creation	Caster level 9th	Make magic rods; 1 day per 1,000 gp of price; pay half, plus 1/25 in XP	製造權杖	施法者等級 9	製造魔法權杖；價格每1,000金幣需1天；付半價及1/25經驗值
+Craft Staff	Item Creation	Caster level 12th	Make magic staffs with 50 charges; 1 day per 1,000 gp of price; pay half, plus 1/25 in XP	製造法杖	施法者等級 12	製造法杖（50次充能）；價格每1,000金幣需1天；付半價及1/25經驗值
+Craft Wand	Item Creation	Caster level 5th	Wand, spell up to 4th level, 50 charges: level x caster level x 750 gp; 1 day/1,000 gp; half, plus 1/25 in XP	製造魔杖	施法者等級 5	製造魔杖（法術最高4級，50次充能）；價格為法術等級×施法者等級×750金幣；每1,000金幣需1天；付半價及1/25經驗值
+Craft Wondrous Item	Item Creation	Caster level 3rd	Make wondrous items; 1 day per 1,000 gp of price; pay half, plus 1/25 in XP	製造奇物	施法者等級 3	製造奇物；價格每1,000金幣需1天；付半價及1/25經驗值
+Deceitful	General		+2 on Disguise and Forgery checks	欺詐		易容與偽造文書檢定 +2
+Deflect Arrows	General	Dex 13, Improved Unarmed Strike	With a hand free, once per round deflect a ranged weapon that would hit you and take no damage	撥擋飛箭	敏捷 13、精通徒手擊打	空出一手時，每輪1次撥開將命中你的遠程武器，不受傷害
+Deft Hands	General		+2 on Sleight of Hand and Use Rope checks	熟練手法		手上功夫與繩技檢定 +2
+Diehard	General	Endurance	At –1 to –9 hp you are stable and can act: 1 move or standard action a turn, the latter costing 1 hp	頑強	耐久	生命值 –1 至 –9 時自動穩定，每輪可做1個移動或標準動作，後者使你受1點傷害
+Diligent	General		+2 on Appraise and Decipher Script checks	細緻		估價與文件解讀檢定 +2
+Dodge	General	Dex 13	+1 dodge bonus to AC against one opponent you choose on your action	閃避	敏捷 13	在你的動作中指定1名對手，AC 對其攻擊獲得 +1 閃避加值
+Empower Spell	Metamagic		The spell’s random numbers increase by half; uses a slot 2 levels higher	法術強效		法術的隨機數值增加一半；使用高2級的法術位
+Endurance	General		+4 on checks and saves to endure exertion, hunger, heat, cold or suffocation; sleep in up to medium armor	耐久		抵抗勞累、飢渴、冷熱與窒息的檢定和豁免 +4；穿輕型或中型盔甲睡眠不會疲乏
+Enlarge Spell	Metamagic		Doubles a close, medium or long range; uses a slot 1 level higher	法術增遠		近距、中距或遠距法術的距離加倍；使用高1級的法術位
+Eschew Materials	General		Cast without material components that cost 1 gp or less	施法免材		施法時可省去價值不超過1金幣的材料成分
+Exotic Weapon Proficiency	General	Base attack bonus +1 (plus Str 13 for bastard sword or dwarven waraxe)	Attack with one chosen exotic weapon without the –4 nonproficiency penalty	擅長異種武器	基本攻擊加值 +1（重劍或矮人重斧另需力量 13）	用選定的異種武器攻擊時，免除不擅長的 –4 減值
+Extend Spell	Metamagic		Doubles duration (not concentration, instantaneous or permanent); uses a slot 1 level higher	法術延時		持續時間加倍（專注、立即、永久除外）；使用高1級的法術位
+Extra Turning	General	Ability to turn or rebuke creatures	Turn or rebuke creatures 4 more times per day	額外驅散	能驅散或斥喝生物	每日可多驅散或斥喝生物4次
+Far Shot	General	Point Blank Shot	Range increment x1.5 with projectile weapons, x2 with thrown weapons	遠程射擊	近程射擊	射程增量：投射武器 ×1.5，投擲武器 ×2
+Forge Ring	Item Creation	Caster level 12th	Make magic rings; 1 day per 1,000 gp of price; pay half, plus 1/25 in XP	鍛造戒指	施法者等級 12	製造魔法戒指；價格每1,000金幣需1天；付半價及1/25經驗值
+Great Cleave	General	Str 13, Cleave, Power Attack, base attack bonus +4	As Cleave, with no limit on times per round	強力順勢斬	力量 13、順勢斬、猛力攻擊、基本攻擊加值 +4	如同順勢斬，但每輪次數不限
+Great Fortitude	General		+2 on Fortitude saves	強韌加強		強韌豁免 +2
+Greater Spell Focus	General	Spell Focus	Another +1 to save DCs of your spells of one chosen school; stacks with Spell Focus	高等專攻法術	專攻法術	選定學派的法術豁免 DC 再 +1；與專攻法術累加
+Greater Spell Penetration	General	Spell Penetration	Another +2 on caster level checks against spell resistance; stacks with Spell Penetration	高等法術穿透	法術穿透	突破法術抗力的等級檢定再 +2；與法術穿透累加
+Greater Two-Weapon Fighting	General	Dex 19, Improved Two-Weapon Fighting, Two-Weapon Fighting, base attack bonus +11	A third attack with your off-hand weapon, at –10	高等雙武器攻擊	敏捷 19、精通雙武器攻擊、雙武器攻擊、基本攻擊加值 +11	副手武器可做第3次攻擊，減值 –10
+Greater Weapon Focus	General	Proficiency with selected weapon, Weapon Focus with selected weapon, fighter level 8th	Another +1 on attack rolls with the chosen weapon; stacks with Weapon Focus	高等專攻武器	擅長選定武器、專攻武器（選定武器）、戰士等級 8	選定武器的攻擊檢定再 +1；與專攻武器累加
+Greater Weapon Specialization	General	Proficiency with selected weapon, Greater Weapon Focus with selected weapon, Weapon Focus with selected weapon, Weapon Specialization with selected weapon, fighter level 12th	Another +2 on damage with the chosen weapon; stacks with Weapon Specialization	高等武器專精	擅長選定武器、高等專攻武器（選定武器）、專攻武器（選定武器）、武器專精（選定武器）、戰士等級 12	選定武器的傷害再 +2；與武器專精累加
+Heighten Spell	Metamagic		Raises the spell’s effective level, save DC included, up to 9th; uses a slot of that level	法術升階		提高法術的有效等級（最高9級），豁免 DC 隨之提高；使用該等級的法術位
+Improved Bull Rush	General	Str 13, Power Attack	+4 on Strength checks to bull rush; the defender gets no attack of opportunity	精通衝撞	力量 13、猛力攻擊	衝撞的力量檢定 +4；不引發防禦者的借機攻擊
+Improved Counterspell	General		Counterspell with any spell of the same school that is 1 or more levels higher	精通反制法術		可用同學派且高1級以上的法術反制
+Improved Critical	General	Proficient with weapon, base attack bonus +8	Doubles the threat range of the chosen weapon	精通重擊	擅長選定武器、基本攻擊加值 +8	選定武器的重擊範圍加倍
+Improved Disarm	General	Int 13, Combat Expertise	+4 on attack rolls to disarm; no attack of opportunity, and the foe can’t disarm you in return	精通卸除武器	智力 13、寓守於攻	卸除武器的攻擊檢定 +4；不引發借機攻擊，對手也不能反過來卸除你的武器
+Improved Familiar	General	Ability to acquire a new familiar, compatible alignment, sufficiently high level (see below)	Choose a special familiar (caster level 3, 5 or 7 by kind); alignment within 1 step of yours on each axis	進階魔寵	能獲得新魔寵、陣營相容、等級足夠（見說明）	可選特殊魔寵（依種類需施法者等級 3、5 或 7）；陣營每軸與你最多差1步
+Improved Feint	General	Int 13, Combat Expertise	Feint in combat as a move action, with a Bluff check	精通佯攻	智力 13、寓守於攻	戰鬥中可用移動動作做唬騙檢定來佯攻
+Improved Grapple	General	Dex 13, Improved Unarmed Strike	+4 on grapple checks; starting a grapple provokes no attack of opportunity	精通擒抱	敏捷 13、精通徒手擊打	擒抱檢定 +4；發起擒抱不引發借機攻擊
+Improved Initiative	General		+4 on initiative checks	精通先攻		先攻檢定 +4
+Improved Overrun	General	Str 13, Power Attack	+4 on Strength checks to knock down a foe you overrun, who can’t choose to avoid you	精通闖越	力量 13、猛力攻擊	闖越時擊倒對手的力量檢定 +4；對手不能選擇避開
+Improved Precise Shot	General	Dex 19, Point Blank Shot, Precise Shot, base attack bonus +11	Ranged attacks ignore less than total cover and concealment, and hit only your chosen foe in a grapple	精通精準射擊	敏捷 19、近程射擊、精準射擊、基本攻擊加值 +11	遠程攻擊無視非完全的掩蔽與隱蔽；射擊擒抱中的對手時只會打中選定目標
+Improved Shield Bash	General	Shield Proficiency	Keep your shield bonus to AC when you shield bash	精通盾牌猛擊	擅長盾牌	用盾牌猛擊後，AC 不失去盾牌加值
+Improved Sunder	General	Str 13, Power Attack	+4 on attacks against objects a foe holds or carries; provokes no attack of opportunity	精通擊破武器	力量 13、猛力攻擊	攻擊對手持有或攜帶的物體時，攻擊檢定 +4，且不引發借機攻擊
+Improved Trip	General	Int 13, Combat Expertise	+4 on Strength checks to trip, no attack of opportunity; on a success, make a melee attack at once	精通摔絆	智力 13、寓守於攻	摔絆的力量檢定 +4，不引發借機攻擊；成功後立即近戰攻擊該對手1次
+Improved Turning	General	Ability to turn or rebuke creatures	Turn or rebuke creatures as if 1 level higher	精通驅散	能驅散或斥喝生物	驅散或斥喝生物時視為高1級
+Improved Two-Weapon Fighting	General	Dex 17, Two-Weapon Fighting, base attack bonus +6	A second attack with your off-hand weapon, at –5	精通雙武器攻擊	敏捷 17、雙武器攻擊、基本攻擊加值 +6	副手武器可做第2次攻擊，減值 –5
+Improved Unarmed Strike	General		You count as armed when unarmed; your strikes deal lethal or nonlethal damage, as you choose	精通徒手擊打		徒手時視同持有武器；徒手擊打可選擇造成致死或非致死傷害
+Investigator	General		+2 on Gather Information and Search checks	調查員		蒐集資訊與搜索檢定 +2
+Iron Will	General		+2 on Will saves	鋼鐵意志		意志豁免 +2
+Leadership	General	Character level 6th	Attract a loyal companion (cohort) and devoted followers	領導力	人物等級 6	吸引1名忠誠的部屬與一群追隨者
+Lightning Reflexes	General		+2 on Reflex saves	快速反射		反射豁免 +2
+Magical Aptitude	General		+2 on Spellcraft and Use Magic Device checks	魔法天賦		辨識法術與使用魔法裝置檢定 +2
+Manyshot	General	Dex 17, Point Blank Shot, Rapid Shot, base attack bonus +6	Standard action, one foe in 30 ft.: 2 arrows at –4, 3 at –6 (base attack +11) or 4 at –8 (base attack +16)	多重射擊	敏捷 17、近程射擊、快速射擊、基本攻擊加值 +6	標準動作對 30 呎內1名敵人射2箭（–4）；基本攻擊加值 +11 可射3箭（–6），+16 可射4箭（–8）
+Martial Weapon Proficiency	General		Attack with the chosen martial weapon without the –4 nonproficiency penalty	擅長軍用武器		用選定的軍用武器攻擊時，免除不擅長的 –4 減值
+Maximize Spell	Metamagic		The spell’s random numbers take their maximum; uses a slot 3 levels higher	法術極效		法術的隨機數值取最大值；使用高3級的法術位
+Mobility	General	Dex 13, Dodge	+4 dodge bonus to AC against attacks of opportunity for moving out of or within a threatened area	靈活移動	敏捷 13、閃避	因離開威脅區域或在其中移動而遭借機攻擊時，AC 獲得 +4 閃避加值
+Mounted Archery	General	Ride 1 rank, Mounted Combat	Halves the ranged penalty while mounted: –2 if the mount takes a double move, –4 if it runs	騎乘射擊	騎術級數 1、騎乘戰鬥	騎乘時遠程攻擊減值減半：坐騎雙倍移動時 –2，奔跑時 –4
+Mounted Combat	General	Ride 1 rank	Once per round, negate a hit on your mount if your Ride check beats the attack roll	騎乘戰鬥	騎術級數 1	每輪1次，坐騎被命中時，騎術檢定高於該攻擊檢定則攻擊無效
+Natural Spell	General	Wis 13, wild shape ability	Cast spells with verbal, somatic and material components while in wild shape	自然施法	感知 13、野性變身能力	野性變身時仍可完成法術的言語與姿勢成分，並使用身上的材料與法器
+Negotiator	General		+2 on Diplomacy and Sense Motive checks	談判專家		交涉與察言觀色檢定 +2
+Nimble Fingers	General		+2 on Disable Device and Open Lock checks	靈巧手指		解除裝置與開鎖檢定 +2
+Persuasive	General		+2 on Bluff and Intimidate checks	說服者		唬騙與威嚇檢定 +2
+Point Blank Shot	General		+1 on attack and damage rolls with ranged weapons within 30 ft.	近程射擊		遠程武器對 30 呎內目標的攻擊檢定與傷害 +1
+Power Attack	General	Str 13	Take a penalty on melee attacks, up to your base attack bonus, to add the same number to melee damage	猛力攻擊	力量 13	近戰攻擊檢定減去選定數值，近戰傷害加上同樣數值；不可超過基本攻擊加值
+Precise Shot	General	Point Blank Shot	No –4 penalty for shooting or throwing at a foe engaged in melee	精準射擊	近程射擊	射擊或投擲近戰中的對手時，不受 –4 減值
+Quick Draw	General	Base attack bonus +1	Draw a weapon as a free action, a hidden one as a move action; throw weapons at your full attack rate	即時備戰	基本攻擊加值 +1	拔出武器為即時動作，暗藏武器為移動動作；投擲武器可用全部攻擊次數
+Quicken Spell	Metamagic		Cast as a free action, once per round, with no attack of opportunity; uses a slot 4 levels higher	法術瞬發		施法為即時動作，每輪限1次，不引發借機攻擊；使用高4級的法術位
+Rapid Reload	General	Weapon Proficiency (crossbow type chosen)	Reload the chosen crossbow faster: hand or light as a free action, heavy as a move action	快速裝填	擅長選定的弩	選定的弩裝填更快：手弩或輕弩為即時動作，重弩為移動動作
+Rapid Shot	General	Dex 13, Point Blank Shot	One extra ranged attack in a full attack, at your highest bonus; all your attacks that round take –2	快速射擊	敏捷 13、近程射擊	全力攻擊時以最高加值多做1次遠程攻擊；該輪所有攻擊 –2
+Ride-by Attack	General	Ride 1 rank, Mounted Combat	Charge mounted, attack, then ride on, up to double speed in all; the target gets no attack of opportunity	快速騎乘攻擊	騎術級數 1、騎乘戰鬥	騎乘衝鋒攻擊後可繼續直線移動，總距離最多為速度2倍；不引發目標的借機攻擊
+Run	General		Run at 5 x speed (4 x in heavy armor or load); +4 on running jumps; keep your Dexterity bonus to AC	飛跑		奔跑速度為5倍（重型盔甲或重度負荷為4倍）；助跑跳躍檢定 +4；奔跑時保有 AC 的敏捷加值
+Scribe Scroll	Item Creation	Caster level 1st	Scribe scrolls: spell level x caster level x 25 gp; 1 day per 1,000 gp; pay half, plus 1/25 in XP	抄錄卷軸	施法者等級 1	抄錄卷軸；價格為法術等級×施法者等級×25金幣；每1,000金幣需1天；付半價及1/25經驗值
+Self-Sufficient	General		+2 on Heal and Survival checks	自救		醫療與生存檢定 +2
+Shield Proficiency	General		Use a shield with only the standard penalties	擅長盾牌		使用盾牌時只受標準減值
+Shot on the Run	General	Dex 13, Dodge, Mobility, Point Blank Shot, base attack bonus +4	Move both before and after a ranged attack, up to your speed in total	移動射擊	敏捷 13、閃避、靈活移動、近程射擊、基本攻擊加值 +4	遠程攻擊之前與之後都能移動，總距離不超過你的速度
+Silent Spell	Metamagic		Cast without verbal components; uses a slot 1 level higher	法術默發		施法不需言語成分；使用高1級的法術位
+Simple Weapon Proficiency	General		Attack with simple weapons without the –4 nonproficiency penalty	擅長簡易武器		用簡易武器攻擊時，免除不擅長的 –4 減值
+Skill Focus	General		+3 on checks with the chosen skill	專攻技能		選定技能的檢定 +3
+Snatch Arrows	General	Dex 15, Deflect Arrows, Improved Unarmed Strike	Catch a weapon you deflect; keep it, or throw it back at once if it is a thrown weapon	抓取飛箭	敏捷 15、撥擋飛箭、精通徒手擊打	可抓住撥擋的武器留用；若為投擲武器，可立即擲回攻擊者
+Spell Focus	General		+1 to save DCs of your spells of one chosen school	專攻法術		選定學派的法術豁免 DC +1
+Spell Mastery	Special	Wizard level 1st	Prepare a number of known spells equal to your Intelligence modifier without a spellbook	法術熟稔	法師等級 1	選擇數量等於智力調整值的已知法術，準備時不需法術書
+Spell Penetration	General		+2 on caster level checks to overcome spell resistance	法術穿透		突破法術抗力的等級檢定 +2
+Spirited Charge	General	Ride 1 rank, Mounted Combat, Ride-By Attack	On a mounted charge, melee weapons deal double damage and a lance triple	奮力衝鋒	騎術級數 1、騎乘戰鬥、快速騎乘攻擊	騎乘衝鋒時，近戰武器傷害為2倍，長槍為3倍
+Spring Attack	General	Dex 13, Dodge, Mobility, base attack bonus +4	Move 5 ft. or more before and after a melee attack; target gets no attack of opportunity; no heavy armor	跳躍攻擊	敏捷 13、閃避、靈活移動、基本攻擊加值 +4	近戰攻擊之前與之後都能移動（各至少 5 呎）；不引發目標的借機攻擊；不可穿重型盔甲
+Stealthy	General		+2 on Hide and Move Silently checks	隱秘		躲藏與潛行檢定 +2
+Still Spell	Metamagic		Cast without somatic components; uses a slot 1 level higher	法術靜發		施法不需姿勢成分；使用高1級的法術位
+Stunning Fist	General	Dex 13, Wis 13, Improved Unarmed Strike, base attack bonus +8	Unarmed hit stuns 1 round, Fortitude DC 10 + 1/2 level + Wis; 1/day per 4 levels, once per round	震懾拳	敏捷 13、感知 13、精通徒手擊打、基本攻擊加值 +8	徒手命中使目標震懾1輪，強韌豁免 DC 10 + 1/2等級 + 感知調整值；每4級每日1次，每輪限1次
+Toughness	General		+3 hit points	健壯		生命值 +3
+Tower Shield Proficiency	General	Shield Proficiency	Use a tower shield with only the standard penalties	擅長塔盾	擅長盾牌	使用塔盾時只受標準減值
+Track	General		Survival check, DC 5 to 20 by ground, to follow tracks 1 mile at half speed; full speed –5, double –20	追蹤		生存檢定（依地面 DC 5 至 20）追蹤足跡1哩，速度減半；全速 –5，加倍 –20
+Trample	General	Ride 1 rank, Mounted Combat	Foes you overrun while mounted can’t avoid you; your mount gets a hoof attack at +4 on one knocked down	踐踏	騎術級數 1、騎乘戰鬥	騎乘闖越時對手不能避開；坐騎可對被擊倒者蹄擊1次，攻擊檢定 +4
+Two-Weapon Defense	General	Dex 15, Two-Weapon Fighting	+1 shield bonus to AC when wielding two weapons; +2 when fighting defensively or in total defense	雙武器防禦	敏捷 15、雙武器攻擊	持雙武器或雙頭武器時 AC 獲得 +1 盾牌加值；防禦式戰鬥或全防禦時為 +2
+Two-Weapon Fighting	General	Dex 15	Two-weapon penalties lessen by 2 for the primary hand and by 6 for the off hand	雙武器攻擊	敏捷 15	雙武器的攻擊減值：主手減少2，副手減少6
+Weapon Finesse	General	Base attack bonus +1	Use Dexterity instead of Strength on attack rolls with light weapons, rapier, whip or spiked chain	武器嫻熟	基本攻擊加值 +1	輕型武器、細劍、鞭子與刺鏈的攻擊檢定可用敏捷調整值代替力量
+Weapon Focus	General	Proficiency with selected weapon, base attack bonus +1	+1 on attack rolls with the chosen weapon	專攻武器	擅長選定武器、基本攻擊加值 +1	選定武器的攻擊檢定 +1
+Weapon Specialization	General	Proficiency with selected weapon, Weapon Focus with selected weapon, fighter level 4th	+2 on damage rolls with the chosen weapon	武器專精	擅長選定武器、專攻武器（選定武器）、戰士等級 4	選定武器的傷害 +2
+Whirlwind Attack	General	Dex 13, Int 13, Combat Expertise, Dodge, Mobility, Spring Attack, base attack bonus +4	Full attack: trade all your attacks for 1 melee attack at full bonus on each foe in reach	旋風攻擊	敏捷 13、智力 13、寓守於攻、閃避、靈活移動、跳躍攻擊、基本攻擊加值 +4	全力攻擊時，放棄其他攻擊，改以最高加值對觸及內每個對手各近戰攻擊1次
+Widen Spell	Metamagic		Doubles the size of a burst, emanation, line or spread; uses a slot 3 levels higher	法術擴展		爆發、散發、直線或擴散形的法術區域尺寸加倍；使用高3級的法術位

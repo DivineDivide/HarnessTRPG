@@ -1,0 +1,132 @@
+class	level	gains	zh
+Barbarian	1	Fast movement, illiteracy, rage 1/day	快速移動、文盲、狂暴（每日1次）
+Barbarian	2	Uncanny dodge	直覺閃避
+Barbarian	3	Trap sense +1	陷阱感知 +1
+Barbarian	4	Rage 2/day	狂暴（每日2次）
+Barbarian	5	Improved uncanny dodge	精通直覺閃避
+Barbarian	6	Trap sense +2	陷阱感知 +2
+Barbarian	7	Damage reduction 1/—	傷害減免 1/—
+Barbarian	8	Rage 3/day	狂暴（每日3次）
+Barbarian	9	Trap sense +3	陷阱感知 +3
+Barbarian	10	Damage reduction 2/—	傷害減免 2/—
+Barbarian	11	Greater rage	大狂暴
+Barbarian	12	Rage 4/day, trap sense +4	狂暴（每日4次）、陷阱感知 +4
+Barbarian	13	Damage reduction 3/—	傷害減免 3/—
+Barbarian	14	Indomitable will	不屈意志
+Barbarian	15	Trap sense +5	陷阱感知 +5
+Barbarian	16	Damage reduction 4/—, rage 5/day	傷害減免 4/—、狂暴（每日5次）
+Barbarian	17	Tireless rage	不倦狂暴
+Barbarian	18	Trap sense +6	陷阱感知 +6
+Barbarian	19	Damage reduction 5/—	傷害減免 5/—
+Barbarian	20	Mighty rage, rage 6/day	強力狂暴、狂暴（每日6次）
+Bard	1	Bardic music, bardic knowledge, countersong, fascinate, inspire courage +1	吟唱、逸聞知識、破咒曲、迷魂曲、激發勇氣 +1
+Bard	3	Inspire competence	提振技能
+Bard	6	Suggestion	暗示
+Bard	8	Inspire courage +2	激發勇氣 +2
+Bard	9	Inspire greatness	提振戰力
+Bard	12	Song of freedom	自由歌
+Bard	14	Inspire courage +3	激發勇氣 +3
+Bard	15	Inspire heroics	激發豪情
+Bard	18	Mass suggestion	群體暗示
+Bard	20	Inspire courage +4	激發勇氣 +4
+Cleric	1	Turn or rebuke undead	驅散或斥喝不死生物
+Druid	1	Animal companion, nature sense, wild empathy	動物夥伴、自然感受、野性認同
+Druid	2	Woodland stride	穿林
+Druid	3	Trackless step	無蹤步
+Druid	4	Resist nature’s lure	抵抗自然誘惑
+Druid	5	Wild shape (1/day)	野性變身（每日1次）
+Druid	6	Wild shape (2/day)	野性變身（每日2次）
+Druid	7	Wild shape (3/day)	野性變身（每日3次）
+Druid	8	Wild shape (Large)	野性變身（大型）
+Druid	9	Venom immunity	毒免疫
+Druid	10	Wild shape (4/day)	野性變身（每日4次）
+Druid	11	Wild shape (Tiny)	野性變身（超小型）
+Druid	12	Wild shape (plant)	野性變身（植物）
+Druid	13	A thousand faces	千面相
+Druid	14	Wild shape (5/day)	野性變身（每日5次）
+Druid	15	Timeless body, wild shape (Huge)	不老身軀、野性變身（超大型）
+Druid	16	Wild shape (elemental 1/day)	野性變身（元素每日1次）
+Druid	18	Wild shape (6/day, elemental 2/day)	野性變身（每日6次、元素每日2次）
+Druid	20	Wild shape (elemental 3/day, Huge elemental)	野性變身（元素每日3次、超大型元素）
+Fighter	1	Bonus feat	額外專長
+Fighter	2	Bonus feat	額外專長
+Fighter	4	Bonus feat	額外專長
+Fighter	6	Bonus feat	額外專長
+Fighter	8	Bonus feat	額外專長
+Fighter	10	Bonus feat	額外專長
+Fighter	12	Bonus feat	額外專長
+Fighter	14	Bonus feat	額外專長
+Fighter	16	Bonus feat	額外專長
+Fighter	18	Bonus feat	額外專長
+Fighter	20	Bonus feat	額外專長
+Monk	1	Bonus feat, flurry of blows, unarmed strike	額外專長、疾風連擊、徒手擊打
+Monk	2	Bonus feat, evasion	額外專長、反射閃避
+Monk	3	Still mind	心如止水
+Monk	4	Ki strike (magic), slow fall 20 ft.	鬥氣擊（魔法）、輕身墜（20 呎）
+Monk	5	Purity of body	百病不侵
+Monk	6	Bonus feat, slow fall 30 ft.	額外專長、輕身墜（30 呎）
+Monk	7	Wholeness of body	混元體
+Monk	8	Slow fall 40 ft.	輕身墜（40 呎）
+Monk	9	Improved evasion	精通反射閃避
+Monk	10	Ki strike (lawful), slow fall 50 ft.	鬥氣擊（守序）、輕身墜（50 呎）
+Monk	11	Diamond body, greater flurry	金剛體、高等疾風連擊
+Monk	12	Abundant step, slow fall 60 ft.	遁術、輕身墜（60 呎）
+Monk	13	Diamond soul	金剛魂
+Monk	14	Slow fall 70 ft.	輕身墜（70 呎）
+Monk	15	Quivering palm	滲透勁
+Monk	16	Ki strike (adamantine), slow fall 80 ft.	鬥氣擊（精金）、輕身墜（80 呎）
+Monk	17	Timeless body, tongue of the sun and moon	不老身軀、天語通
+Monk	18	Slow fall 90 ft.	輕身墜（90 呎）
+Monk	19	Empty body	空靈體
+Monk	20	Perfect self, slow fall any distance	超凡入聖、輕身墜（任何距離）
+Paladin	1	Aura of good, detect evil , smite evil 1/day	善良靈光、偵測邪惡、破邪斬（每日1次）
+Paladin	2	Divine grace, lay on hands	神恩、聖療
+Paladin	3	Aura of courage, divine health	勇氣靈光、神佑
+Paladin	4	Turn undead	驅散不死生物
+Paladin	5	Smite evil 2/day, special mount	破邪斬（每日2次）、特殊坐騎
+Paladin	6	Remove disease 1/week	移除疾病（每週1次）
+Paladin	9	Remove disease 2/week	移除疾病（每週2次）
+Paladin	10	Smite evil 3/day	破邪斬（每日3次）
+Paladin	12	Remove disease 3/week	移除疾病（每週3次）
+Paladin	15	Remove disease 4/week, smite evil 4/day	移除疾病（每週4次）、破邪斬（每日4次）
+Paladin	18	Remove disease 5/week	移除疾病（每週5次）
+Paladin	20	Smite evil 5/day	破邪斬（每日5次）
+Ranger	1	1st favored enemy, Track, wild empathy	第1宿敵、追蹤、野性認同
+Ranger	2	Combat style	戰鬥流派
+Ranger	3	Endurance	耐久
+Ranger	4	Animal companion	動物夥伴
+Ranger	5	2nd favored enemy	第2宿敵
+Ranger	6	Improved combat style	增強戰鬥流派
+Ranger	7	Woodland stride	穿林
+Ranger	8	Swift tracker	快速追蹤
+Ranger	9	Evasion	反射閃避
+Ranger	10	3rd favored enemy	第3宿敵
+Ranger	11	Combat style mastery	精通戰鬥流派
+Ranger	13	Camouflage	偽裝
+Ranger	15	4th favored enemy	第4宿敵
+Ranger	17	Hide in plain sight	視線躲藏
+Ranger	20	5th favored enemy	第5宿敵
+Rogue	1	Sneak attack +1d6, trapfinding	偷襲 +1d6、尋找陷阱
+Rogue	2	Evasion	反射閃避
+Rogue	3	Sneak attack +2d6, trap sense +1	偷襲 +2d6、陷阱感知 +1
+Rogue	4	Uncanny dodge	直覺閃避
+Rogue	5	Sneak attack +3d6	偷襲 +3d6
+Rogue	6	Trap sense +2	陷阱感知 +2
+Rogue	7	Sneak attack +4d6	偷襲 +4d6
+Rogue	8	Improved uncanny dodge	精通直覺閃避
+Rogue	9	Sneak attack +5d6, trap sense +3	偷襲 +5d6、陷阱感知 +3
+Rogue	10	Special ability	特殊能力
+Rogue	11	Sneak attack +6d6	偷襲 +6d6
+Rogue	12	Trap sense +4	陷阱感知 +4
+Rogue	13	Sneak attack +7d6, special ability	偷襲 +7d6、特殊能力
+Rogue	15	Sneak attack +8d6, trap sense +5	偷襲 +8d6、陷阱感知 +5
+Rogue	16	Special ability	特殊能力
+Rogue	17	Sneak attack +9d6	偷襲 +9d6
+Rogue	18	Trap sense +6	陷阱感知 +6
+Rogue	19	Sneak attack +10d6, special ability	偷襲 +10d6、特殊能力
+Sorcerer	1	Summon familiar	召喚魔寵
+Wizard	1	Summon familiar, Scribe Scroll	召喚魔寵、抄錄卷軸
+Wizard	5	Bonus feat	額外專長
+Wizard	10	Bonus feat	額外專長
+Wizard	15	Bonus feat	額外專長
+Wizard	20	Bonus feat	額外專長

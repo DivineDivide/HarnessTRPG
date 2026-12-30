@@ -1,0 +1,19 @@
+name	zh	kind	bonus	dex	check	failure	lb	cost
+Padded	厚布甲	light	1	8	0	5	10	5 gp
+Leather	皮甲	light	2	6	0	10	15	10 gp
+Studded leather	鑲嵌皮甲	light	3	5	-1	15	20	25 gp
+Chain shirt	鏈甲衫	light	4	4	-2	20	25	100 gp
+Hide	生皮甲	medium	3	4	-3	20	25	15 gp
+Scale mail	鱗甲	medium	4	3	-4	25	30	50 gp
+Chainmail	鏈甲	medium	5	2	-5	30	40	150 gp
+Breastplate	胸甲	medium	5	3	-4	25	30	200 gp
+Splint mail	板條甲	heavy	6	0	-7	40	45	200 gp
+Banded mail	混織鐵甲	heavy	6	1	-6	35	35	250 gp
+Half-plate	半身鎧甲	heavy	7	0	-7	40	50	600 gp
+Full plate	全身鎧甲	heavy	8	1	-6	35	50	1,500 gp
+Buckler	小圓盾	shield	1		-1	5	5	15 gp
+Light wooden shield	輕型木盾	shield	1		-1	5	5	3 gp
+Light steel shield	輕型鋼盾	shield	1		-1	5	6	9 gp
+Heavy wooden shield	重型木盾	shield	2		-2	15	10	7 gp
+Heavy steel shield	重型鋼盾	shield	2		-2	15	15	20 gp
+Tower shield	塔盾	shield	4	2	-10	50	45	30 gp
