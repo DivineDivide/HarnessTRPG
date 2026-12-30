@@ -1,6 +1,6 @@
 import type { ListedRoom } from 'engine/rooms';
 import { beforeAll, describe, expect, it } from 'vitest';
-import millCreek from '../../../systems/mill-creek.json';
+import millCreek from './testing/mill-creek.json';
 import { CAPS, DAY } from './caps';
 import { database } from './database';
 import { bury, forget, keepCopy, listRooms, reserve, take } from './lobby';

@@ -1,4 +1,4 @@
-import { BASE, BOX, CHAT, make, ok, soon, test, wait, type Person } from '../lib';
+import { BASE, BOX, CHAT, make, ok, soon, test, wait, type Person, MILL } from '../lib';
 
 const J = JSON.stringify;
 const box = (x: number, y: number, w = 160, h = 56) => ({ tab: 'main', box: { x, y, w, h } });
@@ -424,6 +424,13 @@ const english = (names: string[] = []) => `(() => {
 			add(e.getAttribute(a));
 	return [...seen];
 })()`;
+/** What the notice that Chaosium asks for names, which no language translates. */
+const OWED = [
+	'Chaosium Inc',
+	'Moon Design Publications LLC',
+	'Fan Material Policy',
+	'www.chaosium.com'
+];
 /** Buttons, names and headings with more text than they show. */
 const CUT = `[...document.querySelectorAll('button,label,h1,h2,h3,legend,.label,.select')]
 	.filter((e) => e.offsetParent && e.clientWidth > 4 && e.scrollWidth > e.clientWidth + 1 && !e.closest('.window .names'))
@@ -440,7 +447,7 @@ for (const [look, screen] of [
 	}) => {
 		const id = await make('carol', { file: J(file) });
 		// Her lobby also lists a room with an English name.
-		await make('carol', { system: 'mill-creek' });
+		await make('carol', MILL);
 		const p = await person('carol', { ...screen, locale: 'zh-TW' });
 		const phone = 'mobile' in screen;
 		const looks = async (what: string) => {
@@ -459,7 +466,7 @@ for (const [look, screen] of [
 		const names = await p.js(
 			`[...document.querySelectorAll('.book .title, .row .names')].map(e=>e.textContent)`
 		);
-		const left = await p.js(english(names));
+		const left = await p.js(english([...names, ...OWED]));
 		ok('the lobby has no English but the names in it', !left.length, left);
 
 		await p.go(`${BASE}/r/${id}?as=carol`);

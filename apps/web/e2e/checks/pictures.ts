@@ -23,6 +23,8 @@ const lobby = async (p: Person, as: string) => {
 	await p.go(BASE);
 	await p.until(`!!document.querySelector('#me')`);
 	await p.choose('You are', as);
+	// Until then the page still shows whoever it opened as, pictures and all.
+	await p.until(`document.querySelector('#me').textContent.trim()==='${as}'`, `${as}'s lobby`);
 };
 /** Presses too small for a finger, among what this part has. */
 const small = (p: Person) =>

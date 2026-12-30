@@ -1,7 +1,7 @@
-import { BASE, make, ok, soon, test, wait } from '../lib';
+import { BASE, make, ok, soon, test, wait, MILL } from '../lib';
 
 test('formulas, and what they must not tell', async ({ person }) => {
-	const id = await make('carol', { system: 'mill-creek' });
+	const id = await make('carol', MILL);
 	const g = await person('gm');
 	await g.go(`${BASE}/r/${id}?as=carol`);
 	await g.until(`!!document.querySelector('.window')`, 'room', 20000);

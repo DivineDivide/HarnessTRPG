@@ -1,4 +1,4 @@
-import { BASE, make, ok, soon, test, wait } from '../lib';
+import { BASE, make, ok, soon, test, wait, MILL } from '../lib';
 
 test('the lobby: rooms found, shared, handed over and deleted', async ({ person }) => {
 	const ask = async (as, path, method = 'GET', body?: object, headers = {}) => {
@@ -20,7 +20,7 @@ test('the lobby: rooms found, shared, handed over and deleted', async ({ person 
 	const names = `[...document.querySelectorAll('header li .names')].map(x=>x.textContent)`;
 
 	// Rooms: Dave makes three, Erin joins one.
-	const mill = await make('dave', { system: 'mill-creek' }),
+	const mill = await make('dave', MILL),
 		ash = await make('dave', file('Ashen')),
 		dusk = await make('dave', file('Dusk'));
 	await make('dave', file('Cove'));

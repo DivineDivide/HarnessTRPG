@@ -9,7 +9,7 @@ import { book, vouched } from '../trial';
 import { bodyOf, json } from './json';
 import { make } from './rooms';
 
-const SAMPLE = 'mill-creek';
+const SAMPLE = 'coc7';
 
 /** A guest's row goes once their last session has, and with it the last trace of them. */
 async function guest(db: D1Database): Promise<Account> {

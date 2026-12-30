@@ -2,7 +2,7 @@
 import { apply } from 'engine/sync';
 import { afterAll, beforeAll, expect } from 'vitest';
 import { createTestHarness } from 'wrangler';
-import millCreek from '../../../../systems/mill-creek.json';
+import millCreek from './mill-creek.json';
 import { fieldOf } from '../fields';
 import type { Seat } from '../here';
 import type { LiveMessage } from '../live';
