@@ -1,11 +1,9 @@
 // Where the rows of a tree hang. An agent lists them in any order; the room takes one at a time,
 // each below a row that is on the tree by then.
-import type { Column, Row } from 'engine/doc';
 import { lay } from 'engine/map';
-import { itemText, nameColumn } from 'engine/source';
-import type { ViewField, ViewRow } from '../../web/worker/protocol';
+import type { ViewField } from '../../web/worker/protocol';
 import { Refused } from './bridge';
-import { columnsOf, oneLine, row, rowsOf } from './find';
+import { row, rowName, rowsOf } from './find';
 
 /** Each row on the tree with the one it hangs from, blank for a root. */
 export type Hung = Record<string, string>;
@@ -21,16 +19,12 @@ export const hungNow = (f: ViewField): Hung =>
  * taken off, which is then a root as in the room. A mistake is refused before the room hears of it.
  */
 export function hung(table: ViewField, now: Hung, list: readonly Record<string, unknown>[]): Hung {
-	const c = nameColumn({ columns: columnsOf(table) as Column[] });
-	// As the tree names its rows, which may be by another column than `edit_table` goes by.
-	const called = (r: ViewRow) =>
-		c ? oneLine(itemText({ id: '', name: '', columns: [c], rows: [] }, r as Row).title) : '';
-	const names = new Map(rowsOf(table).map((r, i) => [r.id, called(r) || `row ${i + 1}`]));
+	const names = new Map(rowsOf(table).map((r, i) => [r.id, rowName(table, r) || `row ${i + 1}`]));
 	const name = (id: string) => names.get(id) ?? 'a row';
 	const to = { ...now };
 	const listed = new Set<string>();
 	for (const { row: which, below } of list) {
-		const { id } = row(table, which, called);
+		const { id } = row(table, which);
 		if (listed.has(id))
 			throw new Refused(`${name(id)} is in the list twice. Say once where it hangs.`);
 		listed.add(id);
@@ -38,7 +32,7 @@ export function hung(table: ViewField, now: Hung, list: readonly Record<string, 
 			throw new Refused(`${name(id)} needs below: a row, "" for a root, or "${OFF}".`);
 		const up = String(below).trim();
 		if (up.toLowerCase() === OFF) delete to[id];
-		else to[id] = up && row(table, up, called).id;
+		else to[id] = up && row(table, up).id;
 	}
 	for (const [id, up] of Object.entries(to)) {
 		if (!up || Object.hasOwn(to, up)) continue;

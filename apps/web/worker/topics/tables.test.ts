@@ -152,6 +152,16 @@ describe('rows', () => {
 		expect(g.cells('alice', 'Bo', 'Kit').map((r) => r.Name)).toEqual(['Lamp', 'Hemp']);
 	});
 
+	it('are named in the first column that is no button', () => {
+		const g = game();
+		g.make('bob', 'Bo', 'Kit', { Name: 'text', Item: 'text' });
+		const first = { ...g.at('Bo', 'Kit'), column: g.col('Bo', 'Kit', 'Name') };
+		g.send('bob', { t: 'columnKind', ...first, kind: 'button' });
+		g.send('bob', { t: 'addRow', ...g.at('Bo', 'Kit'), text: 'Rope' });
+		expect(g.cells('alice', 'Bo', 'Kit')).toEqual([{ Item: 'Rope' }]);
+		expect(g.heard().alice).toBe('Bo: Rope added to Kit');
+	});
+
 	it('refuse what is written by hand', () => {
 		const g = armed();
 		g.take('bob', 'Bo');

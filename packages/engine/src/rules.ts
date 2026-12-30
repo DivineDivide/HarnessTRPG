@@ -6,6 +6,7 @@
 import {
 	cellOf,
 	globalId,
+	nameColumn,
 	newId,
 	tagsIn,
 	valueOf,
@@ -54,7 +55,7 @@ import { tally, type Roll, type Rolled } from './dice';
 import { spotsOf } from './board';
 import { mapSource, nameIn } from './map';
 import { read, say, Told, type Said, type Words } from './said';
-import { choose, follow, nameColumn, sourceOf, type Source } from './source';
+import { choose, follow, sourceOf, type Source } from './source';
 import { apply, equal, get, revert, type Op, type Path } from './sync';
 
 /**

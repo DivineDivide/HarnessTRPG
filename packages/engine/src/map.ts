@@ -3,8 +3,8 @@
 // unplaced. The field's value is the current row's id. `lay` is the drawing alone, which a
 // scene uses for the scenes inside it.
 
-import type { Doc, Field, Row } from './doc';
-import { nameColumn, sourceOf, type Source } from './source';
+import { nameColumn, type Doc, type Field, type Row } from './doc';
+import { sourceOf, type Source } from './source';
 
 /** One drawn: its column (depth) and its line in the drawing, in row heights. */
 export type Laid = { id: string; parent: string | null; depth: number; line: number };

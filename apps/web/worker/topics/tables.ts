@@ -1,9 +1,18 @@
 // A table field: its rows, which whoever may change the thing fills, its columns, and rows
 // drawn from another table. A row stays plain cells; `rows.ts` is what each person sees of it.
 import { lay, room, spot } from 'engine/cards';
-import { blank, fits, tagsIn, uniqueLabel, type Cell, type Column, type Row } from 'engine/doc';
+import {
+	blank,
+	fits,
+	nameColumn,
+	tagsIn,
+	uniqueLabel,
+	type Cell,
+	type Column,
+	type Row
+} from 'engine/doc';
 import { onSheet, type Box } from 'engine/layout';
-import { nameColumn, type Source } from 'engine/source';
+import type { Source } from 'engine/source';
 import { equal } from 'engine/sync';
 import {
 	labelOf,
@@ -395,9 +404,8 @@ export const tables = {
 		const text = cleanText(m.text).trim();
 		const c = nameColumn({ columns: columnsOf(f) as Column[] });
 		if (text && c) {
-			if (c.kind === 'formula' || c.kind === 'button')
-				throw new TableError(say("{field} can't be typed into.", { field: c.name }));
-			const to = KIND[c.kind].typed(asField(row, c), text, { table, v, thing });
+			typable(c, undefined);
+			const to = KIND[c.kind as FieldKind].typed(asField(row, c), text, { table, v, thing });
 			row.cells[c.id] = to.value as Cell;
 		}
 		return addRow(table, v, thing, f, row);
