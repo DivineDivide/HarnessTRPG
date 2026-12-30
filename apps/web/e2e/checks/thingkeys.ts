@@ -10,7 +10,9 @@ const FILE = JSON.stringify({
 		holds: [
 			{
 				...{ id: 'ada', kind: 'character', name: 'Ada' },
-				holds: [{ kind: 'backpack', name: 'Pack', holds: [item('Rope'), item('Lamp')] }]
+				holds: [
+					{ kind: 'backpack', name: 'Pack', open: 'all', holds: [item('Rope'), item('Lamp')] }
+				]
 			},
 			{
 				...{ id: 'ben', kind: 'character', name: 'Ben' },
