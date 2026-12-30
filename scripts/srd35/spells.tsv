@@ -1,0 +1,606 @@
+name	zh	level	school	parts	time	range	duration	save	resist	effect	zhEffect
+Acid Arrow	強酸箭	Sor/Wiz 2	Conjuration (Creation) [Acid]	V, S, M, F	1 standard action	Long (400 ft. + 40 ft./level)	1 round + 1 round per three levels	None	No	Ranged touch attack; 2d4 damage for 1 round +1 round/three levels	遠程接觸攻擊；造成2d4傷害，持續1輪，每3級再加1輪
+Acid Fog	酸霧術	Sor/Wiz 6, Water 7	Conjuration (Creation) [Acid]	V, S, M/DF	1 standard action	Medium (100 ft. + 10 ft./level)	1 round/level	None	No	Fog deals acid damage	霧氣造成強酸傷害
+Acid Splash	強酸四濺	Sor/Wiz 0	Conjuration (Creation) [Acid]	V, S	1 standard action	Close (25 ft. + 5 ft./2 levels)	Instantaneous	None	No	Orb deals 1d3 acid damage	酸液球造成1d3強酸傷害
+Aid	援助術	Clr 2, Good 2, Luck 2	Enchantment (Compulsion) [Mind-Affecting]	V, S, DF	1 standard action	Touch	1 min./level	None	Yes (harmless)	+1 on attack rolls and saves against fear, 1d8 temporary hp +1/level (max +10)	攻擊檢定與對抗恐懼的豁免+1，獲得1d8暫時生命值，每級+1（最多+10）
+Air Walk	凌空而行	Air 4, Clr 4, Drd 4	Transmutation [Air]	V, S, DF	1 standard action	Touch	10 min./level	None	Yes (harmless)	Subject treads on air as if solid (climb at 45-degree angle)	目標踏空而行，如履實地（可以45度角攀升）
+Alarm	魔法警報	Brd 1, Rgr 1, Sor/Wiz 1	Abjuration	V, S, F/DF	1 standard action	Close (25 ft. + 5 ft./2 levels)	2 hours/level (D)	None	No	Wards an area for 2 hours/level	防護一處區域，每級2小時
+Align Weapon	同化武器	Clr 2	Transmutation [see text]	V, S, DF	1 standard action	Touch	1 min./level	Will negates (harmless, object)	Yes (harmless, object)	Weapon becomes good, evil, lawful, or chaotic	武器變為善良、邪惡、守序或混亂
+Alter Self	變身術	Brd 2, Sor/Wiz 2	Transmutation	V, S	1 standard action	Personal	10 min./level (D)			Assume form of a similar creature	變成相似生物的形態
+Analyze Dweomer	解析咒文	Brd 6, Sor/Wiz 6	Divination	V, S, F	1 standard action	Close (25 ft. + 5 ft./2 levels)	1 round/level (D)	None or Will negates; see text	No	Reveals magical aspects of subject	揭示目標的魔法特性
+Animal Growth	異變動物	Drd 5, Rgr 4, Sor/Wiz 5	Transmutation	V, S	1 standard action	Medium (100 ft. + 10 ft./level)	1 min./level	Fortitude negates	Yes	One animal/two levels doubles in size	每2級使一隻動物體型加倍
+Animal Messenger	動物使者	Brd 2, Drd 2, Rgr 1	Enchantment (Compulsion) [Mind-Affecting]	V, S, M	1 standard action	Close (25 ft. + 5 ft./2 levels)	One day/level	None; see text	Yes	Sends a Tiny animal to a specific place	派一隻超小型動物前往特定地點
+Animal Shapes	動物化身	Animal 7, Drd 8	Transmutation	V, S, DF	1 standard action	Close (25 ft. + 5 ft./2 levels)	1 hour/level (D)	None; see text	Yes (harmless)	One ally/level polymorphs into chosen animal	每級一名盟友變形為所選動物
+Animal Trance	迷惑動物	Brd 2, Drd 2	Enchantment (Compulsion) [Mind-Affecting, Sonic]	V, S	1 standard action	Close (25 ft. + 5 ft./2 levels)	Concentration	Will negates; see text	Yes	Fascinates 2d6 HD of animals	使2d6 HD的動物陷入迷魂
+Animate Dead	操縱死屍	Clr 3, Death 3, Sor/Wiz 4	Necromancy [Evil]	V, S, M	1 standard action	Touch	Instantaneous	None	No	Creates undead skeletons and zombies	造出骷髏與殭屍等不死生物
+Animate Objects	活化物體	Brd 6, Chaos 6, Clr 6	Transmutation	V, S	1 standard action	Medium (100 ft. + 10 ft./level)	1 round/level	None	No	Objects attack your foes	物體攻擊你的敵人
+Animate Plants	活化植物	Drd 7, Plant 7	Transmutation	V	1 standard action	Close (25 ft. + 5 ft./2 levels)	1 round/level or 1 hour/level; see text	None	No	One or more plants animate and fight for you	一株或多株植物活化並為你作戰
+Animate Rope	活化繩	Brd 1, Sor/Wiz 1	Transmutation	V, S	1 standard action	Medium (100 ft. + 10 ft./level)	1 round/level	None	No	Makes a rope move at your command	使繩索依你的命令移動
+Antilife Shell	防活物護罩	Animal 6, Clr 6, Drd 6	Abjuration	V, S, DF	1 round	10 ft.	10 min./level (D)	None	Yes	10-ft. field hedges out living creatures	10 呎領域阻擋活的生物
+Antimagic Field	防魔法力場	Clr 8, Magic 6, Protection 6, Sor/Wiz 6	Abjuration	V, S, M/DF	1 standard action	10 ft.	10 min./level (D)	None	See text	Negates magic within 10 ft	消除10 呎內的魔法
+Antipathy	嫌惡術	Drd 9, Sor/Wiz 8	Enchantment (Compulsion) [Mind-Affecting]	V, S, M/DF	1 hour	Close (25 ft. + 5 ft./2 levels)	2 hours/level (D)	Will partial	Yes	Object or location affected by spell repels certain creatures	受法術影響的物體或地點會驅退特定生物
+Antiplant Shell	防植物護罩	Drd 4	Abjuration	V, S, DF	1 standard action	10 ft.	10 min./level (D)	None	Yes	Keeps animated plants at bay	使活化植物無法靠近
+Arcane Eye	秘法眼	Sor/Wiz 4	Divination (Scrying)	V, S, M	10 minutes	Unlimited	1 min./level (D)	None	No	Invisible floating eye moves 30 ft./round	隱形的飄浮眼睛每輪移動30 呎
+Arcane Lock	秘法鎖	Sor/Wiz 2	Abjuration	V, S, M	1 standard action	Touch	Permanent	None	No	Magically locks a portal or chest	以魔法鎖住門戶或箱子
+Arcane Mark	秘法印記	Sor/Wiz 0	Universal	V, S	1 standard action	0 ft.	Permanent	None	No	Inscribes a personal rune (visible or invisible)	刻下個人符文（可見或隱形）
+Arcane Sight	秘眼通	Sor/Wiz 3	Divination	V, S	1 standard action	Personal	1 min./level (D)			Magical auras become visible to you	你能看見魔法靈光
+Astral Projection	星界投射	Clr 9, Sor/Wiz 9, Travel 9	Necromancy	V, S, M	30 minutes	Touch	See text	None	Yes	Projects you and companions onto Astral Plane	將你與同伴投射至星界
+Atonement	贖罪術	Clr 5, Drd 5	Abjuration	V, S, M, F, DF, XP	1 hour	Touch	Instantaneous	None	Yes	Removes burden of misdeeds from subject	解除目標惡行的重擔
+Augury	卜筮	Clr 2	Divination	V, S, M, F	1 minute	Personal	Instantaneous			Learns whether an action will be good or bad	得知某個行動是吉是凶
+Awaken	啟蒙術	Drd 5	Transmutation	V, S, DF, XP	24 hours	Touch	Instantaneous	Will negates	Yes	Animal or tree gains human intellect	動物或樹木獲得人類的智力
+Baleful Polymorph	化戾變形	Drd 5, Sor/Wiz 5	Transmutation	V, S	1 standard action	Close (25 ft. + 5 ft./2 levels)	Permanent	Fortitude negates, Will partial; see text	Yes	Transforms subject into harmless animal	將目標變成無害的動物
+Bane	絕望術	Clr 1	Enchantment (Compulsion) [Fear, Mind-Affecting]	V, S, DF	1 standard action	50 ft.	1 min./level	Will negates	Yes	Enemies take –1 on attack rolls and saves against fear	敵人的攻擊檢定與對抗恐懼的豁免-1
+Banishment	放逐術	Clr 6, Sor/Wiz 7	Abjuration	V, S, F	1 standard action	Close (25 ft. + 5 ft./2 levels)	Instantaneous	Will negates	Yes	Banishes 2 HD/level of extraplanar creatures	每級放逐2 HD來自其他位面的生物
+Barkskin	樹膚術	Drd 2, Rgr 2, Plant 2	Transmutation	V, S, DF	1 standard action	Touch	10 min./level	None	Yes (harmless)	Grants +2 (or higher) enhancement to natural armor	天生護甲獲得+2（或更高）的增強加值
+Bear’s Endurance	堅韌術	Clr 2, Drd 2, Rgr 2, Sor/Wiz 2	Transmutation	V, S, DF	1 standard action	Touch	1 min./level	Will negates (harmless)	Yes	Subject gains +4 to Con for 1 min./level	目標體質+4，每級1分鐘
+Bestow Curse	降咒	Clr 3, Sor/Wiz 4	Necromancy	V, S	1 standard action	Touch	Permanent	Will negates	Yes	–6 to an ability score; –4 on attack rolls, saves, and checks; or 50% chance of losing each action	一項屬性值-6；或攻擊檢定、豁免與檢定-4；或每個動作有50%機率喪失
+Binding	束縛大法	Sor/Wiz 8	Enchantment (Compulsion) [Mind-Affecting]	V, S, M	One minute	Close (25 ft. + 5 ft./2 levels)	See text (D)	Will negates; see text	Yes	Utilizes an array of techniques to imprison a creature	運用多種手法囚禁一個生物
+Black Tentacles	黑觸手	Sor/Wiz 4	Conjuration (Creation)	V, S, M	1 standard action	Medium (100 ft. + 10 ft./level)	1 round/level (D)	None	No	Tentacles grapple all within 20 ft. spread	觸手擒抱20 呎擴散範圍內的所有目標
+Blade Barrier	劍刃障壁	Clr 6, Good 6, War 6	Evocation [Force]	V, S	1 standard action	Medium (100 ft. + 10 ft./level)	1 min./level (D)	Reflex half or Reflex negates; see text	Yes	Wall of blades deals 1d6/level damage	劍刃之牆造成每級1d6傷害
+Blasphemy	瀆神之語	Clr 7, Evil 7	Evocation [Evil, Sonic]	V	1 standard action	40 ft.	Instantaneous	None or Will negates; see text	Yes	Kills, paralyzes, weakens, or dazes nonevil subjects	使非邪惡目標死亡、麻痺、虛弱或暈眩
+Bless	祝福術	Clr 1, Pal 1	Enchantment (Compulsion) [Mind-Affecting]	V, S, DF	1 standard action	50 ft.	1 min./level	None	Yes (harmless)	Allies gain +1 on attack rolls and saves against fear	盟友的攻擊檢定與對抗恐懼的豁免+1
+Bless Water	祝福聖水	Clr 1, Pal 1	Transmutation [Good]	V, S, M	1 minute	Touch	Instantaneous	Will negates (object)	Yes (object)	Makes holy water	製造聖水
+Bless Weapon	祝福武器	Pal 1	Transmutation	V, S	1 standard action	Touch	1 min./level	None	No	Weapon strikes true against evil foes	武器能準確打擊邪惡敵人
+Blight	枯朽術	Drd 4, Sor/Wiz 5	Necromancy	V, S, DF	1 standard action	Touch	Instantaneous	Fortitude half; see text	Yes	Withers one plant or deals 1d6/level damage to plant creature	使一株植物枯萎，或對植物類生物造成每級1d6傷害
+Blindness/Deafness	目盲術／耳聾術	Brd 2, Clr 3, Sor/Wiz 2	Necromancy	V	1 standard action	Medium (100 ft. + 10 ft./level)	Permanent (D)	Fortitude negates	Yes	Makes subject blind or deaf	使目標目盲或耳聾
+Blink	閃現術	Brd 3, Sor/Wiz 3	Transmutation	V, S	1 standard action	Personal	1 round/level (D)			You randomly vanish and reappear for 1 round/level	你隨機消失又出現，每級1輪
+Blur	朦朧術	Brd 2, Sor/Wiz 2	Illusion (Glamer)	V	1 standard action	Touch	1 min./level (D)	Will negates (harmless)	Yes (harmless)	Attacks miss subject 20% of the time	對目標的攻擊有20%機率失手
+Break Enchantment	破除結界	Brd 4, Clr 5, Luck 5, Pal 4, Sor/Wiz 5	Abjuration	V, S	1 minute	Close (25 ft. + 5 ft./2 levels)	Instantaneous	See text	No	Frees subjects from enchantments, alterations, curses, and petrification	使目標擺脫惑控、變化、詛咒與石化
+Bull’s Strength	蠻力術	Clr 2, Drd 2, Pal 2, Sor/Wiz 2, Strength 2	Transmutation	V, S, M/DF	1 standard action	Touch	1 min./level	Will negates (harmless)	Yes (harmless)	Subject gains +4 to Str for 1 min./level	目標力量+4，每級1分鐘
+Burning Hands	燃燒之手	Fire 1, Sor/Wiz 1	Evocation [Fire]	V, S	1 standard action	15 ft.	Instantaneous	Reflex half	Yes	1d4/level fire damage (max 5d4)	每級1d4火焰傷害（最多5d4）
+Call Lightning	召雷術	Drd 3	Evocation [Electricity]	V, S	1 round	Medium (100 ft. + 10 ft./level)	1 min./level	Reflex half	Yes	Calls down lightning bolts (3d6 per bolt) from sky	從天空召下閃電（每道3d6傷害）
+Call Lightning Storm	召雷暴術	Drd 5	Evocation [Electricity]	V, S	1 round	Long (400 ft. + 40 ft./level)	1 min./level	Reflex half	Yes	As call lightning, but 5d6 damage per bolt	如召雷術，但每道閃電造成5d6傷害
+Calm Animals	安撫動物	Animal 1, Drd 1, Rgr 1	Enchantment (Compulsion) [Mind-Affecting]	V, S	1 standard action	Close (25 ft. + 5 ft./2 levels)	1 min./level	Will negates; see text	Yes	Calms (2d4 + level) HD of animals	安撫（2d4+等級）HD的動物
+Calm Emotions	安定心神	Brd 2, Clr 2, Law 2	Enchantment (Compulsion) [Mind-Affecting]	V, S, DF	1 standard action	Medium (100 ft. + 10 ft./level)	Concentration, up to 1 round/level (D)	Will negates	Yes	Calms creatures, negating emotion effects	安撫生物，消除情緒效果
+Cat’s Grace	輕靈術	Brd 2, Drd 2, Rgr 2, Sor/Wiz 2	Transmutation	V, S, M	1 standard action	Touch	1 min./level	Will negates (harmless)	Yes	Subject gains +4 to Dex for 1 min./level	目標敏捷+4，每級1分鐘
+Cause Fear	驚恐術	Brd 1, Clr 1, Death 1, Sor/Wiz 1	Necromancy [Fear, Mind-Affecting]	V, S	1 standard action	Close (25 ft. + 5 ft./2 levels)	1d4 rounds or 1 round; see text	Will partial	Yes	One creature of 5 HD or less flees for 1d4 rounds	一個5 HD以下的生物逃跑1d4輪
+Chain Lightning	連環閃電	Air 6, Sor/Wiz 6	Evocation [Electricity]	V, S, F	1 standard action	Long (400 ft. + 40 ft./level)	Instantaneous	Reflex half	Yes	1d6/level damage; 1 secondary bolt/level each deals half damage	每級1d6傷害；每級另有1道次要閃電，各造成一半傷害
+Changestaff	化棍法	Drd 7	Transmutation	V, S, F	1 round	Touch	1 hour/level (D)	None	No	Your staff becomes a treant on command	你的長杖聽令變成樹人
+Chaos Hammer	混沌之錘	Chaos 4	Evocation [Chaotic]	V, S	1 standard action	Medium (100 ft. + 10 ft./level)	Instantaneous (1d6 rounds); see text	Will partial; see text	Yes	Damages and slows lawful creatures (1d8 damage/2 levels)	傷害守序生物並使其緩慢（每2級1d8傷害）
+Charm Animal	魅惑動物	Drd 1, Rgr 1	Enchantment (Charm) [Mind-Affecting]	V, S	1 standard action	Close (25 ft. + 5 ft./2 levels)	1 hour/level	Will negates	Yes	Makes one animal your friend	使一隻動物成為你的朋友
+Charm Monster	魅惑怪物	Brd 3, Sor/Wiz 4	Enchantment (Charm) [Mind-Affecting]	V, S	1 standard action	Close (25 ft. + 5 ft./2 levels)	One day/level	Will negates	Yes	Makes monster believe it is your ally	使怪物相信自己是你的盟友
+Charm Person	魅惑人類	Brd 1, Sor/Wiz 1	Enchantment (Charm) [Mind-Affecting]	V, S	1 standard action	Close (25 ft. + 5 ft./2 levels)	1 hour/level	Will negates	Yes	Makes one person your friend	使一人成為你的朋友
+Chill Metal	凍寒金屬	Drd 2	Transmutation [Cold]	V, S, DF	1 standard action	Close (25 ft. + 5 ft./2 levels)	7 rounds	Will negates (object)	Yes (object)	Cold metal damages those who touch it	冰冷的金屬傷害觸碰它的生物
+Chill Touch	凍寒之觸	Sor/Wiz 1	Necromancy	V, S	1 standard action	Touch	Instantaneous	Fortitude partial or Will negates; see text	Yes	One touch/level deals 1d6 damage and possibly 1 Str damage	每級一次接觸，各造成1d6傷害，並可能造成1點力量傷害
+Circle of Death	死亡法陣	Sor/Wiz 6	Necromancy [Death]	V, S, M	1 standard action	Medium (100 ft. + 10 ft./level)	Instantaneous	Fortitude negates	Yes	Kills 1d4/level HD of creatures	殺死每級1d4 HD的生物
+Clairaudience/Clairvoyance	銳耳術／鷹眼術	Brd 3, Knowledge 3, Sor/Wiz 3	Divination (Scrying)	V, S, F/DF	10 minutes	Long (400 ft. + 40 ft./level)	1 min./level (D)	None	No	Hear or see at a distance for 1 min./level	聽見或看見遠處，每級1分鐘
+Clenched Fist	金剛拳	Sor/Wiz 8, Strength 8	Evocation [Force]	V, S, F/DF	1 standard action	Medium (100 ft. + 10 ft./level)	1 round/level (D)	None	Yes	Large hand provides cover, pushes, or attacks your foes	巨手提供掩蔽、推開或攻擊敵人
+Cloak of Chaos	混沌護壁	Chaos 8, Clr 8	Abjuration [Chaotic]	V, S, F	1 standard action	20 ft.	1 round/level (D)	See text	Yes (harmless)	+4 to AC, +4 resistance, and SR 25 against lawful spells	AC +4、抗力+4，對守序法術的法術抗力25
+Clone	複製後備	Sor/Wiz 8	Necromancy	V, S, M, F	10 minutes	0 ft.	Instantaneous	None	No	Duplicate awakens when original dies	本體死亡時，複製體甦醒
+Cloudkill	死雲術	Sor/Wiz 5	Conjuration (Creation)	V, S	1 standard action	Medium (100 ft. + 10 ft./level)	1 min./level	Fortitude partial; see text	No	Kills 3 HD or less; 4–6 HD save or die, 6+ HD take Con damage	殺死3 HD以下的生物；4至6 HD須豁免否則死亡；6 HD以上受體質傷害
+Color Spray	七彩噴射	Sor/Wiz 1	Illusion (Pattern) [Mind-Affecting]	V, S, M	1 standard action	15 ft.	Instantaneous; see text	Will negates	Yes	Knocks unconscious, blinds, and/or stuns weak creatures	使弱小生物昏迷、目盲及／或震懾
+Command	命令術	Clr 1	Enchantment (Compulsion) [Language-Dependent, Mind-Affecting]	V	1 standard action	Close (25 ft. + 5 ft./2 levels)	1 round	Will negates	Yes	One subject obeys selected command for 1 round	一個目標服從所選命令1輪
+Command Plants	命令植物	Drd 4, Plant 4, Rgr 3	Transmutation	V	1 standard action	Close (25 ft. + 5 ft./2 levels)	One day/level	Will negates	Yes	Sway the actions of one or more plant creatures	左右一個或多個植物類生物的行動
+Command Undead	命令不死生物	Sor/Wiz 2	Necromancy	V, S, M	1 standard action	Close (25 ft. + 5 ft./2 levels)	One day/level	Will negates; see text	Yes	Undead creature obeys your commands	不死生物服從你的命令
+Commune	通神術	Clr 5	Divination	V, S, M, DF, XP	10 minutes	Personal	1 round/level			Deity answers one yes-or-no question/level	神祇回答是非題，每級一題
+Commune with Nature	問道自然	Animal 5, Drd 5, Rgr 4	Divination	V, S	10 minutes	Personal	Instantaneous			Learn about terrain for 1 mile/level	得知周圍地形，每級1哩
+Comprehend Languages	通曉語言	Brd 1, Clr 1, Sor/Wiz 1	Divination	V, S, M/DF	1 standard action	Personal	10 min./level			You understand all spoken and written languages	你能理解所有口語與文字
+Cone of Cold	寒冰錐	Sor/Wiz 5, Water 6	Evocation [Cold]	V, S, M/DF	1 standard action	60 ft.	Instantaneous	Reflex half	Yes	1d6/level cold damage	每級1d6寒冷傷害
+Confusion	困惑術	Brd 3, Sor/Wiz 4, Trickery 4	Enchantment (Compulsion) [Mind-Affecting]	V, S, M/DF	1 standard action	Medium (100 ft. + 10 ft./level)	1 round/level	Will negates	Yes	Subjects behave oddly for 1 round/level	目標行為怪異，每級1輪
+Consecrate	崇敬術	Clr 2	Evocation [Good]	V, S, M, DF	1 standard action	Close (25 ft. + 5 ft./2 levels)	2 hours/level	None	No	Fills area with positive energy, making undead weaker	使區域充滿正能量，削弱不死生物
+Contact Other Plane	異界探知	Sor/Wiz 5	Divination	V	10 minutes	Personal	Concentration			Lets you ask question of extraplanar entity	讓你向其他位面的存在提問
+Contagion	疫病術	Clr 3, Destruction 3, Drd 3, Sor/Wiz 4	Necromancy [Evil]	V, S	1 standard action	Touch	Instantaneous	Fortitude negates	Yes	Infects subject with chosen disease	使目標感染所選疾病
+Contingency	觸發術	Sor/Wiz 6	Evocation	V, S, M, F	At least 10 minutes; see text	Personal	One day/level (D) or until discharged			Sets trigger condition for another spell	為另一個法術設定觸發條件
+Continual Flame	不滅明焰	Clr 3, Sor/Wiz 2	Evocation [Light]	V, S, M	1 standard action	Touch	Permanent	None	No	Makes a permanent, heatless torch	造出永久而不發熱的火把
+Control Plants	操控植物	Drd 8, Plant 8	Transmutation	V, S, DF	1 standard action	Close (25 ft. + 5 ft./2 levels)	1 min./level	Will negates	No	Control actions of one or more plant creatures	控制一個或多個植物類生物的行動
+Control Undead	操控不死生物	Sor/Wiz 7	Necromancy	V, S, M	1 standard action	Close (25 ft. + 5 ft./2 levels)	1 min./level	Will negates	Yes	Undead don’t attack you while under your command	受你指揮的不死生物不會攻擊你
+Control Water	操控水位	Clr 4, Drd 4, Sor/Wiz 6, Water 4	Transmutation [Water]	V, S, M/DF	1 standard action	Long (400 ft. + 40 ft./level)	10 min./level (D)	None; see text	No	Raises or lowers bodies of water	升高或降低水體的水位
+Control Weather	操控天氣	Air 7, Clr 7, Drd 7, Sor/Wiz 7	Transmutation	V, S	10 minutes; see text	2 miles	4d12 hours; see text	None	No	Changes weather in local area	改變當地天氣
+Control Winds	操控風相	Air 5, Drd 5	Transmutation [Air]	V, S	1 standard action	40 ft./level	10 min./level	Fortitude negates	No	Change wind direction and speed	改變風向與風速
+Create Food and Water	造糧術	Clr 3	Conjuration (Creation)	V, S	10 minutes	Close (25 ft. + 5 ft./2 levels)	24 hours; see text	None	No	Feeds three humans (or one horse)/level	每級可供三名人類（或一匹馬）飲食
+Create Greater Undead	喚起高等不死生物	Clr 8, Death 8, Sor/Wiz 8	Necromancy [Evil]	V, S, M	1 hour	Close (25 ft. + 5 ft./2 levels)	Instantaneous	None	No	Create shadows, wraiths, spectres, or devourers	造出幽影、縛靈、幽靈或囚魂屍
+Create Undead	喚起不死生物	Clr 6, Death 6, Evil 6, Sor/Wiz 6	Necromancy [Evil]	V, S, M	1 hour	Close (25 ft. + 5 ft./2 levels)	Instantaneous	None	No	Create ghouls, ghasts, mummies, or mohrgs	造出食屍鬼、妖鬼、木乃伊或魔魂屍
+Create Water	造水術	Clr 0, Drd 0, Pal 1	Conjuration (Creation) [Water]	V, S	1 standard action	Close (25 ft. + 5 ft./2 levels)	Instantaneous	None	No	Creates 2 gallons/level of pure water	每級造出2加侖純水
+Creeping Doom	漫天蟲蝕	Drd 7	Conjuration (Summoning)	V, S	1 round	Close (25 ft. + 5 ft./2 levels)/ 100 ft.; see text	1 min./level	None	No	Swarms of centipedes attack at your command	成群蜈蚣聽你的命令攻擊
+Crushing Despair	滿懷絕望	Brd 3, Sor/Wiz 4	Enchantment (Compulsion) [Mind-Affecting]	V, S, M	1 standard action	30 ft.	1 min./level	Will negates	Yes	Subjects take –2 on attack rolls, damage rolls, saves, and checks	目標的攻擊檢定、傷害擲骰、豁免與檢定-2
+Crushing Hand	粉碎掌	Sor/Wiz 9, Strength 9	Evocation [Force]	V, S, M, F/DF	1 standard action	Medium (100 ft. + 10 ft./level)	1 round/level (D)	None	Yes	Large hand provides cover, pushes, or crushes your foes	巨手提供掩蔽、推開或碾壓敵人
+Cure Critical Wounds	治療致命傷	Brd 4, Clr 4, Drd 5, Healing 4	Conjuration (Healing)	V, S	1 standard action	Touch	Instantaneous	Will half (harmless); see text	Yes (harmless); see text	Cures 4d8 damage +1/level (max +20)	治療4d8傷害，每級+1（最多+20）
+Cure Light Wounds	治療輕傷	Brd 1, Clr 1, Drd 1, Healing 1, Pal 1, Rgr 2	Conjuration (Healing)	V, S	1 standard action	Touch	Instantaneous	Will half (harmless); see text	Yes (harmless); see text	Cures 1d8 damage +1/level (max +5)	治療1d8傷害，每級+1（最多+5）
+Cure Minor Wounds	治療小傷	Clr 0, Drd 0	Conjuration (Healing)	V, S	1 standard action	Touch	Instantaneous	Will half (harmless); see text	Yes (harmless); see text	Cures 1 point of damage	治療1點傷害
+Cure Moderate Wounds	治療中度傷	Brd 2, Clr 2, Drd 3, Healing 2, Pal 3, Rgr 3	Conjuration (Healing)	V, S	1 standard action	Touch	Instantaneous	Will half (harmless); see text	Yes (harmless); see text	Cures 2d8 damage +1/level (max +10)	治療2d8傷害，每級+1（最多+10）
+Cure Serious Wounds	治療重傷	Brd 3, Clr 3, Drd 4, Pal 4, Rgr 4, Healing 3	Conjuration (Healing)	V, S	1 standard action	Touch	Instantaneous	Will half (harmless); see text	Yes (harmless); see text	Cures 3d8 damage +1/level (max +15)	治療3d8傷害，每級+1（最多+15）
+Curse Water	詛咒邪水	Clr 1	Necromancy [Evil]	V, S, M	1 minute	Touch	Instantaneous	Will negates (object)	Yes (object)	Makes unholy water	製造邪水
+Dancing Lights	舞光術	Brd 0, Sor/Wiz 0	Evocation [Light]	V, S	1 standard action	Medium (100 ft. + 10 ft./level)	1 minute (D)	None	No	Creates torches or other lights	造出火把或其他光源
+Darkness	黑暗術	Brd 2, Clr 2, Sor/Wiz 2	Evocation [Darkness]	V, M/DF	1 standard action	Touch	10 min./level (D)	None	No	20-ft. radius of supernatural shadow	半徑20 呎的超自然陰影
+Darkvision	黑暗視覺	Rgr 3, Sor/Wiz 2	Transmutation	V, S, M	1 standard action	Touch	1 hour/level	Will negates (harmless)	Yes (harmless)	See 60 ft. in total darkness	在全然黑暗中看見60 呎
+Daylight	晝明術	Brd 3, Clr 3, Drd 3, Pal 3, Sor/Wiz 3	Evocation [Light]	V, S	1 standard action	Touch	10 min./level (D)	None	No	60-ft. radius of bright light	半徑60 呎的明亮光照
+Daze	暈眩術	Brd 0, Sor/Wiz 0	Enchantment (Compulsion) [Mind-Affecting]	V, S, M	1 standard action	Close (25 ft. + 5 ft./2 levels)	1 round	Will negates	Yes	Humanoid creature of 4 HD or less loses next action	4 HD以下的類人生物失去下一個動作
+Daze Monster	怪物暈眩術	Brd 2, Sor/Wiz 2	Enchantment (Compulsion) [Mind-Affecting]	V, S, M	1 standard action	Medium (100 ft. + 10 ft./level)	1 round	Will negates	Yes	Living creature of 6 HD or less loses next action	6 HD以下的活生物失去下一個動作
+Death Knell	死亡喪鐘	Clr 2, Death 2	Necromancy [Death, Evil]	V, S	1 standard action	Touch	Instantaneous/10 minutes per HD of subject; see text	Will negates	Yes	Kills dying creature; you gain 1d8 temporary hp, +2 to Str, and +1 level	殺死瀕死生物；你獲得1d8暫時生命值、力量+2、等級+1
+Death Ward	防死結界	Clr 4, Death 4, Drd 5, Pal 4	Necromancy	V, S, DF	1 standard action	Touch	1 min./level	Will negates (harmless)	Yes (harmless)	Grants immunity to death spells and negative energy effects	免疫死亡法術與負能量效果
+Deathwatch	觀命術	Clr 1	Necromancy [Evil]	V, S	1 standard action	30 ft.	10 min./level	None	No	Reveals how near death subjects within 30 ft. are	揭示30 呎內的目標離死亡多近
+Deep Slumber	沉睡術	Brd 3, Sor/Wiz 3	Enchantment (Compulsion) [Mind-Affecting]	V, S, M	1 round	Close (25 ft. + 5 ft./2 levels)	1 min./level	Will negates	Yes	Puts 10 HD of creatures to sleep	使10 HD的生物陷入睡眠
+Deeper Darkness	深幽黑暗術	Clr 3	Evocation [Darkness]	V, M/DF	1 standard action	Touch	One day/level (D)	None	No	Object sheds supernatural shadow in 60-ft. radius	物體散發半徑60 呎的超自然陰影
+Delay Poison	減緩毒性	Brd 2, Clr 2, Drd 2, Pal 2, Rgr 1	Conjuration (Healing)	V, S, DF	1 standard action	Touch	1 hour/level	Fortitude negates (harmless)	Yes (harmless)	Stops poison from harming subject for 1 hour/ level	阻止毒素傷害目標，每級1小時
+Delayed Blast Fireball	延遲爆裂火球	Sor/Wiz 7	Evocation [Fire]	V, S, M	1 standard action	Long (400 ft. + 40 ft./level)	5 rounds or less; see text	Reflex half	Yes	1d6/level fire damage; you can postpone blast for 5 rounds	每級1d6火焰傷害；可延後5輪爆炸
+Demand	短訊暗示	Sor/Wiz 8	Enchantment (Compulsion) [Mind-Affecting]	V, S, M/DF	10 minutes	See text	1 round; see text	Will partial	Yes	As sending, plus you can send suggestion	如短訊術，另可傳送暗示
+Desecrate	褻瀆術	Clr 2, Evil 2	Evocation [Evil]	V, S, M, DF	1 standard action	Close (25 ft. + 5 ft./2 levels)	2 hours/level	None	Yes	Fills area with negative energy, making undead stronger	使區域充滿負能量，強化不死生物
+Destruction	灰飛煙滅	Clr 7, Death 7	Necromancy [Death]	V, S, F	1 standard action	Close (25 ft. + 5 ft./2 levels)	Instantaneous	Fortitude partial	Yes	Kills subject and destroys remains	殺死目標並摧毀遺體
+Detect Animals or Plants	偵測動植物	Drd 1, Rgr 1	Divination	V, S	1 standard action	Long (400 ft. + 40 ft./level)	Concentration, up to 10 min./level (D)	None	No	Detects kinds of animals or plants	偵測特定種類的動物或植物
+Detect Chaos	偵測混亂	Clr 1	Divination	V, S, DF	1 standard action	60 ft.	Concentration, up to 10 min./ level (D)	None	No	Reveals creatures, spells, or objects of selected alignment	揭示所選陣營的生物、法術或物體
+Detect Evil	偵測邪惡	Clr 1	Divination	V, S, DF	1 standard action	60 ft.	Concentration, up to 10 min./ level (D)	None	No	Reveals creatures, spells, or objects of selected alignment	揭示所選陣營的生物、法術或物體
+Detect Good	偵測善良	Clr 1	Divination	V, S, DF	1 standard action	60 ft.	Concentration, up to 10 min./ level (D)	None	No	Reveals creatures, spells, or objects of selected alignment	揭示所選陣營的生物、法術或物體
+Detect Law	偵測守序	Clr 1	Divination	V, S, DF	1 standard action	60 ft.	Concentration, up to 10 min./ level (D)	None	No	Reveals creatures, spells, or objects of selected alignment	揭示所選陣營的生物、法術或物體
+Detect Magic	偵測魔法	Brd 0, Clr 0, Drd 0, Sor/Wiz 0	Divination	V, S	1 standard action	60 ft.	Concentration, up to 1 min./level (D)	None	No	Detects spells and magic items within 60 ft	偵測60 呎內的法術與魔法物品
+Detect Poison	偵測毒性	Clr 0, Drd 0, Pal 1, Rgr 1, Sor/Wiz 0	Divination	V, S	1 standard action	Close (25 ft. + 5 ft./2 levels)	Instantaneous	None	No	Detects poison in one creature or object	偵測一個生物或物體是否帶毒
+Detect Scrying	偵測探知	Brd 4, Sor/Wiz 4	Divination	V, S, M	1 standard action	40 ft.	24 hours	None	No	Alerts you of magical eavesdropping	有人以魔法竊探時警示你
+Detect Secret Doors	偵測密門	Brd 1, Knowledge 1, Sor/Wiz 1	Divination	V, S	1 standard action	60 ft.	Concentration, up to 1 min./level (D)	None	No	Reveals hidden doors within 60 ft	揭示60 呎內的隱藏門
+Detect Snares and Pits	偵測陷阱	Drd 1, Rgr 1	Divination	V, S	1 standard action	60 ft.	Concentration, up to 10 min./level (D)	None	No	Reveals natural or primitive traps	揭示天然或原始的陷阱
+Detect Thoughts	偵測思想	Brd 2, Knowledge 2, Sor/Wiz 2	Divination [Mind-Affecting]	V, S, F/DF	1 standard action	60 ft.	Concentration, up to 1 min./level (D)	Will negates; see text	No	Allows “listening” to surface thoughts	可「聆聽」表層思想
+Detect Undead	偵測不死生物	Clr 1, Pal 1, Sor/Wiz 1	Divination	V, S, M/DF	1 standard action	60 ft.	Concentration, up to 1 minute/ level (D)	None	No	Reveals undead within 60 ft	揭示60 呎內的不死生物
+Dictum	律言	Clr 7, Law 7	Evocation [Lawful, Sonic]	V	1 standard action	40 ft.	Instantaneous	None or Will negates; see text	Yes	Kills, paralyzes, slows, or deafens nonlawful subjects	使非守序目標死亡、麻痺、緩慢或耳聾
+Dimension Door	任意門	Brd 4, Sor/Wiz 4, Travel 4	Conjuration (Teleportation)	V	1 standard action	Long (400 ft. + 40 ft./level)	Instantaneous	None and Will negates (object)	No and Yes (object)	Teleports you short distance	將你傳送一小段距離
+Dimensional Anchor	次元錨	Clr 4, Sor/Wiz 4	Abjuration	V, S	1 standard action	Medium (100 ft. + 10 ft./level)	1 min./level	None	Yes (object)	Bars extradimensional movement	阻止跨次元移動
+Dimensional Lock	次元鎖	Clr 8, Sor/Wiz 8	Abjuration	V, S	1 standard action	Medium (100 ft. + 10 ft./level)	One day/level	None	Yes	Teleportation and interplanar travel blocked for one day/level	封鎖傳送與跨位面移動，每級一天
+Diminish Plants	植物凋零	Drd 3, Rgr 3	Transmutation	V, S, DF	1 standard action	See text	Instantaneous	None	No	Reduces size or blights growth of normal plants	縮小普通植物，或使其生長衰敗
+Discern Lies	測知謊言	Clr 4, Pal 3	Divination	V, S, DF	1 standard action	Close (25 ft. + 5 ft./2 levels)	Concentration, up to 1 round/level	Will negates	No	Reveals deliberate falsehoods	揭露蓄意的謊言
+Discern Location	感知位置	Clr 8, Knowledge 8, Sor/Wiz 8	Divination	V, S, DF	10 minutes	Unlimited	Instantaneous	None	No	Reveals exact location of creature or object	揭示生物或物體的確切位置
+Disguise Self	魔法易容	Brd 1, Sor/Wiz 1, Trickery 1	Illusion (Glamer)	V, S	1 standard action	Personal	10 min./level (D)			Changes your appearance	改變你的外貌
+Disintegrate	解離術	Destruction 7, Sor/Wiz 6	Transmutation	V, S, M/DF	1 standard action	Medium (100 ft. + 10 ft./level)	Instantaneous	Fortitude partial (object)	Yes	Makes one creature or object vanish	使一個生物或物體消失
+Dismissal	驅逐術	Clr 4, Sor/Wiz 5	Abjuration	V, S, DF	1 standard action	Close (25 ft. + 5 ft./2 levels)	Instantaneous	Will negates; see text	Yes	Forces a creature to return to native plane	迫使一個生物返回原生位面
+Dispel Chaos	反制混亂	Clr 5, Law 5, Pal 4	Abjuration [Lawful]	V, S, DF	1 standard action	Touch	1 round/level or until discharged, whichever comes first	See text	See text	+4 bonus against attacks by chaotic creatures	抵禦混亂生物的攻擊時獲得+4加值
+Dispel Evil	反制邪惡	Clr 5, Good 5, Pal 4	Abjuration [Good]	V, S, DF	1 standard action	Touch	1 round/level or until discharged, whichever comes first	See text	See text	+4 bonus against attacks by evil creatures	抵禦邪惡生物的攻擊時獲得+4加值
+Dispel Good	反制善良	Clr 5, Evil 5	Abjuration [Evil]	V, S, DF	1 standard action	Touch	1 round/level or until discharged, whichever comes first	See text	See text	+4 bonus against attacks	抵禦攻擊時獲得+4加值
+Dispel Law	反制守序	Chaos 5, Clr 5	Abjuration [Chaotic]	V, S, DF	1 standard action	Touch	1 round/level or until discharged, whichever comes first	See text	See text	+4 bonus against attacks	抵禦攻擊時獲得+4加值
+Dispel Magic	解除魔法	Brd 3, Clr 3, Drd 4, Magic 3, Pal 3, Sor/Wiz 3	Abjuration	V, S	1 standard action	Medium (100 ft. + 10 ft./level)	Instantaneous	None	No	Cancels magical spells and effects	取消魔法法術與效果
+Displacement	移位術	Brd 3, Sor/Wiz 3	Illusion (Glamer)	V, M	1 standard action	Touch	1 round/level (D)	Will negates (harmless)	Yes (harmless)	Attacks miss subject 50%	對目標的攻擊有50%機率失手
+Disrupt Undead	打擊不死生物	Sor/Wiz 0	Necromancy	V, S	1 standard action	Close (25 ft. + 5 ft./2 levels)	Instantaneous	None	Yes	Deals 1d6 damage to one undead	對一個不死生物造成1d6傷害
+Disrupting Weapon	瓦解武器	Clr 5	Transmutation	V, S	1 standard action	Touch	1 round/level	Will negates (harmless, object); see text	Yes (harmless, object)	Melee weapon destroys undead	近戰武器可摧毀不死生物
+Divination	預言術	Clr 4, Knowledge 4	Divination	V, S, M	10 minutes	Personal	Instantaneous			Provides useful advice for specific proposed actions	對打算採取的特定行動提供有用建議
+Divine Favor	神眷	Clr 1, Pal 1	Evocation	V, S, DF	1 standard action	Personal	1 minute			You gain +1 per three levels on attack and damage rolls	你的攻擊與傷害擲骰每3級+1
+Divine Power	神能	Clr 4, War 4	Evocation	V, S, DF	1 standard action	Personal	1 round/level			You gain attack bonus, +6 to Str, and 1 hp/level	你獲得攻擊加值、力量+6，以及每級1點生命值
+Dominate Animal	支配動物	Animal 3, Drd 3	Enchantment (Compulsion) [Mind-Affecting]	V, S	1 round	Close (25 ft. + 5 ft./2 levels)	1 round/level	Will negates	Yes	Subject animal obeys silent mental commands	目標動物服從無聲的心靈命令
+Dominate Monster	支配怪物	Sor/Wiz 9	Enchantment (Compulsion) [Mind-Affecting]	V, S	1 round	Close (25 ft. + 5 ft./2 levels)	One day/level	Will negates	Yes	As dominate person, but any creature	如支配人類，但可對任何生物施展
+Dominate Person	支配人類	Brd 4, Sor/Wiz 5	Enchantment (Compulsion) [Mind-Affecting]	V, S	1 round	Close (25 ft. + 5 ft./2 levels)	One day/level	Will negates	Yes	Controls humanoid telepathically	以心靈感應控制類人生物
+Doom	喪志術	Clr 1	Necromancy [Fear, Mind-Affecting]	V, S, DF	1 standard action	Medium (100 ft. + 10 ft./level)	1 min./level	Will negates	Yes	One subject takes –2 on attack rolls, damage rolls, saves, and checks	一個目標的攻擊檢定、傷害擲骰、豁免與檢定-2
+Dream	托夢法	Brd 5, Sor/Wiz 5	Illusion (Phantasm) [Mind-Affecting]	V, S	1 minute	Unlimited	See text	None	Yes	Sends message to anyone sleeping	傳訊給任何睡眠中的人
+Eagle’s Splendor	耀眼術	Brd 2, Clr 2, Pal 2, Sor/Wiz 2	Transmutation	V, S, M/DF	1 standard action	Touch	1 min./level	Will negates (harmless)	Yes	Subject gains +4 to Cha for 1 min./level	目標魅力+4，每級1分鐘
+Earthquake	地震術	Clr 8, Destruction 8, Drd 8, Earth 7	Evocation [Earth]	V, S, DF	1 standard action	Long (400 ft. + 40 ft./level)	1 round	See text	No	Intense tremor shakes 80-ft.-radius	劇烈震動撼動半徑80 呎的範圍
+Elemental Swarm	元素戰隊	Air 9, Drd 9, Earth 9, Fire 9, Water 9	Conjuration (Summoning) [see text]	V, S	10 minutes	Medium (100 ft. + 10 ft./level)	10 min./level (D)	None	No	Summons multiple elementals	召喚多個元素生物
+Endure Elements	忍受元素傷害	Clr 1, Drd 1, Pal 1, Rgr 1, Sor/Wiz 1, Sun 1	Abjuration	V, S	1 standard action	Touch	24 hours	Will negates (harmless)	Yes (harmless)	Exist comfortably in hot or cold environments	在炎熱或寒冷的環境中安然自處
+Energy Drain	吸能術	Clr 9, Sor/Wiz 9	Necromancy	V, S	1 standard action	Close (25 ft. + 5 ft./2 levels)	Instantaneous	Fortitude partial; see text for enervation	Yes	Subject gains 2d4 negative levels	目標獲得2d4個負向等級
+Enervation	弱能術	Sor/Wiz 4	Necromancy	V, S	1 standard action	Close (25 ft. + 5 ft./2 levels)	Instantaneous	None	Yes	Subject gains 1d4 negative levels	目標獲得1d4個負向等級
+Enlarge Person	變巨術	Sor/Wiz 1, Strength 1	Transmutation	V, S, M	1 round	Close (25 ft. + 5 ft./2 levels)	1 min./level (D)	Fortitude negates	Yes	Humanoid creature doubles in size	類人生物體型加倍
+Entangle	糾纏術	Drd 1, Plant 1, Rgr 1	Transmutation	V, S, DF	1 standard action	Long (400 ft. + 40 ft./level)	1 min./level (D)	Reflex partial; see text	No	Plants entangle everyone in 40-ft.-radius	植物糾纏半徑40 呎內的所有人
+Enthrall	注目術	Brd 2, Clr 2	Enchantment (Charm) [Language Dependent, Mind-Affecting, Sonic]	V, S	1 round	Medium (100 ft. + 10 ft./level)	1 hour or less	Will negates; see text	Yes	Captivates all within 100 ft. + 10 ft./level	迷住100 呎（每級+10 呎）內的所有人
+Entropic Shield	熵光護盾	Clr 1, Luck 1	Abjuration	V, S	1 standard action	Personal	1 min./level (D)			Ranged attacks against you have 20% miss chance	對你的遠程攻擊有20%失手機率
+Erase	抹消術	Brd 1, Sor/Wiz 1	Transmutation	V, S	1 standard action	Close (25 ft. + 5 ft./2 levels)	Instantaneous	See text	No	Mundane or magical writing vanishes	使普通或魔法文字消失
+Ethereal Jaunt	幻化靈體	Clr 7, Sor/Wiz 7	Transmutation	V, S	1 standard action	Personal	1 round/level (D)			You become ethereal for 1 round/level	你化為靈體，每級1輪
+Etherealness	同遊靈界	Clr 9, Sor/Wiz 9	Transmutation	V, S	1 standard action	Touch; see text	1 min./level (D)		Yes	Travel to Ethereal Plane with companions	與同伴一同前往靈界
+Expeditious Retreat	腳底抹油	Brd 1, Sor/Wiz 1	Transmutation	V, S	1 standard action	Personal	1 min./level (D)			Your speed increases by 30 ft	你的速度增加30 呎
+Explosive Runes	爆裂符文	Sor/Wiz 3	Abjuration [Force]	V, S	1 standard action	Touch	Permanent until discharged (D)	See text	Yes	Deals 6d6 damage when read	被閱讀時造成6d6傷害
+Eyebite	懾心目光	Brd 6, Sor/Wiz 6	Necromancy [Evil]	V, S	1 standard action	Close (25 ft. + 5 ft./2 levels)	1 round per three levels; see text	Fortitude negates	Yes	Target becomes panicked, sickened, and comatose	目標恐慌、噁心並昏迷
+Fabricate	鬼斧神工	Sor/Wiz 5	Transmutation	V, S, M	See text	Close (25 ft. + 5 ft./2 levels)	Instantaneous	None	No	Transforms raw materials into finished items	將原料變為成品
+Faerie Fire	妖火	Drd 1	Evocation [Light]	V, S, DF	1 standard action	Long (400 ft. + 40 ft./level)	1 min./level (D)	None	Yes	Outlines subjects with light, canceling blur, concealment, and the like	以光勾勒目標輪廓，抵銷朦朧術、隱蔽等效果
+False Life	偽造生命	Sor/Wiz 2	Necromancy	V, S, M	1 standard action	Personal	1 hour/level or until discharged; see text			Gain 1d10 temporary hp +1/level (max +10)	獲得1d10暫時生命值，每級+1（最多+10）
+False Vision	防範探知	Brd 5, Sor/Wiz 5, Trickery 5	Illusion (Glamer)	V, S, M	1 standard action	Touch	1 hour/level (D)	None	No	Fools scrying with an illusion	以幻覺欺騙探知
+Fear	恐懼術	Brd 3, Sor/Wiz 4	Necromancy [Fear, Mind-Affecting]	V, S, M	1 standard action	30 ft.	1 round/level or 1 round; see text	Will partial	Yes	Subjects within cone flee for 1 round/level	錐形範圍內的目標逃跑，每級1輪
+Feather Fall	羽落術	Brd 1, Sor/Wiz 1	Transmutation	V	1 free action	Close (25 ft. + 5 ft./2 levels)	Until landing or 1 round/level	Will negates (harmless) or Will negates (object)	Yes (object)	Objects or creatures fall slowly	物體或生物緩慢落下
+Feeblemind	弱智術	Sor/Wiz 5	Enchantment (Compulsion) [Mind-Affecting]	V, S, M	1 standard action	Medium (100 ft. + 10 ft./level)	Instantaneous	Will negates; see text	Yes	Subject’s Int and Cha drop to 1	目標的智力與魅力降至1
+Find Traps	尋找陷阱	Clr 2	Divination	V, S	1 standard action	Personal	1 min./level			Notice traps as a rogue does	如遊蕩者般察覺陷阱
+Find the Path	尋找捷徑	Brd 6, Clr 6, Drd 6, Knowledge 6, Travel 6	Divination	V, S, F	3 rounds	Personal or touch	10 min./level	None or Will negates (harmless)	No or Yes (harmless)	Shows most direct way to a location	顯示前往某地最直接的路
+Finger of Death	死亡一指	Drd 8, Sor/Wiz 7	Necromancy [Death]	V, S	1 standard action	Close (25 ft. + 5 ft./2 levels)	Instantaneous	Fortitude partial	Yes	Kills one subject	殺死一個目標
+Fire Seeds	火種術	Drd 6, Fire 6, Sun 6	Conjuration (Creation) [Fire]	V, S, M	1 standard action	Touch	10 min./level or until used	None or Reflex half; see text	No	Acorns and berries become grenades and bombs	橡實與漿果變成手榴彈與炸彈
+Fire Shield	火焰護盾	Fire 5, Sor/Wiz 4, Sun 4	Evocation [Fire or Cold]	V, S, M/DF	1 standard action	Personal	1 round/level (D)			Creatures attacking you take fire damage; you’re protected from heat or cold	攻擊你的生物受到火焰傷害；你受到保護，不受高溫或寒冷侵害
+Fire Storm	火焰風暴	Clr 8, Drd 7, Fire 7	Evocation [Fire]	V, S	1 round	Medium (100 ft. + 10 ft./level)	Instantaneous	Reflex half	Yes	Deals 1d6/level fire damage	造成每級1d6火焰傷害
+Fire Trap	火焰陷阱	Drd 2, Sor/Wiz 4	Abjuration [Fire]	V, S, M	10 minutes	Touch	Permanent until discharged (D)	Reflex half; see text	Yes	Opened object deals 1d4 +1/level damage	被打開的物體造成1d4傷害，每級+1
+Fireball	火球術	Sor/Wiz 3	Evocation [Fire]	V, S, M	1 standard action	Long (400 ft. + 40 ft./level)	Instantaneous	Reflex half	Yes	1d6 damage per level, 20-ft. radius	每級1d6傷害，半徑20 呎
+Flame Arrow	火焰箭	Sor/Wiz 3	Transmutation [Fire]	V, S, M	1 standard action	Close (25 ft. + 5 ft./2 levels)	10 min./level	None	No	Arrows deal +1d6 fire damage	箭矢附加+1d6火焰傷害
+Flame Blade	火焰刀	Drd 2	Evocation [Fire]	V, S, DF	1 standard action	0 ft.	1 min./level (D)	None	Yes	Touch attack deals 1d8 +1/two levels damage	接觸攻擊造成1d8傷害，每2級+1
+Flame Strike	焰擊術	Clr 5, Drd 4, Sun 5, War 5	Evocation [Fire]	V, S, DF	1 standard action	Medium (100 ft. + 10 ft./level)	Instantaneous	Reflex half	Yes	Smite foes with divine fire (1d6/level damage)	以神火重擊敵人（每級1d6傷害）
+Flaming Sphere	熾焰法球	Drd 2, Sor/Wiz 2	Evocation [Fire]	V, S, M/DF	1 standard action	Medium (100 ft. + 10 ft./level)	1 round/level	Reflex negates	Yes	Creates rolling ball of fire, 2d6 damage, lasts 1 round/level	造出滾動的火球，2d6傷害，每級1輪
+Flare	閃光術	Brd 0, Drd 0, Sor/Wiz 0	Evocation [Light]	V	1 standard action	Close (25 ft. + 5 ft./2 levels)	Instantaneous	Fortitude negates	Yes	Dazzles one creature (–1 on attack rolls)	使一個生物目眩（攻擊檢定-1）
+Flesh to Stone	石化術	Sor/Wiz 6	Transmutation	V, S, M	1 standard action	Medium (100 ft. + 10 ft./level)	Instantaneous	Fortitude negates	Yes	Turns subject creature into statue	將目標生物變成石像
+Floating Disk	飄浮碟	Sor/Wiz 1	Evocation [Force]	V, S, M	1 standard action	Close (25 ft. + 5 ft./2 levels)	1 hour/level	None	No	Creates 3-ft.-diameter horizontal disk that holds 100 lb./level	造出直徑3 呎的水平圓盤，每級可承載100磅
+Fly	飛行術	Sor/Wiz 3, Travel 3	Transmutation	V, S, F/DF	1 standard action	Touch	1 min./level	Will negates (harmless)	Yes (harmless)	Subject flies at speed of 60 ft	目標以60 呎的速度飛行
+Fog Cloud	雲霧術	Drd 2, Sor/Wiz 2, Water 2	Conjuration (Creation)	V, S	1 standard action	Medium (100 ft. + 10 ft. level)	10 min./level	None	No	Fog obscures vision	霧氣遮蔽視線
+Forbiddance	禁制術	Clr 6	Abjuration	V, S, M, DF	6 rounds	Medium (100 ft. + 10 ft./level)	Permanent	See text	Yes	Blocks planar travel, damages creatures of different alignment	阻擋位面旅行，傷害不同陣營的生物
+Forcecage	魔力監牢	Sor/Wiz 7	Evocation [Force]	V, S, M	1 standard action	Close (25 ft. + 5 ft./2 levels)	2 hours/level (D)	None	No	Cube or cage of force imprisons all inside	力場方塊或牢籠囚禁其中的一切
+Forceful Hand	飛擊掌	Sor/Wiz 6	Evocation [Force]	V, S, F	1 standard action	Medium (100 ft. + 10 ft./level)	1 round/level (D)	None	Yes	Hand pushes creatures away	巨手推開生物
+Foresight	預警術	Drd 9, Knowledge 9, Sor/Wiz 9	Divination	V, S, M/DF	1 standard action	Personal or touch	10 min./level	None or Will negates (harmless)	No or Yes (harmless)	“Sixth sense” warns of impending danger	「第六感」警示即將來臨的危險
+Fox’s Cunning	巧智術	Brd 2, Sor/Wiz 2	Transmutation	V, S, M/DF	1 standard action	Touch	1 min./level	Will negates (harmless)	Yes	Subject gains +4 to Int for 1 min./level	目標智力+4，每級1分鐘
+Freedom	解錮術	Sor/Wiz 9	Abjuration	V, S	1 standard action	Close (25 ft. + 5 ft./2 levels) or see text	Instantaneous	Will negates (harmless)	Yes	Releases creature from imprisonment	將生物從囚禁中釋放
+Freedom of Movement	動作自如	Brd 4, Clr 4, Drd 4, Luck 4, Rgr 4	Abjuration	V, S, M, DF	1 standard action	Personal or touch	10 min./level	Will negates (harmless)	Yes (harmless)	Subject moves normally despite impediments	目標不受阻礙，正常移動
+Freezing Sphere	冰凍法球	Sor/Wiz 6	Evocation [Cold]	V, S, F	1 standard action	Long (400 ft. + 40 ft./level)	Instantaneous or 1 round/level; see text	Reflex half; see text	Yes	Freezes water or deals cold damage	凍結水體，或造成寒冷傷害
+Gaseous Form	氣化形體	Air 3, Brd 3, Sor/Wiz 3	Transmutation	S, M/DF	1 standard action	Touch	2 min./level (D)	None	No	Subject becomes insubstantial and can fly slowly	目標的身體變得虛渺，可緩慢飛行
+Gate	異界之門	Clr 9, Sor/Wiz 9	Conjuration (Creation or Calling)	V, S, XP; see text	1 standard action	Medium (100 ft. + 10 ft./level)	Instantaneous or concentration (up to 1 round/level); see text	None	No	Connects two planes for travel or summoning	連接兩個位面，供通行或召喚
+Geas/Quest	指使術	Brd 6, Clr 6, Sor/Wiz 6	Enchantment (Compulsion) [Language-Dependent, Mind-Affecting]	V	10 minutes	Close (25 ft. + 5 ft./2 levels)	One day/level or until discharged (D)	None	Yes	As lesser geas, plus it affects any creature	同次級指使術，但可影響任何生物
+Gentle Repose	遺體防腐	Clr 2, Sor/Wiz 3	Necromancy	V, S, M/DF	1 standard action	Touch	One day/level	Will negates (object)	Yes (object)	Preserves one corpse	保存一具屍體
+Ghost Sound	幻音術	Brd 0, Sor/Wiz 0	Illusion (Figment)	V, S, M	1 standard action	Close (25 ft. + 5 ft./2 levels)	1 round/level (D)	Will disbelief (if interacted with)	No	Figment sounds	產生虛假的聲響
+Ghoul Touch	食屍鬼之觸	Sor/Wiz 2	Necromancy	V, S, M	1 standard action	Touch	1d6+2 rounds	Fortitude negates	Yes	Paralyzes one subject, which exudes stEnch	麻痺一個目標，並使其散發惡臭
+Giant Vermin	巨蟲術	Clr 4, Drd 4	Transmutation	V, S, DF	1 standard action	Close (25 ft. + 5 ft./2 levels)	1 min./level	None	Yes	Turns centipedes, scorpions, or spiders into giant vermin	將蜈蚣、蠍子或蜘蛛變成巨型害蟲
+Glibness	舌燦蓮花	Brd 3	Transmutation	S	1 standard action	Personal	10 min./level (D)			You gain +30 bonus on Bluff checks, and your lies can escape magical discernment	唬騙檢定獲得+30加值，謊言可逃過魔法辨識
+Glitterdust	閃光塵	Brd 2, Sor/Wiz 2	Conjuration (Creation)	V, S, M	1 standard action	Medium (100 ft. + 10 ft./level)	1 round/level	Will negates (blinding only)	No	Blinds creatures, outlines invisible creatures	使生物目盲，並顯現隱形生物的輪廓
+Globe of Invulnerability	法術無效結界	Sor/Wiz 6	Abjuration	V, S, M	1 standard action	10 ft.	1 round/level (D)	None	No	As lesser globe of invulnerability, plus 4th-level spell effects	同次級法術無效結界，並可阻擋4級法術效果
+Glyph of Warding	守衛結界	Clr 3	Abjuration	V, S, M	10 minutes	Touch	Permanent until discharged (D)	See text	No (object) and Yes; see text	Inscription harms those who pass it	銘文會傷害通過的人
+Good Hope	滿懷希望	Brd 3	Enchantment (Compulsion) [Mind-Affecting]	V, S	1 standard action	Medium (100 ft. + 10 ft./level)	1 min./level	Will negates (harmless)	Yes (harmless)	Subjects gain +2 on attack rolls, damage rolls, saves, and checks	目標的攻擊檢定、傷害擲骰、豁免與檢定+2
+Goodberry	神莓	Drd 1	Transmutation	V, S, DF	1 standard action	Touch	One day/level	None	Yes	2d4 berries each cure 1 hp (max 8 hp/24 hours)	2d4顆莓果，每顆治療1點生命值（每24小時最多8點）
+Grasping Hand	擒抱掌	Sor/Wiz 7, Strength 7	Evocation [Force]	V, S, F/DF	1 standard action	Medium (100 ft. + 10 ft./level)	1 round/level (D)	None	Yes	Hand provides cover, pushes, or grapples	巨手可提供掩蔽、推擠或擒抱
+Grease	油膩術	Brd 1, Sor/Wiz 1	Conjuration (Creation)	V, S, M	1 standard action	Close (25 ft. + 5 ft./2 levels)	1 round/level (D)	See text	No	Makes 10-ft. square or one object slippery	使10 呎見方的區域或一件物體變得滑溜
+Greater Arcane Sight	高等秘眼通	Sor/Wiz 7	Divination	V, S	1 standard action	Personal	1 min./level (D)			As arcane sight, but also reveals magic effects on creatures and objects	同秘眼通，並可看出生物與物體上的魔法效果
+Greater Command	高等命令術	Clr 5	Enchantment (Compulsion) [Language-Dependent, Mind-Affecting]	V	1 standard action	Close (25 ft. + 5 ft./2 levels)	1 round/level	Will negates	Yes	As command, but affects one subject/level	同命令術，但每級影響一個目標
+Greater Dispel Magic	高等解除魔法	Brd 5, Clr 6, Drd 6, Sor/Wiz 6	Abjuration	V, S	1 standard action	Medium (100 ft. + 10 ft./level)	Instantaneous	None	No	As dispel magic, but +20 on check	同解除魔法，但檢定+20
+Greater Glyph of Warding	高等守衛結界	Clr 6	Abjuration	V, S, M	10 minutes	Touch	Permanent until discharged (D)	See text	No (object) and Yes; see text	As glyph of warding, but up to 10d8 damage or 6th-level spell	同守衛結界，但最高10d8傷害或6級法術
+Greater Heroism	高等英勇術	Brd 5, Sor/Wiz 6	Enchantment (Compulsion) [Mind-Affecting]	V, S	1 standard action	Touch	1 min./level	Will negates (harmless)	Yes (harmless)	Gives +4 bonus on attack rolls, saves, skill checks; immunity to fear; temporary hp	攻擊檢定、豁免、技能檢定獲得+4加值；免疫恐懼；獲得臨時生命值
+Greater Invisibility	高等隱形	Brd 4, Sor/Wiz 4	Illusion (Glamer)	V, S	1 standard action	Personal or touch	1 round/level (D)	Will negates (harmless)	Yes (harmless) or Yes (harmless, object)	As invisibility, but subject can attack and stay invisible	同隱形，但目標可攻擊並保持隱形
+Greater Magic Fang	高等魔爪	Drd 3, Rgr 3	Transmutation	V, S, DF	1 standard action	Close (25 ft. + 5 ft./2 levels)	1 hour/level	Will negates (harmless)	Yes (harmless)	One natural weapon of subject creature gets +1/four levels on attack and damage rolls (max +5)	目標的一件天生武器，每4級攻擊檢定與傷害擲骰+1（最多+5）
+Greater Magic Weapon	高等魔化武器	Clr 4, Pal 3, Sor/Wiz 3	Transmutation	V, S, M/DF	1 standard action	Close (25 ft. + 5 ft./2 levels)	1 hour/level	Will negates (harmless, object)	Yes (harmless, object)	+1 bonus/four levels (max +5)	每4級+1加值（最多+5）
+Greater Planar Ally	高等異界誓盟	Clr 8	Conjuration (Calling) [see text for lesser planar ally]	V, S, DF, XP	10 minutes	Close (25 ft. + 5 ft./2 levels)	Instantaneous	None	No	As lesser planar ally, but up to 18 HD	同次級異界誓盟，但最高18 HD
+Greater Planar Binding	高等異界誓縛	Sor/Wiz 8	Conjuration (Calling) [see text for lesser planar binding]	V, S	10 minutes	Close (25 ft. + 5 ft./2 levels); see text	Instantaneous	Will negates	No and Yes; see text	As lesser planar binding, but up to 18 HD	同次級異界誓縛，但最高18 HD
+Greater Prying Eyes	高等窺視魔眼	Sor/Wiz 8	Divination	V, S, M	1 minute	One mile	1 hour/level; see text (D)	None	No	As prying eyes, but eyes have true seeing	同窺視魔眼，但魔眼具有真實目光
+Greater Restoration	高等復原術	Clr 7	Conjuration (Healing)	V, S, XP	10 minutes	Touch	Instantaneous	Will negates (harmless)	Yes (harmless)	As restoration, plus restores all levels and ability scores	同復原術，並恢復所有等級與屬性值
+Greater Scrying	高等探知	Brd 6, Clr 7, Drd 7, Sor/Wiz 7	Divination (Scrying)	V, S	1 standard action	See text	1 hour/level	Will negates	Yes	As scrying, but faster and longer	同探知，但更快且更持久
+Greater Shadow Conjuration	高等幽影咒法術	Sor/Wiz 7	Illusion (Shadow)	V, S	1 standard action	See text	See text	Will disbelief (if interacted with); varies; see text	Yes; see text	As shadow conjuration, but up to 6th level and 60% real	同幽影咒法術，但最高6級，60%真實
+Greater Shadow Evocation	高等幽影塑能術	Sor/Wiz 8	Illusion (Shadow)	V, S	1 standard action	See text	See text	Will disbelief (if interacted with)	Yes	As shadow evocation, but up to 7th level and 60% real	同幽影塑能術，但最高7級，60%真實
+Greater Shout	高等咆哮術	Brd 6, Sor/Wiz 8	Evocation [Sonic]	V, S, F	1 standard action	60 ft.	Instantaneous	Fortitude partial or Reflex negates (object); see text	Yes (object)	Devastating yell deals 10d6 sonic damage; stuns creatures, damages objects	毀滅性的吼叫造成10d6音波傷害；震懾生物，損壞物體
+Greater Spell Immunity	高等法術免疫	Clr 8	Abjuration	V, S, DF	1 standard action	Touch	10 min./level	Will negates (harmless)	Yes (harmless)	As spell immunity, but up to 8th-level spells	同法術免疫，但最高可及8級法術
+Greater Teleport	高等傳送術	Sor/Wiz 7, Travel 7	Conjuration (Teleportation)	V	1 standard action	Personal and touch	Instantaneous	None and Will negates (object)	No and Yes (object)	As teleport, but no range limit and no off-target arrival	同傳送術，但無距離限制，也不會偏離目的地
+Guards and Wards	銅牆鐵壁	Sor/Wiz 6	Abjuration	V, S, M, F	30 minutes	Anywhere within the area to be warded	2 hours/level (D)	See text	See text	Array of magic effects protect area	以一系列魔法效果保護區域
+Guidance	神導術	Clr 0, Drd 0	Divination	V, S	1 standard action	Touch	1 minute or until discharged	Will negates (harmless)	Yes	+1 on one attack roll, saving throw, or skill check	一次攻擊檢定、豁免或技能檢定+1
+Gust of Wind	造風術	Drd 2, Sor/Wiz 2	Evocation [Air]	V, S	1 standard action	60 ft.	1 round	Fortitude negates	Yes	Blows away or knocks down smaller creatures	吹走或吹倒體型較小的生物
+Hallow	聖居	Clr 5, Drd 5	Evocation [Good]	V, S, M, DF	24 hours	Touch	Instantaneous	See text	See text	Designates location as holy	將地點定為聖地
+Hallucinatory Terrain	幻景	Brd 4, Sor/Wiz 4	Illusion (Glamer)	V, S, M	10 minutes	Long (400 ft. + 40 ft./level)	2 hours/level (D)	Will disbelief (if interacted with)	No	Makes one type of terrain appear like another (field into forest, or the like)	使一種地形看似另一種（如田野變森林之類）
+Halt Undead	不死生物定身術	Sor/Wiz 3	Necromancy	V, S, M	1 standard action	Medium (100 ft. + 10 ft./level)	1 round/level	Will negates (see text)	Yes	Immobilizes undead for 1 round/level	使不死生物無法移動，每級1輪
+Harm	重傷術	Clr 6, Destruction 6	Necromancy	V, S	1 standard action	Touch	Instantaneous	Will half; see text	Yes	Deals 10 points/level damage to target	對目標造成每級10點傷害
+Haste	加速術	Brd 3, Sor/Wiz 3	Transmutation	V, S, M	1 standard action	Close (25 ft. + 5 ft./2 levels)	1 round/level	Fortitude negates (harmless)	Yes (harmless)	One creature/level moves faster, +1 on attack rolls, AC, and Reflex saves	每級一個生物，移動加快，攻擊檢定、AC與反射豁免+1
+Heal	醫療術	Clr 6, Drd 7, Healing 6	Conjuration (Healing)	V, S	1 standard action	Touch	Instantaneous	Will negates (harmless)	Yes (harmless)	Cures 10 points/level of damage, all diseases and mental conditions	每級治療10點傷害，並治癒所有疾病與精神異常
+Heal Mount	醫療坐騎	Pal 3	Conjuration (Healing)	V, S	1 standard action	Touch	Instantaneous	Will negates (harmless)	Yes (harmless)	As heal on warhorse or other special mount	同醫療術，用於戰馬或其他特殊坐騎
+Heat Metal	灼熱金屬	Drd 2, Sun 2	Transmutation [Fire]	V, S, DF	1 standard action	Close (25 ft. + 5 ft./2 levels)	7 rounds	Will negates (object)	Yes (object)	Make metal so hot it damages those who touch it	使金屬熾熱到會傷害觸碰者
+Helping Hand	幻影手	Clr 3	Evocation	V, S, DF	1 standard action	5 miles	1 hour/level	None	No	Ghostly hand leads subject to you	幽靈般的手將目標引領到你身邊
+Heroes’ Feast	英雄宴	Brd 6, Clr 6	Conjuration [Creation]	V, S, DF	10 minutes	Close (25 ft. + 5 ft./2 levels)	1 hour plus 12 hours; see text	None	No	Food for one creature/level cures and grants combat bonuses	每級供一個生物享用的食物，可治療並提供戰鬥加值
+Heroism	英勇術	Brd 2, Sor/Wiz 3	Enchantment (Compulsion) [Mind-Affecting]	V, S	1 standard action	Touch	10 min./level	Will negates (harmless)	Yes (harmless)	Gives +2 on attack rolls, saves, skill checks	攻擊檢定、豁免、技能檢定+2
+Hide From Animals	躲避動物	Drd 1, Rgr 1	Abjuration	S, DF	1 standard action	Touch	10 min./level (D)	Will negates (harmless)	Yes	Animals can’t perceive one subject/level	動物無法察覺目標，每級一個目標
+Hide From Undead	躲避不死生物	Clr 1	Abjuration	V, S, DF	1 standard action	Touch	10 min./level (D)	Will negates (harmless); see text	Yes	Undead can’t perceive one subject/level	不死生物無法察覺目標，每級一個目標
+Hideous Laughter	狂笑術	Brd 1, Sor/Wiz 2	Enchantment (Compulsion) [Mind-Affecting]	V, S, M	1 standard action	Close (25 ft. + 5 ft./2 levels)	1 round/level	Will negates	Yes	Subject loses actions for 1 round/ level	目標失去動作，每級1輪
+Hold Animal	動物定身術	Animal 2, Drd 2, Rgr 2	Enchantment (Compulsion) [Mind-Affecting]	V, S	1 standard action	Medium (100 ft. + 10 ft./level)	1 round/level (D); see text	Will negates; see text	Yes	Paralyzes one animal for 1 round/level	麻痺一隻動物，每級1輪
+Hold Monster	怪物定身術	Brd 4, Law 6, Sor/Wiz 5	Enchantment (Compulsion) [Mind-Affecting]	V, S, M/DF	1 standard action	Medium (100 ft. + 10 ft./level)	1 round/level (D); see text	Will negates; see text	Yes	As hold person, but any creature	同人類定身術，但可影響任何生物
+Hold Person	人類定身術	Brd 2, Clr 2, Sor/Wiz 3	Enchantment (Compulsion) [Mind-Affecting]	V, S, F/DF	1 standard action	Medium (100 ft. + 10 ft./level)	1 round/level (D); see text	Will negates; see text	Yes	Paralyzes one humanoid for 1 round/level	麻痺一個類人生物，每級1輪
+Hold Portal	封門術	Sor/Wiz 1	Abjuration		1 standard action	Medium (100 ft. + 10 ft./level)	1 min./level (D)	None	No	Holds door shut	使門保持緊閉
+Holy Aura	聖潔靈光	Clr 8, Good 8	Abjuration [Good]	V, S, F	1 standard action	20 ft.	1 round/level (D)	See text	Yes (harmless)	+4 to AC, +4 resistance, and SR 25 against evil spells	對抗邪惡法術，AC+4、抗力+4、法術抗力25
+Holy Smite	聖光擊	Good 4	Evocation [Good]	V, S	1 standard action	Medium (100 ft. + 10 ft./level)	Instantaneous (1 round); see text	Will partial; see text	Yes	Damages and blinds evil creatures (1d8 damage/2 levels)	傷害邪惡生物並使其目盲（每2級1d8傷害）
+Holy Sword	聖劍術	Pal 4	Evocation [Good]	V, S	1 standard action	Touch	1 round/level	None	No	Weapon becomes +5, deals +2d6 damage against evil	武器變為+5，對邪惡造成+2d6傷害
+Holy Word	聖言	Clr 7, Good 7	Evocation [Good, Sonic]	V	1 standard action	40 ft.	Instantaneous	None or Will negates; see text	Yes	Kills, paralyzes, blinds, or deafens nongood subjects	使非善良目標死亡、麻痺、目盲或耳聾
+Horrid Wilting	凋死術	Sor/Wiz 8, Water 8	Necromancy	V, S, M/DF	1 standard action	Long (400 ft. + 40 ft./level)	Instantaneous	Fortitude half	Yes	Deals 1d6/level damage within 30 ft	對30 呎內造成每級1d6傷害
+Hypnotic Pattern	催眠圖紋	Brd 2, Sor/Wiz 2	Illusion (Pattern) [Mind-Affecting]	V (Brd only), S, M; see text	1 standard action	Medium (100 ft. + 10 ft./level)	Concentration + 2 rounds	Will negates	Yes	Fascinates (2d4 + level) HD of creatures	使（2d4+等級）HD的生物迷魂
+Hypnotism	催眠術	Brd 1, Sor/Wiz 1	Enchantment (Compulsion) [Mind-Affecting]	V, S	1 round	Close (25 ft. + 5 ft./2 levels)	2d4 rounds (D)	Will negates	Yes	Fascinates 2d4 HD of creatures	使2d4 HD的生物迷魂
+Ice Storm	冰風暴	Drd 4, Sor/Wiz 4, Water 5	Evocation [Cold]	V, S, M/DF	1 standard action	Long (400 ft. + 40 ft./level)	1 full round	None	Yes	Hail deals 5d6 damage in cylinder 40 ft. across	冰雹在直徑40 呎的圓柱範圍內造成5d6傷害
+Identify	鑑定術	Brd 1, Magic 2, Sor/Wiz 1	Divination	V, S, M/DF	1 hour	Touch	Instantaneous	None	No	Determines properties of magic item	判定魔法物品的特性
+Illusory Script	迷幻手稿	Brd 3, Sor/Wiz 3	Illusion (Phantasm) [Mind-Affecting]	V, S, M	1 minute or longer; see text	Touch	One day/level (D)	Will negates; see text	Yes	Only intended reader can decipher	只有指定的讀者能解讀
+Illusory Wall	幻牆術	Sor/Wiz 4	Illusion (Figment)	V, S	1 standard action	Close (25 ft. + 5 ft./2 levels)	Permanent	Will disbelief (if interacted with)	No	Wall, floor, or ceiling looks real, but anything can pass through	牆、地板或天花板看似真實，但任何東西都能穿過
+Imbue with Spell Ability	法術灌輸	Clr 4, Magic 4	Evocation	V, S, DF	10 minutes	Touch	Permanent until discharged (D)	Will negates (harmless)	Yes (harmless)	Transfer spells to subject	將法術轉移給目標
+Implosion	內爆術	Clr 9, Destruction 9	Evocation	V, S	1 standard action	Close (25 ft. + 5 ft./2 levels)	Concentration (up to 4 rounds)	Fortitude negates	Yes	Kills one creature/round	每輪殺死一個生物
+Imprisonment	禁錮術	Sor/Wiz 9	Abjuration	V, S	1 standard action	Touch	Instantaneous	Will negates; see text	Yes	Entombs subject beneath the earth	將目標埋入地底
+Incendiary Cloud	焚雲術	Fire 8, Sor/Wiz 8	Conjuration (Creation) [Fire]	V, S	1 standard action	Medium (100 ft. + 10 ft./level)	1 round/level	Reflex half; see text	No	Cloud deals 4d6 fire damage/round	雲霧每輪造成4d6火焰傷害
+Inflict Critical Wounds	造成致命傷	Clr 4, Destruction 4	Necromancy	V, S	1 standard action	Touch	Instantaneous	Will half	Yes	Touch attack, 4d8 damage +1/level (max +20)	接觸攻擊，造成4d8傷害，每級+1（最多+20）
+Inflict Light Wounds	造成輕傷	Clr 1, Destruction 1	Necromancy	V, S	1 standard action	Touch	Instantaneous	Will half	Yes	Touch deals 1d8 damage +1/level (max +5)	接觸造成1d8傷害，每級+1（最多+5）
+Inflict Minor Wounds	造成小傷	Clr 0	Necromancy	V, S	1 standard action	Touch	Instantaneous	Will negates	Yes	Touch attack, 1 point of damage	接觸攻擊，造成1點傷害
+Inflict Moderate Wounds	造成中度傷	Clr 2	Necromancy	V, S	1 standard action	Touch	Instantaneous	Will half	Yes	Touch attack, 2d8 damage +1/level (max +10)	接觸攻擊，造成2d8傷害，每級+1（最多+10）
+Inflict Serious Wounds	造成重傷	Clr 3	Necromancy	V, S	1 standard action	Touch	Instantaneous	Will half	Yes	Touch attack, 3d8 damage +1/level (max +15)	接觸攻擊，造成3d8傷害，每級+1（最多+15）
+Insanity	奪魄術	Sor/Wiz 7	Enchantment (Compulsion) [Mind-Affecting]	V, S	1 standard action	Medium (100 ft. + 10 ft./level)	Instantaneous	Will negates	Yes	Subject suffers continuous confusion	目標持續困惑
+Insect Plague	疫病蟲群	Clr 5, Drd 5	Conjuration (Summoning)	V, S, DF	1 round	Long (400 ft. + 40 ft./level)	1 min./level	None	No	Locust swarms attack creatures	蝗蟲群攻擊生物
+Instant Summons	瞬間召喚	Sor/Wiz 7	Conjuration (Summoning)	V, S, M	1 standard action	See text	Permanent until discharged	None	No	Prepared object appears in your hand	預先準備的物體出現在你手中
+Interposing Hand	攔阻掌	Sor/Wiz 5	Evocation [Force]	V, S, F	1 standard action	Medium (100 ft. + 10 ft./level)	1 round/level (D)	None	Yes	Hand provides cover against one opponent	巨手提供掩蔽，阻擋一名對手
+Invisibility	隱形	Brd 2, Sor/Wiz 2, Trickery 2	Illusion (Glamer)	V, S, M/DF	1 standard action	Personal or touch	1 min./level (D)	Will negates (harmless) or Will negates (harmless, object)	Yes (harmless) or Yes (harmless, object)	Subject is invisible for 1 min./level or until it attacks	目標隱形，每級1分鐘，或直到其攻擊為止
+Invisibility Purge	消除隱形	Clr 3	Evocation	V, S	1 standard action	Personal	1 min./level (D)			Dispels invisibility within 5 ft./level	解除每級5 呎內的隱形
+Invisibility Sphere	隱形法球	Brd 3, Sor/Wiz 3	Illusion (Glamer)	V, S, M	1 standard action	Personal or touch	1 min./level (D)	Will negates (harmless) or Will negates (harmless, object)	Yes (harmless) or Yes (harmless, object)	Makes everyone within 10 ft. invisible	使10 呎內所有人隱形
+Iron Body	銅筋鐵骨	Earth 8, Sor/Wiz 8	Transmutation	V, S, M/DF	1 standard action	Personal	1 min./level (D)			Your body becomes living iron	你的身體變成活鐵
+Ironwood	金剛木	Drd 6	Transmutation	V, S, M	1 minute/lb. created	0 ft.	One day/level (D)	None	No	Magic wood is strong as steel	魔法木材堅硬如鋼
+Irresistible Dance	迷舞	Brd 6, Sor/Wiz 8	Enchantment (Compulsion) [Mind-Affecting]	V	1 standard action	Touch	1d4+1 rounds	None	Yes	Forces subject to dance	迫使目標跳舞
+Jump	跳躍術	Drd 1, Rgr 1, Sor/Wiz 1	Transmutation	V, S, M	1 standard action	Touch	1 min./level (D)	Will negates (harmless)	Yes	Subject gets bonus on Jump checks	目標的跳躍檢定獲得加值
+Keen Edge	利刃術	Sor/Wiz 3	Transmutation	V, S	1 standard action	Close (25 ft. + 5 ft./2 levels)	10 min./level	Will negates (harmless, object)	Yes (harmless, object)	Doubles normal weapon’s threat range	使普通武器的重擊範圍加倍
+Knock	敲擊術	Sor/Wiz 2	Transmutation	V	1 standard action	Medium (100 ft. + 10 ft./level)	Instantaneous; see text	None	No	Opens locked or magically sealed door	打開上鎖或以魔法封閉的門
+Know Direction	指北術	Brd 0, Drd 0	Divination	V, S	1 standard action	Personal	Instantaneous			You discern north	你能辨別北方
+Legend Lore	通曉傳奇	Brd 4, Knowledge 7, Sor/Wiz 6	Divination	V, S, M, F	See text	Personal	See text			Lets you learn tales about a person, place, or thing	讓你得知關於人物、地點或事物的傳說
+Lesser Confusion	次級困惑術	Brd 1	Enchantment (Compulsion) [Mind-Affecting]	V, S, DF	1 standard action	Close (25 ft. + 5 ft./2 levels)	1 round	Will negates	Yes	One creature is confused for 1 round	一個生物困惑1輪
+Lesser Geas	次級指使術	Brd 3, Sor/Wiz 4	Enchantment (Compulsion) [Language-Dependent, Mind-Affecting]	V	1 round	Close (25 ft. + 5 ft./2 levels)	One day/level or until discharged (D)	Will negates	Yes	Commands subject of 7 HD or less	命令7 HD以下的目標
+Lesser Globe of Invulnerability	次級法術無效結界	Sor/Wiz 4	Abjuration	V, S, M	1 standard action	10 ft.	1 round/level (D)	None	No	Stops 1st- through 3rd-level spell effects	阻擋1級至3級的法術效果
+Lesser Planar Ally	次級異界誓盟	Clr 4	Conjuration (Calling) [see text]	V, S, DF, XP	10 minutes	Close (25 ft. + 5 ft./2 levels)	Instantaneous	None	No	Exchange services with a 6 HD extraplanar creature	與一個來自異界的6 HD生物交換服務
+Lesser Planar Binding	次級異界誓縛	Sor/Wiz 5	Conjuration (Calling) [see text]	V, S	10 minutes	Close (25 ft. + 5 ft./2 levels); see text	Instantaneous	Will negates	No and Yes; see text	Traps extraplanar creature of 6 HD or less until it performs a task	困住來自異界的6 HD以下生物，直到其完成一項任務
+Lesser Restoration	次級復原術	Clr 2, Drd 2, Pal 1	Conjuration (Healing)	V, S	3 rounds	Touch	Instantaneous	Will negates (harmless)	Yes (harmless)	Dispels magical ability penalty or repairs 1d4 ability damage	解除魔法造成的屬性減值，或恢復1d4點屬性傷害
+Levitate	浮空術	Sor/Wiz 2	Transmutation	V, S, F	1 standard action	Personal or close (25 ft. + 5 ft./2 levels)	1 min./level (D)	None	No	Subject moves up and down at your direction	目標依你的指示上下移動
+Light	光亮術	Brd 0, Clr 0, Drd 0, Sor/Wiz 0	Evocation [Light]	V, M/DF	1 standard action	Touch	10 min./level (D)	None	No	Object shines like a torch	物體如火把般發光
+Lightning Bolt	閃電束	Sor/Wiz 3	Evocation [Electricity]	V, S, M	1 standard action	120 ft.	Instantaneous	Reflex half	Yes	Electricity deals 1d6/level damage	電擊造成每級1d6傷害
+Limited Wish	有限願望	Sor/Wiz 7	Universal	V, S, XP	1 standard action	See text	See text	None; see text	Yes	Alters reality—within spell limits	在法術限度內改變現實
+Liveoak	橡樹守衛	Drd 6	Transmutation	V, S	10 minutes	Touch	One day/level (D)	None	No	Oak becomes treant guardian	橡樹變成樹人守衛
+Locate Creature	生物定位術	Brd 4, Sor/Wiz 4	Divination	V, S, M	1 standard action	Long (400 ft. + 40 ft./level)	10 min./level	None	No	Indicates direction to familiar creature	指出熟悉生物的方向
+Locate Object	物品定位術	Brd 2, Clr 3, Sor/Wiz 2, Travel 2	Divination	V, S, F/DF	1 standard action	Long (400 ft. + 40 ft./level)	1 min./level	None	No	Senses direction toward object (specific or type)	感知物體的方向（特定物體或某類物體）
+Longstrider	神行術	Drd 1, Rgr 1, Travel 1	Transmutation	V, S, M	1 standard action	Personal	1 hour/level (D)			Your speed increases by 10 ft	你的速度增加10 呎
+Lullaby	瞌睡術	Brd 0	Enchantment (Compulsion) [Mind-Affecting]	V, S	1 standard action	Medium (100 ft. + 10 ft./level)	Concentration + 1 round/level (D)	Will negates	Yes	Makes subject drowsy; –5 on Spot and Listen checks, –2 on Will saves against sleep	使目標昏昏欲睡；偵察與聆聽檢定-5，對抗睡眠的意志豁免-2
+Mage Armor	法師護甲	Sor/Wiz 1	Conjuration (Creation) [Force]	V, S, F	1 standard action	Touch	1 hour/level (D)	Will negates (harmless)	No	Gives subject +4 armor bonus	目標獲得+4盔甲加值
+Mage Hand	法師幫手	Brd 0, Sor/Wiz 0	Transmutation	V, S	1 standard action	Close (25 ft. + 5 ft./2 levels)	Concentration	None	No	5-pound telekinesis	5磅的心靈遙控
+Mage’s Disjunction	法師裂解術	Magic 9, Sor/Wiz 9	Abjuration	V	1 standard action	Close (25 ft. + 5 ft./2 levels)	Instantaneous	Will negates (object)	No	Dispels magic, disenchants magic items	解除魔法，並使魔法物品失去魔力
+Mage’s Faithful Hound	法師忠犬	Sor/Wiz 5	Conjuration (Creation)	V, S, M	1 standard action	Close (25 ft. + 5 ft./2 levels)	1 hour/caster level or until discharged, then 1 round/caster level; see text	None	No	Phantom dog can guard, attack	魅影犬可守衛、攻擊
+Mage’s Lucubration	法師苦讀法	Wiz 6	Transmutation	V, S	1 standard action	Personal	Instantaneous			Wizard only. Recalls spell of 5th level or lower	限法師；喚回一個5級以下的法術
+Mage’s Magnificent Mansion	法師豪宅	Sor/Wiz 7	Conjuration (Creation)	V, S, F	1 standard action	Close (25 ft. + 5 ft./2 levels)	2 hours/level (D)	None	No	Door leads to extradimensional mansion	門通往異次元的豪宅
+Mage’s Private Sanctum	法師密室	Sor/Wiz 5	Abjuration	V, S, M	10 minutes	Close (25 ft. + 5 ft./2 levels)	24 hours (D)	None	No	Prevents anyone from viewing or scrying an area for 24 hours	24小時內防止任何人觀看或探知一個區域
+Mage’s Sword	法師之劍	Sor/Wiz 7	Evocation [Force]	V, S, F	1 standard action	Close (25 ft. + 5 ft./2 levels)	1 round/level (D)	None	Yes	Floating magic blade strikes opponents	漂浮的魔法劍刃攻擊對手
+Magic Aura	偽裝靈光	Brd 1, Magic 1, Sor/Wiz 1	Illusion (Glamer)	V, S, F	1 standard action	Touch	One day/level (D)	None; see text	No	Alters object’s magic aura	改變物體的魔法靈光
+Magic Circle Against Chaos	反混亂法陣	Clr 3, Law 3, Pal 3, Sor/Wiz 3	Abjuration [Lawful]	V, S, M/DF	1 standard action	Touch	10 min./level	Will negates (harmless)	No; see text	As protection from chaos, but 10-ft. radius and 10 min./level	同防護混亂，但半徑10 呎，每級10分鐘
+Magic Circle Against Evil	反邪惡法陣	Clr 3, Good 3, Pal 3, Sor/Wiz 3	Abjuration [Good]	V, S, M/DF	1 standard action	Touch	10 min./level	Will negates (harmless)	No; see text	As protection from evil, but 10-ft. radius and 10 min./level	同防護邪惡，但半徑10 呎，每級10分鐘
+Magic Circle Against Good	反善良法陣	Clr 3, Evil 3, Sor/Wiz 3	Abjuration [Evil]	V, S, M/DF	1 standard action	Touch	10 min./level	Will negates (harmless)	No; see text	As protection spells, but 10-ft. radius and 10 min./level	同各防護法術，但半徑10 呎，每級10分鐘
+Magic Circle Against Law	反守序法陣	Chaos 3, Clr 3, Sor/Wiz 3	Abjuration [Chaotic]	V, S, M/DF	1 standard action	Touch	10 min./level	Will negates (harmless)	No; see text	As protection spells, but 10-ft. radius and 10 min./level	同各防護法術，但半徑10 呎，每級10分鐘
+Magic Fang	魔爪	Drd 1, Rgr 1	Transmutation	V, S, DF	1 standard action	Touch	1 min./level	Will negates (harmless)	Yes (harmless)	One natural weapon of subject creature gets +1 on attack and damage rolls	目標的一件天生武器，攻擊檢定與傷害擲骰+1
+Magic Jar	魔魂壺	Sor/Wiz 5	Necromancy	V, S, F	1 standard action	Medium (100 ft. + 10 ft./level)	1 hour/level or until you return to your body	Will negates; see text	Yes	Enables possession of another creature	可附身於另一個生物
+Magic Missile	魔法飛彈	Sor/Wiz 1	Evocation [Force]	V, S	1 standard action	Medium (100 ft. + 10 ft./level)	Instantaneous	None	Yes	1d4+1 damage; +1 missile per two levels above 1st (max 5)	1d4+1傷害；超過1級後每2級+1枚飛彈（最多5枚）
+Magic Mouth	魔嘴	Brd 1, Sor/Wiz 2	Illusion (Glamer)	V, S, M	1 standard action	Close (25 ft. + 5 ft./2 levels)	Permanent until discharged	Will negates (object)	Yes (object)	Speaks once when triggered	觸發時說話一次
+Magic Stone	魔石術	Clr 1, Drd 1, Earth 1	Transmutation	V, S, DF	1 standard action	Touch	30 minutes or until discharged	Will negates (harmless, object)	Yes (harmless, object)	Three stones gain +1 on attack, deal 1d6 +1 damage	三顆石頭攻擊+1，造成1d6+1傷害
+Magic Vestment	魔化防具	Clr 3, Strength 3, War 3	Transmutation	V, S, DF	1 standard action	Touch	1 hour/level	Will negates (harmless, object)	Yes (harmless, object)	Armor or shield gains +1 enhancement per four levels	盔甲或盾牌每4級獲得+1增強加值
+Magic Weapon	魔化武器	Clr 1, Pal 1, Sor/Wiz 1, War 1	Transmutation	V, S, DF	1 standard action	Touch	1 min./level	Will negates (harmless, object)	Yes (harmless, object)	Weapon gains +1 bonus	武器獲得+1加值
+Major Creation	高等造物術	Sor/Wiz 5	Conjuration (Creation)	V, S, M	10 minutes	Close (25 ft. + 5 ft./2 levels)	See text	None	No	As minor creation, plus stone and metal	同次級造物術，並可造出石頭與金屬
+Major Image	高等幻影	Brd 3, Sor/Wiz 3	Illusion (Figment)	V, S, F	1 standard action	Long (400 ft. + 40 ft./level)	Concentration + 3 rounds	Will disbelief (if interacted with)	No	As silent image, plus sound, smell and thermal effects	同無聲幻影，並有聲音、氣味與溫度效果
+Make Whole	完全修復術	Clr 2	Transmutation	V, S	1 standard action	Close (25 ft. + 5 ft./2 levels)	Instantaneous	Will negates (harmless, object)	Yes (harmless, object)	Repairs an object	修復一件物體
+Mark of Justice	正義烙印	Clr 5, Pal 4	Necromancy	V, S, DF	10 minutes	Touch	Permanent; see text	None	Yes	Designates action that will trigger curse on subject	指定一項行為，做出即觸發目標身上的詛咒
+Mass Bear’s Endurance	集體堅韌術	Clr 6, Drd 6, Sor/Wiz 6	Transmutation	V, S, DF	1 standard action	Close (25 ft. + 5 ft./2 levels)	1 min./level	Will negates (harmless)	Yes	As bear’s endurance, affects one subject/ level	同堅韌術，每級影響一個目標
+Mass Bull’s Strength	集體蠻力術	Clr 6, Drd 6, Sor/Wiz 6	Transmutation	V, S, M/DF	1 standard action	Close (25 ft. + 5 ft./2 levels)	1 min./level	Will negates (harmless)	Yes (harmless)	As bull’s strength, affects one subject/level	同蠻力術，每級影響一個目標
+Mass Cat’s Grace	集體輕靈術	Brd 6, Drd 6, Sor/Wiz 6	Transmutation	V, S, M	1 standard action	Close (25 ft. + 5 ft./2 levels)	1 min./level	Will negates (harmless)	Yes	As cat’s grace, affects one subject/level	同輕靈術，每級影響一個目標
+Mass Charm Monster	集體魅惑怪物	Brd 6, Sor/Wiz 8	Enchantment (Charm) [Mind-Affecting]	V	1 standard action	Close (25 ft. + 5 ft./2 levels)	One day/level	Will negates	Yes	As charm monster, but all within 30 ft	同魅惑怪物，但影響30 呎內所有目標
+Mass Cure Critical Wounds	集體治療致命傷	Clr 8, Drd 9, Healing 8	Conjuration (Healing)	V, S	1 standard action	Close (25 ft. + 5 ft./2 levels)	Instantaneous	Will half (harmless) or Will half; see text	Yes (harmless) or Yes; see text	Cures 4d8 damage +1/level for many creatures	為多個生物治療4d8傷害，每級+1
+Mass Cure Light Wounds	集體治療輕傷	Brd 5, Clr 5, Drd 6, Healing 5	Conjuration (Healing)	V, S	1 standard action	Close (25 ft. + 5 ft./2 levels)	Instantaneous	Will half (harmless) or Will half; see text	Yes (harmless) or Yes; see text	Cures 1d8 damage +1/level for many creatures	為多個生物治療1d8傷害，每級+1
+Mass Cure Moderate Wounds	集體治療中度傷	Brd 6, Clr 6, Drd 7	Conjuration (Healing)	V, S	1 standard action	Close (25 ft. + 5 ft./2 levels)	Instantaneous	Will half (harmless) or Will half; see text	Yes (harmless) or Yes; see text	Cures 2d8 damage +1/level for many creatures	為多個生物治療2d8傷害，每級+1
+Mass Cure Serious Wounds	集體治療重傷	Clr 7, Drd 8	Conjuration (Healing)	V, S	1 standard action	Close (25 ft. + 5 ft./2 levels)	Instantaneous	Will half (harmless) or Will half; see text	Yes (harmless) or Yes; see text	Cures 3d8 damage +1/level for many creatures	為多個生物治療3d8傷害，每級+1
+Mass Eagle’s Splendor	集體耀眼術	Brd 6, Clr 6, Sor/Wiz 6	Transmutation	V, S, M/DF	1 standard action	Close (25 ft. + 5 ft./2 levels)	1 min./level	Will negates (harmless)	Yes	As eagle’s splendor, affects one subject/level	同耀眼術，每級影響一個目標
+Mass Enlarge Person	集體變巨術	Sor/Wiz 4	Transmutation	V, S, M	1 round	Close (25 ft. + 5 ft./2 levels)	1 min./level (D)	Fortitude negates	Yes	Enlarges several creatures	使數個生物變大
+Mass Fox’s Cunning	集體巧智術	Brd 6, Sor/Wiz 6	Transmutation	V, S, M/DF	1 standard action	Close (25 ft. + 5 ft./2 levels)	1 min./level	Will negates (harmless)	Yes	As fox’s cunning, affects one subject/level	同巧智術，每級影響一個目標
+Mass Heal	集體醫療術	Clr 9, Healing 9	Conjuration (Healing)	V, S	1 standard action	Close (25 ft. + 5 ft./2 levels)	Instantaneous	Will negates (harmless)	Yes (harmless)	As heal, but with several subjects	同醫療術，但有數個目標
+Mass Hold Monster	集體怪物定身術	Sor/Wiz 9	Enchantment (Compulsion) [Mind-Affecting]	V, S, F/DF	1 standard action	Medium (100 ft. + 10 ft./level)	1 round/level (D); see text	Will negates; see text	Yes	As hold monster, but all within 30 ft	同怪物定身術，但影響30 呎內所有目標
+Mass Hold Person	集體人類定身術	Sor/Wiz 7	Enchantment (Compulsion) [Mind-Affecting]	V, S, F/DF	1 standard action	Medium (100 ft. + 10 ft./level)	1 round/level (D); see text	Will negates; see text	Yes	As hold person, but all within 30 ft	同人類定身術，但影響30 呎內所有目標
+Mass Inflict Critical Wounds	集體造成致命傷	Clr 8	Necromancy	V, S	1 standard action	Close (25 ft. + 5 ft./2 levels)	Instantaneous	Will half	Yes	Deals 4d8 damage +1/level to many creatures	對多個生物造成4d8傷害，每級+1
+Mass Inflict Light Wounds	集體造成輕傷	Clr 5, Destruction 5	Necromancy	V, S	1 standard action	Close (25 ft. + 5 ft./2 levels)	Instantaneous	Will half	Yes	Deals 1d8 damage +1/level to many creatures	對多個生物造成1d8傷害，每級+1
+Mass Inflict Moderate Wounds	集體造成中度傷	Clr 6	Necromancy	V, S	1 standard action	Close (25 ft. + 5 ft./2 levels)	Instantaneous	Will half	Yes	Deals 2d8 damage +1/level to many creatures	對多個生物造成2d8傷害，每級+1
+Mass Inflict Serious Wounds	集體造成重傷	Clr 7	Necromancy	V, S	1 standard action	Close (25 ft. + 5 ft./2 levels)	Instantaneous	Will half	Yes	Deals 3d8 damage +1/level to many creatures	對多個生物造成3d8傷害，每級+1
+Mass Invisibility	集體隱形	Sor/Wiz 7	Illusion (Glamer)	V, S, M	1 standard action	Long (400 ft. + 40 ft./level)	1 min./level (D)	Will negates (harmless) or Will negates (harmless, object)	Yes (harmless) or Yes (harmless, object)	As invisibility, but affects all in range	同隱形，但影響距離內所有目標
+Mass Owl’s Wisdom	集體博識術	Clr 6, Drd 6, Sor/Wiz 6	Transmutation	V, S, M/DF	1 standard action	Close (25 ft. + 5 ft./2 levels)	1 min./level	Will negates (harmless)	Yes	As owl’s wisdom, affects one subject/level	同睿智術，每級影響一個目標
+Mass Reduce Person	集體縮小術	Sor/Wiz 4	Transmutation	V, S, M	1 round	Close (25 ft. + 5 ft./2 levels)	1 min./level (D)	Fortitude negates	Yes	Reduces several creatures	使數個生物縮小
+Mass Suggestion	集體暗示	Brd 5, Sor/Wiz 6	Enchantment (Compulsion) [Language-Dependent, Mind-Affecting]	V, M	1 standard action	Medium (100 ft. + 10 ft./level)	1 hour/level or until completed	Will negates	Yes	As suggestion, plus one subject/level	同暗示，且每級一個目標
+Maze	迷宮術	Sor/Wiz 8	Conjuration (Teleportation)	V, S	1 standard action	Close (25 ft. + 5 ft./2 levels)	See text	None	Yes	Traps subject in extradimensional maze	將目標困在異次元迷宮
+Meld Into Stone	融身入石	Clr 3, Drd 3	Transmutation [Earth]	V, S, DF	1 standard action	Personal	10 min./level			You and your gear merge with stone	你與你的裝備融入石中
+Mending	修復術	Brd 0, Clr 0, Drd 0, Sor/Wiz 0	Transmutation	V, S	1 standard action	10 ft.	Instantaneous	Will negates (harmless, object)	Yes (harmless, object)	Makes minor repairs on an object	對物體進行小幅修補
+Message	傳訊術	Brd 0, Sor/Wiz 0	Transmutation [Language-Dependent]	V, S, F	1 standard action	Medium (100 ft. + 10 ft./level)	10 min./level	None	No	Whispered conversation at distance	遠距離低語交談
+Meteor Swarm	流星爆	Sor/Wiz 9	Evocation [Fire]	V, S	1 standard action	Long (400 ft. + 40 ft./level)	Instantaneous	None or Reflex half; see text	Yes	Four exploding spheres each deal 6d6 fire damage	四顆爆炸球體，各造成6d6火焰傷害
+Mind Blank	心靈屏障	Protection 8, Sor/Wiz 8	Abjuration	V, S	1 standard action	Close (25 ft. + 5 ft./2 levels)	24 hours	Will negates (harmless)	Yes (harmless)	Subject is immune to mental/emotional magic and scrying	目標免疫心靈與情緒魔法及探知
+Mind Fog	心靈迷霧	Brd 5, Sor/Wiz 5	Enchantment (Compulsion) [Mind-Affecting]	V, S	1 standard action	Medium (100 ft. + 10 ft./level)	30 minutes and 2d6 rounds; see text	Will negates	Yes	Subjects in fog get –10 to Wis and Will checks	霧中目標的感知與意志檢定-10
+Minor Creation	次級造物術	Sor/Wiz 4	Conjuration (Creation)	V, S, M	1 minute	0 ft.	1 hour/level (D)	None	No	Creates one cloth or wood object	造出一件布製或木製物體
+Minor Image	次級幻影	Brd 2, Sor/Wiz 2	Illusion (Figment)	V, S, F	1 standard action	Long (400 ft. + 40 ft./level)	Concentration +2 rounds	Will disbelief (if interacted with)	No	As silent image, plus some sound	同無聲幻影，並有些許聲音
+Miracle	奇蹟術	Clr 9, Luck 9	Evocation	V, S, XP; see text	1 standard action	See text	See text	See text	Yes	Requests a deity’s intercession	祈求神祇介入
+Mirage Arcana	海市蜃樓	Brd 5, Sor/Wiz 5	Illusion (Glamer)	V, S	1 standard action	Long (400 ft. + 40 ft./level)	Concentration +1 hour/ level (D)	Will disbelief (if interacted with)	No	As hallucinatory terrain, plus structures	同幻景，並可加上建築物
+Mirror Image	鏡影術	Brd 2, Sor/Wiz 2	Illusion (Figment)	V, S	1 standard action	Personal; see text	1 min./level (D)			Creates decoy duplicates of you (1d4 +1 per three levels, max 8)	製造你的誘餌分身（1d4個，每3級+1，最多8個）
+Misdirection	誤導	Brd 2, Sor/Wiz 2	Illusion (Glamer)	V, S	1 standard action	Close (25 ft. + 5 ft./2 levels)	1 hour/level	None or Will negates; see text	No	Misleads divinations for one creature or object	使針對一個生物或物體的預言法術得到錯誤結果
+Mislead	假象術	Brd 5, Luck 6, Sor/Wiz 6, Trickery 6	Illusion (Figment, Glamer)	S	1 standard action	Close (25 ft. + 5 ft./2 levels)	1 round/level (D) and concentration + 3 rounds; see text	None or Will disbelief (if interacted with); see text	No	Turns you invisible and creates illusory double	使你隱形，並製造幻象分身
+Mnemonic Enhancer	強記法	Wiz 4	Transmutation	V, S, M, F	10 minutes	Personal	Instantaneous			Wizard only. Prepares extra spells or retains one just cast	限法師；準備額外法術，或保留一個剛施放的法術
+Modify Memory	篡改記憶	Brd 4	Enchantment (Compulsion) [Mind-Affecting]	V, S	1 round; see text	Close (25 ft. + 5 ft./2 levels)	Permanent	Will negates	Yes	Changes 5 minutes of subject’s memories	改變目標5分鐘的記憶
+Moment of Prescience	靈光乍現	Luck 8, Sor/Wiz 8	Divination	V, S	1 standard action	Personal	1 hour/level or until discharged			You gain insight bonus on single attack roll, check, or save	你的單次攻擊檢定、檢定或豁免獲得洞察加值
+Mount	召喚坐騎	Sor/Wiz 1	Conjuration (Summoning)	V, S, M	1 round	Close (25 ft. + 5 ft./2 levels)	2 hours/level (D)	None	No	Summons riding horse for 2 hours/level	召喚騎乘馬，每級2小時
+Move Earth	地動術	Drd 6, Sor/Wiz 6	Transmutation [Earth]	V, S, M	See text	Long (400 ft. + 40 ft./level)	Instantaneous	None	No	Digs trenches and builds hills	挖掘壕溝，堆起山丘
+Neutralize Poison	中和毒性	Brd 4, Clr 4, Drd 3, Pal 4, Rgr 3	Conjuration (Healing)	V, S, M/DF	1 standard action	Touch	10 min./level	Will negates (harmless, object)	Yes (harmless, object)	Immunizes subject against poison, detoxifies venom in or on subject	使目標免疫毒素，並化解其體內或身上的毒液
+Nightmare	夢魘	Brd 5, Sor/Wiz 5	Illusion (Phantasm) [Mind-Affecting, Evil]	V, S	10 minutes	Unlimited	Instantaneous	Will negates; see text	Yes	Sends vision dealing 1d10 damage, fatigue	送出幻象，造成1d10傷害與疲乏
+Nondetection	迴避偵測	Rgr 4, Sor/Wiz 3, Trickery 3	Abjuration	V, S, M	1 standard action	Touch	1 hour/level	Will negates (harmless, object)	Yes (harmless, object)	Hides subject from divination, scrying	隱藏目標，使其不受預言與探知
+Obscure Object	遮蔽物品	Brd 1, Clr 3, Sor/Wiz 2	Abjuration	V, S, M/DF	1 standard action	Touch	8 hours (D)	Will negates (object)	Yes (object)	Masks object against scrying	遮蔽物體，使其不受探知
+Obscuring Mist	隱霧術	Air 1, Clr 1, Drd 1, Sor/Wiz 1, Water 1	Conjuration (Creation)	V, S	1 standard action	20 ft.	1 min./level	None	No	Fog surrounds you	霧氣環繞你
+Open/Close	開關術	Brd 0, Sor/Wiz 0	Transmutation	V, S, F	1 standard action	Close (25 ft. + 5 ft./2 levels)	Instantaneous	Will negates (object)	Yes (object)	Opens or closes small or light things	開啟或關閉小型或輕巧的東西
+Order’s Wrath	秩序之怒	Law 4	Evocation [Lawful]	V, S	1 standard action	Medium (100 ft. + 10 ft./level)	Instantaneous (1 round); see text	Will partial; see text	Yes	Damages and dazes chaotic creatures (1d8 damage/2 levels)	傷害混亂生物並使其暈眩（每2級1d8傷害）
+Overland Flight	洲際飛行	Sor/Wiz 5	Transmutation	V, S	1 standard action	Personal	1 hour/level	Will negates (harmless)	Yes (harmless)	You fly at a speed of 40 ft. and can hustle over long distances	你以40 呎的速度飛行，並可長途疾行
+Owl’s Wisdom	博識術	Clr 2, Drd 2, Pal 2, Rgr 2, Sor/Wiz 2	Transmutation	V, S, M/DF	1 standard action	Touch	1 min./level	Will negates (harmless)	Yes	Subject gains +4 to Wis for 1 min./level	目標感知+4，每級1分鐘
+Pass Without Trace	動作無蹤	Drd 1, Rgr 1	Transmutation	V, S, DF	1 standard action	Touch	1 hour/level (D)	Will negates (harmless)	Yes (harmless)	One subject/level leaves no tracks	每級一個目標不留足跡
+Passwall	穿牆術	Sor/Wiz 5	Transmutation	V, S, M	1 standard action	Touch	1 hour/level (D)	None	No	Creates passage through wood or stone wall	在木牆或石牆中開出通道
+Permanency	魔法恆定術	Sor/Wiz 5	Universal	V, S, XP	2 rounds	See text	Permanent; see text	None	No	Makes certain spells permanent	使某些法術永久持續
+Permanent Image	永恆幻影	Brd 6, Sor/Wiz 6	Illusion (Figment)	V, S, F	1 standard action	Long (400 ft. + 40 ft./level)	Permanent (D)	Will disbelief (if interacted with)	No	Includes sight, sound, and smell	包含影像、聲音與氣味
+Persistent Image	常駐幻影	Brd 5, Sor/Wiz 5	Illusion (Figment)	V, S, F	1 standard action	Long (400 ft. + 40 ft./level)	1 min./level (D)	Will disbelief (if interacted with)	No	As major image, but no concentration required	同高等幻影，但無需專注
+Phantasmal Killer	魅影殺手	Sor/Wiz 4	Illusion (Phantasm) [Fear, Mind-Affecting]	V, S	1 standard action	Medium (100 ft. + 10 ft./level)	Instantaneous	Will disbelief (if interacted with), then Fortitude partial; see text	Yes	Fearsome illusion kills subject or deals 3d6 damage	駭人幻象殺死目標，或造成3d6傷害
+Phantom Steed	魅影駒	Brd 3, Sor/Wiz 3	Conjuration (Creation)	V, S	10 minutes	0 ft.	1 hour/level (D)	None	No	Magic horse appears for 1 hour/level	魔法馬出現，每級1小時
+Phantom Trap	魅影陷阱	Sor/Wiz 2	Illusion (Glamer)	V, S, M	1 standard action	Touch	Permanent (D)	None	No	Makes item seem trapped	使物品看似設有陷阱
+Phase Door	相位門	Sor/Wiz 7, Travel 8	Conjuration (Creation)	V	1 standard action	0 ft.	One usage per two levels	None	No	Creates an invisible passage through wood or stone	在木頭或石頭中造出隱形通道
+Planar Ally	異界誓盟	Clr 6	Conjuration (Calling) [see text for lesser planar ally]	V, S, DF, XP	10 minutes	Close (25 ft. + 5 ft./2 levels)	Instantaneous	None	No	As lesser planar ally, but up to 12 HD	同次級異界誓盟，但最高12 HD
+Planar Binding	異界誓縛	Sor/Wiz 6	Conjuration (Calling) [see text for lesser planar binding]	V, S	10 minutes	Close (25 ft. + 5 ft./2 levels); see text	Instantaneous	Will negates	No and Yes; see text	As lesser planar binding, but up to 12 HD	同次級異界誓縛，但最高12 HD
+Plane Shift	異界傳送	Clr 5, Sor/Wiz 7	Conjuration (Teleportation)	V, S, F	1 standard action	Touch	Instantaneous	Will negates	Yes	As many as eight subjects travel to another plane	最多八個目標前往另一個位面
+Plant Growth	植物滋長	Drd 3, Plant 3, Rgr 3	Transmutation	V, S, DF	1 standard action	See text	Instantaneous	None	No	Grows vegetation, improves crops	使植物生長，改善農作物
+Poison	毒擊	Clr 4, Drd 3	Necromancy	V, S, DF	1 standard action	Touch	Instantaneous; see text	Fortitude negates; see text	Yes	Touch deals 1d10 Con damage, repeats in 1 min	接觸造成1d10體質傷害，1分鐘後再次造成
+Polar Ray	極光射線	Sor/Wiz 8	Evocation [Cold]	V, S, F	1 standard action	Close (25 ft. + 5 ft./2 levels)	Instantaneous	None	Yes	Ranged touch attack deals 1d6/level cold damage	遠程接觸攻擊，造成每級1d6寒冷傷害
+Polymorph	變形術	Sor/Wiz 4	Transmutation	V, S, M	1 standard action	Touch	1 min./level (D)	None	No	Gives one willing subject a new form	使一個自願的目標獲得新形體
+Polymorph Any Object	變形萬物	Sor/Wiz 8, Trickery 8	Transmutation	V, S, M/DF	1 standard action	Close (25 ft. + 5 ft./2 levels)	See text	Fortitude negates (object); see text	Yes (object)	Changes any subject into anything else	將任何目標變成任何其他東西
+Power Word Blind	律令目盲	Sor/Wiz 7, War 7	Enchantment (Compulsion) [Mind-Affecting]	V	1 standard action	Close (25 ft. + 5 ft./2 levels)	See text	None	Yes	Blinds creature with 200 hp or less	使生命值200以下的生物目盲
+Power Word Kill	律令死亡	Sor/Wiz 9, War 9	Enchantment (Compulsion) [Death, Mind-Affecting]	V	1 standard action	Close (25 ft. + 5 ft./2 levels)	Instantaneous	None	Yes	Kills one creature with 100 hp or less	殺死一個生命值100以下的生物
+Power Word Stun	律令震懾	Sor/Wiz 8, War 8	Enchantment (Compulsion) [Mind-Affecting]	V	1 standard action	Close (25 ft. + 5 ft./2 levels)	See text	None	Yes	Stuns creature with 150 hp or less	震懾生命值150以下的生物
+Prayer	祈禱術	Clr 3, Pal 3	Enchantment (Compulsion) [Mind-Affecting]	V, S, DF	1 standard action	40 ft.	1 round/level	None	Yes	Allies +1 bonus on most rolls, enemies –1 penalty	盟友多數擲骰+1加值，敵人-1減值
+Prestidigitation	魔法伎倆	Brd 0, Sor/Wiz 0	Universal	V, S	1 standard action	10 ft.	1 hour	See text	No	Performs minor tricks	表演小把戲
+Prismatic Sphere	虹光法球	Protection 9, Sor/Wiz 9, Sun 9	Abjuration	V	1 standard action	10 ft.	10 min./level (D)	See text	See text	As prismatic wall, but surrounds on all sides	同虹光法牆，但包圍四面八方
+Prismatic Spray	虹光噴射	Sor/Wiz 7	Evocation	V, S	1 standard action	60 ft.	Instantaneous	See text	Yes	Rays hit subjects with variety of effects	射線命中目標，產生各種效果
+Prismatic Wall	虹光法牆	Sor/Wiz 8	Abjuration	V, S	1 standard action	Close (25 ft. + 5 ft./2 levels)	10 min./level (D)	See text	See text	Wall’s colors have array of effects	牆的各色各有不同效果
+Produce Flame	燃火術	Drd 1, Fire 2	Evocation [Fire]	V, S	1 standard action	0 ft.	1 min./level (D)	None	Yes	1d6 damage +1/level, touch or thrown	造成1d6傷害，每級+1，可接觸或投擲
+Programmed Image	預置幻影	Brd 6, Sor/Wiz 6	Illusion (Figment)	V, S, F	1 standard action	Long (400 ft. + 40 ft./level)	Permanent until triggered, then 1 round/level	Will disbelief (if interacted with)	No	As major image, plus triggered by event	同高等幻影，另可由事件觸發
+Project Image	投影術	Brd 6, Sor/Wiz 7	Illusion (Shadow)	V, S, M	1 standard action	Medium (100 ft. + 10 ft./level)	1 round/level (D)	Will disbelief (if interacted with)	No	Illusory double can talk and cast spells	幻象分身可說話和施放法術
+Protection From Arrows	防護箭矢	Sor/Wiz 2	Abjuration	V, S, F	1 standard action	Touch	1 hour/level or until discharged	Will negates (harmless)	Yes (harmless)	Subject immune to most ranged attacks	目標免疫大多數遠程攻擊
+Protection From Chaos	防護混亂	Clr 1, Law 1, Pal 1, Sor/Wiz 1	Abjuration [Lawful]	V, S, M/DF	1 standard action	Touch	1 min./level (D)	Will negates (harmless)	No; see text	+2 to AC and saves, counter mind control, hedge out elementals and outsiders	AC與豁免+2，反制心靈控制，阻擋元素生物與異界生物
+Protection From Energy	防護能量傷害	Clr 3, Drd 3, Luck 3, Protection 3, Rgr 2, Sor/Wiz 3	Abjuration	V, S, DF	1 standard action	Touch	10 min./level or until discharged	Fortitude negates (harmless)	Yes (harmless)	Absorb 12 points/level of damage from one kind of energy	吸收一種能量的傷害，每級12點
+Protection From Evil	防護邪惡	Clr 1, Good 1, Pal 1, Sor/Wiz 1	Abjuration [Good]	V, S, M/DF	1 standard action	Touch	1 min./level (D)	Will negates (harmless)	No; see text	+2 to AC and saves, counter mind control, hedge out elementals and outsiders	AC與豁免+2，反制心靈控制，阻擋元素生物與異界生物
+Protection From Good	防護善良	Clr 1, Evil 1, Sor/Wiz 1	Abjuration [Evil]	V, S, M/DF	1 standard action	Touch	1 min./level (D)	Will negates (harmless)	No; see text	+2 to AC and saves, counter mind control, hedge out elementals and outsiders	AC與豁免+2，反制心靈控制，阻擋元素生物與異界生物
+Protection From Law	防護守序	Chaos 1, Clr 1, Sor/Wiz 1	Abjuration [Chaotic]	V, S, M/DF	1 standard action	Touch	1 min./level (D)	Will negates (harmless)	No; see text	+2 to AC and saves, counter mind control, hedge out elementals and outsiders	AC與豁免+2，反制心靈控制，阻擋元素生物與異界生物
+Protection From Spells	防護法術效果	Magic 8, Sor/Wiz 8	Abjuration	V, S, M, F	1 standard action	Touch	10 min./level	Will negates (harmless)	Yes (harmless)	Confers +8 resistance bonus	給予+8抗力加值
+Prying Eyes	窺視魔眼	Sor/Wiz 5	Divination	V, S, M	1 minute	One mile	1 hour/level; see text (D)	None	No	1d4 +1/level floating eyes scout for you	1d4個漂浮的眼睛（每級+1）替你偵察
+Purify Food and Drink	淨化食糧	Clr 0, Drd 0	Transmutation	V, S	1 standard action	10 ft.	Instantaneous	Will negates (object)	Yes (object)	Purifies 1 cu. ft./level of food or water	每級淨化1立方呎的食物或水
+Pyrotechnics	煙火術	Brd 2, Sor/Wiz 2	Transmutation	V, S, M	1 standard action	Long (400 ft. + 40 ft./level)	1d4+1 rounds, or 1d4+1 rounds after creatures leave the smoke cloud; see text	Will negates or Fortitude negates; see text	Yes or No; see text	Turns fire into blinding light or choking smoke	把火變成致盲強光或嗆人濃煙
+Quench	滅火術	Drd 3	Transmutation	V, S, DF	1 standard action	Medium (100 ft. + 10 ft./level)	Instantaneous	None or Will negates (object)	No or Yes (object)	Extinguishes nonmagical fires or one magic item	熄滅非魔法火焰或一件魔法物品
+Rage	盛怒術	Brd 2, Sor/Wiz 3	Enchantment (Compulsion) [Mind-Affecting]	V, S	1 standard action	Medium (100 ft. + 10 ft./level)	Concentration + 1 round/level (D)	None	Yes	Gives +2 to Str and Con, +1 on Will saves, –2 to AC	力量與體質+2，意志豁免+1，AC-2
+Rainbow Pattern	虹彩圖紋	Brd 4, Sor/Wiz 4	Illusion (Pattern) [Mind-Affecting]	V (Brd only), S, M, F; see text	1 standard action	Medium (100 ft. + 10 ft./level)	Concentration +1 round/ level (D)	Will negates	Yes	Lights fascinate 24 HD of creatures	光彩使總計24 HD的生物迷魂
+Raise Dead	死者復活	Clr 5	Conjuration (Healing)	V, S, M, DF	1 minute	Touch	Instantaneous	None; see text	Yes (harmless)	Restores life to subject who died as long as one day/level ago	使目標復活，死亡時間最長為每級一天
+Ray of Enfeeblement	衰弱射線	Sor/Wiz 1	Necromancy	V, S	1 standard action	Close (25 ft. + 5 ft./2 levels)	1 min./level	None	Yes	Ray deals 1d6 +1 per two levels Str damage	射線造成1d6力量傷害，每2級+1
+Ray of Exhaustion	衰竭射線	Sor/Wiz 3	Necromancy	V, S, M	1 standard action	Close (25 ft. + 5 ft./2 levels)	1 min./level	Fortitude partial; see text	Yes	Ray makes subject exhausted	射線使目標力竭
+Ray of Frost	冷凍射線	Sor/Wiz 0	Evocation [Cold]	V, S	1 standard action	Close (25 ft. + 5 ft./2 levels)	Instantaneous	None	Yes	Ray deals 1d3 cold damage	射線造成1d3寒冷傷害
+Read Magic	閱讀魔法	Brd 0, Clr 0, Drd 0, Pal 1, Rgr 1, Sor/Wiz 0	Divination	V, S, F	1 standard action	Personal	10 min./level			Read scrolls and spellbooks	閱讀卷軸與法術書
+Reduce Animal	縮小動物	Drd 2, Rgr 3	Transmutation	V, S	1 standard action	Touch	1 hour/level (D)	None	No	Shrinks one willing animal	縮小一隻自願的動物
+Reduce Person	縮小術	Sor/Wiz 1	Transmutation	V, S, M	1 round	Close (25 ft. + 5 ft./2 levels)	1 min./level (D)	Fortitude negates	Yes	Humanoid creature halves in size	類人生物的大小減半
+Refuge	脫身大法	Clr 7, Sor/Wiz 9	Conjuration (Teleportation)	V, S, M	1 standard action	Touch	Permanent until discharged	None	No	Alters item to transport its possessor to you	改造物品，可將持有者傳送到你身邊
+Regenerate	再生術	Clr 7, Drd 9, Healing 7	Conjuration (Healing)	V, S, DF	3 full rounds	Touch	Instantaneous	Fortitude negates (harmless)	Yes (harmless)	Subject’s severed limbs grow back, cures 4d8 damage +1/level (max +35)	目標的斷肢重新長出，治療4d8傷害，每級+1（最多+35）
+Reincarnate	轉生術	Drd 4	Transmutation	V, S, M, DF	10 minutes	Touch	Instantaneous	None; see text	Yes (harmless)	Brings dead subject back in a random body	使死去的目標以隨機的身體復活
+Remove Blindness/Deafness	移除目盲／耳聾	Clr 3, Pal 3	Conjuration (Healing)	V, S	1 standard action	Touch	Instantaneous	Fortitude negates (harmless)	Yes (harmless)	Cures normal or magical conditions	治癒普通或魔法造成的這類狀態
+Remove Curse	移除詛咒	Brd 3, Clr 3, Pal 3, Sor/Wiz 4	Abjuration	V, S	1 standard action	Touch	Instantaneous	Will negates (harmless)	Yes (harmless)	Frees object or person from curse	解除物體或人所受的詛咒
+Remove Disease	移除疾病	Clr 3, Drd 3, Rgr 3	Conjuration (Healing)	V, S	1 standard action	Touch	Instantaneous	Fortitude negates (harmless)	Yes (harmless)	Cures all diseases affecting subject	治癒目標身上的所有疾病
+Remove Fear	移除恐懼	Brd 1, Clr 1	Abjuration	V, S	1 standard action	Close (25 ft. + 5 ft./2 levels)	10 minutes; see text	Will negates (harmless)	Yes (harmless)	Suppresses fear or gives +4 on saves against fear for one subject + one per four levels	壓制恐懼，或使對抗恐懼的豁免+4；一個目標，每4級多一個
+Remove Paralysis	移除麻痺	Clr 2, Pal 2	Conjuration (Healing)	V, S	1 standard action	Close (25 ft. + 5 ft./2 levels)	Instantaneous	Will negates (harmless)	Yes (harmless)	Frees one or more creatures from paralysis or slow effect	使一個或多個生物擺脫麻痺或緩慢效果
+Repel Metal or Stone	驅離金石	Drd 8	Abjuration [Earth]	V, S	1 standard action	60 ft.	1 round/level (D)	None	No	Pushes away metal and stone	推開金屬與石頭
+Repel Vermin	驅離害蟲	Brd 4, Clr 4, Drd 4, Rgr 3	Abjuration	V, S, DF	1 standard action	10 ft.	10 min./level (D)	None or Will negates; see text	Yes	Insects, spiders, and other vermin stay 10 ft. away	昆蟲、蜘蛛與其他害蟲被擋在10 呎外
+Repel Wood	驅離木材	Drd 6, Plant 6	Transmutation	V, S	1 standard action	60 ft.	1 min./level (D)	None	No	Pushes away wooden objects	推開木製物體
+Repulsion	防生物力場	Clr 7, Protection 7, Sor/Wiz 6	Abjuration	V, S, F/DF	1 standard action	Up to 10 ft./level	1 round/level (D)	Will negates	Yes	Creatures can’t approach you	生物無法接近你
+Resilient Sphere	彈力法球	Sor/Wiz 4	Evocation [Force]	V, S, M	1 standard action	Close (25 ft. + 5 ft./2 levels)	1 min./level (D)	Reflex negates	Yes	Force globe protects but traps one subject	力場球保護一個目標，但也將其困住
+Resist Energy	抵抗能量傷害	Clr 2, Drd 2, Fire 3, Pal 2, Rgr 1, Sor/Wiz 2	Abjuration	V, S, DF	1 standard action	Touch	10 min./level	Fortitude negates (harmless)	Yes (harmless)	Ignores 10 (or more) points of damage/attack from specified energy type	每次攻擊無視10點（或更多）指定能量的傷害
+Resistance	提升抗力	Brd 0, Clr 0, Drd 0, Pal 1, Sor/Wiz 0	Abjuration	V, S, M/DF	1 standard action	Touch	1 minute	Will negates (harmless)	Yes (harmless)	Subject gains +1 on saving throws	目標的豁免+1
+Restoration	復原術	Clr 4, Pal 4	Conjuration (Healing)	V, S, M	3 rounds	Touch	Instantaneous	Will negates (harmless)	Yes (harmless)	Restores level and ability score drains	恢復被吸取的等級與屬性值
+Resurrection	復生術	Clr 7	Conjuration (Healing)	V, S, M, DF	10 minutes	Touch	Instantaneous	None; see text	Yes (harmless)	Fully restore dead subject	使死去的目標完全復活
+Reverse Gravity	反重力	Drd 8, Sor/Wiz 7	Transmutation	V, S, M/DF	1 standard action	Medium (100 ft. + 10 ft./level)	1 round/level (D)	None; see text	No	Objects and creatures fall upward	物體與生物向上墜落
+Righteous Might	正氣如虹	Clr 5, Strength 5	Transmutation	V, S, DF	1 standard action	Personal	1 round/level (D)			Your size increases, and you gain combat bonuses	你的體型變大，並獲得戰鬥加值
+Rope Trick	魔繩術	Sor/Wiz 2	Transmutation	V, S, M	1 standard action	Touch	1 hour/level (D)	None	No	As many as eight creatures hide in extradimensional space	最多八個生物藏入異次元空間
+Rusting Grasp	鏽蝕爪	Drd 4	Transmutation	V, S, DF	1 standard action	Touch	See text	None	No	Your touch corrodes iron and alloys	你的接觸會鏽蝕鐵與合金
+Sanctuary	聖域術	Clr 1, Protection 1	Abjuration	V, S, DF	1 standard action	Touch	1 round/level	Will negates	No	Opponents can’t attack you, and you can’t attack	對手無法攻擊你，你也不能攻擊
+Scare	群體驚恐術	Brd 2, Sor/Wiz 2	Necromancy [Fear, Mind-Affecting]	V, S, M	1 standard action	Medium (100 ft. + 10 ft./level)	1 round/level or 1 round; see text for cause fear	Will partial	Yes	Panics creatures of less than 6 HD	使低於6 HD的生物恐慌
+Scintillating Pattern	閃耀圖紋	Sor/Wiz 8	Illusion (Pattern) [Mind-Affecting]	V, S, M	1 standard action	Close (25 ft. + 5 ft./2 levels)	Concentration + 2 rounds	None	Yes	Twisting colors confuse, stun, or render unconscious	扭動的色彩使生物困惑、震懾或昏迷
+Scorching Ray	焦灼射線	Sor/Wiz 2	Evocation [Fire]	V, S	1 standard action	Close (25 ft. + 5 ft./2 levels)	Instantaneous	None	Yes	Ranged touch attack deals 4d6 fire damage, +1 ray/four levels (max 3)	遠程接觸攻擊造成4d6火焰傷害，每4級多1道射線（最多3道）
+Screen	障幕	Sor/Wiz 8, Trickery 7	Illusion (Glamer)	V, S	10 minutes	Close (25 ft. + 5 ft./2 levels)	24 hours	None or Will disbelief (if interacted with); see text	No	Illusion hides area from vision, scrying	以幻象隱藏區域，避開視覺與探知
+Scrying	探知	Brd 3, Clr 5, Drd 4, Sor/Wiz 4	Divination (Scrying)	V, S, M/DF, F	1 hour	See text	1 min./level	Will negates	Yes	Spies on subject from a distance	從遠處窺探目標
+Sculpt Sound	塑語術	Brd 3	Transmutation	V, S	1 standard action	Close (25 ft. + 5 ft./2 levels)	1 hour/level (D)	Will negates (object)	Yes (object)	Creates new sounds or changes existing ones	製造新的聲音或改變現有的聲音
+Searing Light	灼熱光輝	Clr 3, Sun 3	Evocation	V, S	1 standard action	Medium (100 ft. + 10 ft./level)	Instantaneous	None	Yes	Ray deals 1d8/two levels damage, more against undead	射線每2級造成1d8傷害，對不死生物更高
+Secret Chest	秘藏箱	Sor/Wiz 5	Conjuration (Summoning)	V, S, F	10 minutes	See text	Sixty days or until discharged	None	No	Hides expensive chest on Ethereal Plane; you retrieve it at will	把昂貴的箱子藏在靈界，可隨意取回
+Secret Page	秘密文頁	Brd 3, Sor/Wiz 3	Transmutation	V, S, M	10 minutes	Touch	Permanent	None	No	Changes one page to hide its real content	改變一頁，隱藏其真正內容
+Secure Shelter	安全庇護所	Brd 4, Sor/Wiz 4	Conjuration (Creation)	V, S, M, F; see text	10 minutes	Close (25 ft. + 5 ft./2 levels)	2 hours/level (D)	None	No	Creates sturdy cottage	造出一棟堅固的小屋
+See Invisibility	識破隱形	Brd 3, Sor/Wiz 2	Divination	V, S, M	1 standard action	Personal	10 min./level (D)			Reveals invisible creatures or objects	顯露隱形的生物或物體
+Seeming	偽相	Brd 5, Sor/Wiz 5	Illusion (Glamer)	V, S	1 standard action	Close (25 ft. + 5 ft./2 levels)	12 hours (D)	Will negates or Will disbelief (if interacted with)	Yes or No; see text	Changes appearance of one person per two levels	每2級改變一人的外貌
+Sending	短訊術	Clr 4, Sor/Wiz 5	Evocation	V, S, M/DF	10 minutes	See text	1 round; see text	None	No	Delivers short message anywhere, instantly	瞬間將短訊送到任何地方
+Sepia Snake Sigil	蛇紋法印	Brd 3, Sor/Wiz 3	Conjuration (Creation) [Force]	V, S, M	10 minutes	Touch	Permanent or until discharged; until released or 1d4 days + one day/level; see text	Reflex negates	No	Creates text symbol that immobilizes reader	造出使閱讀者無法動彈的文字符號
+Sequester	隔離術	Sor/Wiz 7	Abjuration	V, S, M	1 standard action	Touch	One day/level (D)	None or Will negates (object)	No or Yes (object)	Subject is invisible to sight and scrying; renders creature comatose	目標對視覺與探知隱形；使生物昏睡不醒
+Shades	陰魂咒法術	Sor/Wiz 9	Illusion (Shadow)	V, S	1 standard action	See text	See text	Will disbelief (if interacted with); varies; see text	Yes; see text	As shadow conjuration, but up to 8th level and 80% real	同幽影咒法術，但最高可達8級，80%真實
+Shadow Conjuration	幽影咒法術	Brd 4, Sor/Wiz 4	Illusion (Shadow)	V, S	1 standard action	See text	See text	Will disbelief (if interacted with); varies; see text	Yes; see text	Mimics conjuring below 4th level, but only 20% real	模仿低於4級的咒法系法術，但只有20%真實
+Shadow Evocation	幽影塑能術	Brd 5, Sor/Wiz 5	Illusion (Shadow)	V, S	1 standard action	See text	See text	Will disbelief (if interacted with)	Yes	Mimics evocation of lower than 5th level, but only 20% real	模仿低於5級的塑能系法術，但只有20%真實
+Shadow Walk	行影術	Brd 5, Sor/Wiz 6	Illusion (Shadow)	V, S	1 standard action	Touch	1 hour/level (D)	Will negates	Yes	Step into shadow to travel rapidly	踏入陰影，快速旅行
+Shambler	蔓生術	Drd 9, Plant 9	Conjuration (Creation)	V, S	1 standard action	Medium (100 ft. + 10 ft./level)	Seven days or seven months (D); see text	None	No	Summons 1d4+2 shambling mounds to fight for you	召喚1d4+2個蔓生怪為你戰鬥
+Shapechange	形體變化	Animal 9, Drd 9, Sor/Wiz 9	Transmutation	V, S, F	1 standard action	Personal	10 min./level (D)	None	No	Transforms you into any creature, and change forms once per round	變成任何生物，每輪可變換形態一次
+Shatter	粉碎音波	Brd 2, Chaos 2, Clr 2, Destruction 2, Sor/Wiz 2	Evocation [Sonic]	V, S, M/DF	1 standard action	Close (25 ft. + 5 ft./2 levels)	Instantaneous	Will negates (object); Will negates (object) or Fortitude half; see text	Yes (object)	Sonic vibration damages objects or crystalline creatures	音波震動傷害物體或水晶生物
+Shield	護盾術	Sor/Wiz 1	Abjuration [Force]	V, S	1 standard action	Personal	1 min./level (D)			Invisible disc gives +4 to AC, blocks magic missiles	隱形圓盤使AC+4，並擋下魔法飛彈
+Shield Other	護衛他人	Clr 2, Pal 2, Protection 2	Abjuration	V, S, F	1 standard action	Close (25 ft. + 5 ft./2 levels)	1 hour/level (D)	Will negates (harmless)	Yes (harmless)	You take half of subject’s damage	你承受目標所受傷害的一半
+Shield of Faith	虔誠護盾	Clr 1	Abjuration	V, S, M	1 standard action	Touch	1 min./level	Will negates (harmless)	Yes (harmless)	Aura grants +2 or higher deflection bonus	靈光給予+2或更高的偏斜加值
+Shield of Law	秩序護盾	Clr 8, Law 8	Abjuration [Lawful]	V, S, F	1 standard action	20 ft.	1 round/level (D)	See text	Yes (harmless)	+4 to AC, +4 resistance, and SR 25 against chaotic spells	AC+4，抗力+4，對混亂法術有法術抗力25
+Shillelagh	橡棍術	Drd 1	Transmutation	V, S, DF	1 standard action	Touch	1 min./level	Will negates (object)	Yes (object)	Cudgel or quarterstaff becomes +1 weapon (1d10 damage) for 1 min./level	木棒或木棍變為+1武器（1d10傷害），每級1分鐘
+Shocking Grasp	電爪	Sor/Wiz 1	Evocation [Electricity]	V, S	1 standard action	Touch	Instantaneous	None	Yes	Touch delivers 1d6/level electricity damage (max 5d6)	接觸每級造成1d6電擊傷害（最多5d6）
+Shout	咆哮術	Brd 4, Sor/Wiz 4	Evocation [Sonic]	V	1 standard action	30 ft.	Instantaneous	Fortitude partial or Reflex negates (object); see text	Yes (object)	Deafens all within cone and deals 5d6 sonic damage	使錐形範圍內全體耳聾，並造成5d6音波傷害
+Shrink Item	縮物術	Sor/Wiz 3	Transmutation	V, S	1 standard action	Touch	One day/level; see text	Will negates (object)	Yes (object)	Object shrinks to one-sixteenth size	物體縮為十六分之一大小
+Silence	沉默術	Brd 2, Clr 2	Illusion (Glamer)	V, S	1 standard action	Long (400 ft. + 40 ft./level)	1 min./level (D)	Will negates; see text or none (object)	Yes; see text or no (object)	Negates sound in 20-ft. radius	消除20 呎半徑內的聲音
+Silent Image	無聲幻影	Brd 1, Sor/Wiz 1	Illusion (Figment)	V, S, F	1 standard action	Long (400 ft. + 40 ft./level)	Concentration	Will disbelief (if interacted with)	No	Creates minor illusion of your design	依你的設計造出小型幻象
+Simulacrum	擬象	Sor/Wiz 7	Illusion (Shadow)	V, S, M, XP	12 hours	0 ft.	Instantaneous	None	No	Creates partially real double of a creature	造出某生物的部分真實分身
+Slay Living	殺生術	Clr 5, Death 5	Necromancy [Death]	V, S	1 standard action	Touch	Instantaneous	Fortitude partial	Yes	Touch attack kills subject	接觸攻擊殺死目標
+Sleep	睡眠術	Brd 1, Sor/Wiz 1	Enchantment (Compulsion) [Mind-Affecting]	V, S, M	1 round	Medium (100 ft. + 10 ft./level)	1 min./level	Will negates	Yes	Puts 4 HD of creatures into magical slumber	使總計4 HD的生物陷入魔法睡眠
+Sleet Storm	雪雨暴	Drd 3, Sor/Wiz 3	Conjuration (Creation) [Cold]	V, S, M/DF	1 standard action	Long (400 ft. + 40 ft./level)	1 round/level	None	No	Hampers vision and movement	妨礙視線與移動
+Slow	緩慢術	Brd 3, Sor/Wiz 3	Transmutation	V, S, M	1 standard action	Close (25 ft. + 5 ft./2 levels)	1 round/level	Will negates	Yes	One subject/level takes only one action/round, –1 to AC, reflex saves, and attack rolls	每級一個目標，每輪只能做一個動作，AC、反射豁免與攻擊檢定-1
+Snare	圈套術	Rgr 2, Drd 3	Transmutation	V, S, DF	3 rounds	Touch	Until triggered or broken	None	No	Creates a magic booby trap	造出魔法陷阱
+Soften Earth and Stone	柔石術	Drd 2, Earth 2	Transmutation [Earth]	V, S, DF	1 standard action	Close (25 ft. + 5 ft./2 levels)	Instantaneous	None	No	Turns stone to clay or dirt to sand or mud	石頭變黏土，泥土變沙或爛泥
+Solid Fog	重霧術	Sor/Wiz 4	Conjuration (Creation)	V, S, M	1 standard action	Medium (100 ft. + 10 ft. level)	1 min./level	None	No	Blocks vision and slows movement	遮蔽視線並減慢移動
+Song of Discord	離間曲	Brd 5	Enchantment (Compulsion) [Mind-Affecting, Sonic]	V, S	1 standard action	Medium (100 ft. + 10 ft./level)	1 round/level	Will negates	Yes	Forces targets to attack each other	迫使目標互相攻擊
+Soul Bind	縛魂術	Clr 9, Sor/Wiz 9	Necromancy	V, S, F	1 standard action	Close (25 ft. + 5 ft./2 levels)	Permanent	Will negates	No	Traps newly dead soul to prevent resurrection	困住剛死者的靈魂，使其無法復活
+Sound Burst	音鳴爆	Brd 2, Clr 2	Evocation [Sonic]	V, S, F/DF	1 standard action	Close (25 ft. + 5 ft./2 levels)	Instantaneous	Fortitude partial	Yes	Deals 1d8 sonic damage to subjects; may stun them	對目標造成1d8音波傷害，並可能使其震懾
+Speak with Animals	動物交談	Brd 3, Drd 1, Rgr 1	Divination	V, S	1 standard action	Personal	1 min./level			You can communicate with animals	你能與動物溝通
+Speak with Dead	死者交談	Clr 3	Necromancy [Language-Dependent]	V, S, DF	10 minutes	10 ft.	1 min./level	Will negates; see text	No	Corpse answers one question/two levels	屍體每2級回答一個問題
+Speak with Plants	植物交談	Brd 4, Drd 3, Rgr 2	Divination	V, S	1 standard action	Personal	1 min./level			You can talk to normal plants and plant creatures	你能與普通植物和植物生物交談
+Spectral Hand	幽靈手	Sor/Wiz 2	Necromancy	V, S	1 standard action	Medium (100 ft. + 10 ft./level)	1 min./level (D)	None	No	Creates disembodied glowing hand to deliver touch attacks	造出離體的發光手，用來施展接觸攻擊
+Spell Immunity	法術免疫	Clr 4, Protection 4, Strength 4	Abjuration	V, S, DF	1 standard action	Touch	10 min./level	Will negates (harmless)	Yes (harmless)	Subject is immune to one spell per four levels	每4級使目標免疫一個法術
+Spell Resistance	法術抗力	Clr 5, Magic 5, Protection 5	Abjuration	V, S, DF	1 standard action	Touch	1 min./level	Will negates (harmless)	Yes (harmless)	Subject gains SR 12 + level	目標獲得法術抗力12+等級
+Spell Turning	法術反轉	Luck 7, Magic 7, Sor/Wiz 7	Abjuration	V, S, M/DF	1 standard action	Personal	Until expended or 10 min./level			Reflect 1d4+6 spell levels back at caster	將1d4+6個法術等級反彈給施法者
+Spellstaff	儲法杖	Drd 6	Transmutation	V, S, F	10 minutes	Touch	Permanent until discharged (D)	Will negates (object)	Yes (object)	Stores one spell in wooden quarterstaff	在木棍中儲存一個法術
+Spider Climb	蛛行術	Drd 2, Sor/Wiz 2	Transmutation	V, S, M	1 standard action	Touch	10 min./level	Will negates (harmless)	Yes (harmless)	Grants ability to walk on walls and ceilings	能在牆壁與天花板上行走
+Spike Growth	荊棘叢生	Drd 3, Rgr 2	Transmutation	V, S, DF	1 standard action	Medium (100 ft. + 10 ft./level)	1 hour/level (D)	Reflex partial	Yes	Creatures in area take 1d4 damage, may be slowed	範圍內的生物受1d4傷害，可能陷入緩慢
+Spike Stones	刺石術	Drd 4, Earth 4	Transmutation [Earth]	V, S, DF	1 standard action	Medium (100 ft. + 10 ft./level)	1 hour/level (D)	Reflex partial	Yes	Creatures in area take 1d8 damage, may be slowed	範圍內的生物受1d8傷害，可能陷入緩慢
+Spiritual Weapon	靈能武器	Clr 2, War 2	Evocation [Force]	V, S, DF	1 standard action	Medium (100 ft. + 10 ft./level)	1 round/level (D)	None	Yes	Magic weapon attacks on its own	魔法武器自行攻擊
+Statue	雕像術	Sor/Wiz 7	Transmutation	V, S, M	1 round	Touch	1 hour/level (D)	Will negates (harmless)	Yes (harmless)	Subject can become a statue at will	目標可隨意變成雕像
+Status	觀照術	Clr 2	Divination	V, S	1 standard action	Touch	1 hour/level	Will negates (harmless)	Yes (harmless)	Monitors condition, position of allies	監看盟友的狀態與位置
+Stinking Cloud	臭雲術	Sor/Wiz 3	Conjuration (Creation)	V, S, M	1 standard action	Medium (100 ft. + 10 ft./level)	1 round/level	Fortitude negates; see text	No	Nauseating vapors, 1 round/level	令人反胃的霧氣，每級1輪
+Stone Shape	塑石術	Clr 3, Drd 3, Earth 3, Sor/Wiz 4	Transmutation [Earth]	V, S, M/DF	1 standard action	Touch	Instantaneous	None	No	Sculpts stone into any shape	把石頭塑成任何形狀
+Stone Tell	石言術	Drd 6	Divination	V, S, DF	10 minutes	Personal	1 min./level			Talk to natural or worked stone	與天然或加工過的石頭交談
+Stone to Flesh	解除石化	Sor/Wiz 6	Transmutation	V, S, M	1 standard action	Medium (100 ft. + 10 ft./level)	Instantaneous	Fortitude negates (object); see text	Yes	Restores petrified creature	使石化的生物復原
+Stoneskin	石膚術	Drd 5, Earth 6, Sor/Wiz 4, Strength 6	Abjuration	V, S, M	1 standard action	Touch	10 min./level or until discharged	Will negates (harmless)	Yes (harmless)	Ignore 10 points of damage per attack	每次攻擊無視10點傷害
+Storm of Vengeance	復仇風暴	Drd 9, Clr 9	Conjuration (Summoning)	V, S	1 round	Long (400 ft. + 40 ft./level)	Concentration (maximum 10 rounds) (D)	See text	Yes	Storm rains acid, lightning, and hail	風暴降下酸雨、閃電與冰雹
+Suggestion	暗示	Brd 2, Sor/Wiz 3	Enchantment (Compulsion) [Language-Dependent, Mind-Affecting]	V, M	1 standard action	Close (25 ft. + 5 ft./2 levels)	1 hour/level or until completed	Will negates	Yes	Compels subject to follow stated course of action	迫使目標依指定的方式行動
+Summon Instrument	召喚樂器	Brd 0	Conjuration (Summoning)	V, S	1 round	0 ft.	1 min./level (D)	None	No	Summons one instrument of the caster’s choice	召喚一件施法者選擇的樂器
+Summon Monster I	怪物召喚術一	Brd 1, Clr 1, Sor/Wiz 1	Conjuration (Summoning) [see text]	V, S, F/DF	1 round	Close (25 ft. + 5 ft./2 levels)	1 round/level (D)	None	No	Calls extraplanar creature to fight for you	召來異界的生物為你戰鬥
+Summon Monster II	怪物召喚術二	Brd 2, Clr 2, Sor/Wiz 2	Conjuration (Summoning) [see text for summon monster I]	V, S, F/DF	1 round	Close (25 ft. + 5 ft./2 levels)	1 round/level (D)	None	No	Calls extraplanar creature to fight for you	召來異界的生物為你戰鬥
+Summon Monster III	怪物召喚術三	Brd 3, Clr 3, Sor/Wiz 3	Conjuration (Summoning) [see text for summon monster I]	V, S, F/DF	1 round	Close (25 ft. + 5 ft./2 levels)	1 round/level (D)	None	No	Calls extraplanar creature to fight for you	召來異界的生物為你戰鬥
+Summon Monster IV	怪物召喚術四	Brd 4, Clr 4, Sor/Wiz 4	Conjuration (Summoning) [see text for summon monster I]	V, S, F/DF	1 round	Close (25 ft. + 5 ft./2 levels)	1 round/level (D)	None	No	Calls extraplanar creature to fight for you	召來異界的生物為你戰鬥
+Summon Monster IX	怪物召喚術九	Chaos 9, Clr 9, Evil 9, Good 9, Law 9, Sor/Wiz 9	Conjuration (Summoning) [see text for summon monster I]	V, S, F/DF	1 round	Close (25 ft. + 5 ft./2 levels)	1 round/level (D)	None	No	Calls extraplanar creature to fight for you	召來異界的生物為你戰鬥
+Summon Monster V	怪物召喚術五	Brd 5, Clr 5, Sor/Wiz 5	Conjuration (Summoning) [see text for summon monster I]	V, S, F/DF	1 round	Close (25 ft. + 5 ft./2 levels)	1 round/level (D)	None	No	Calls extraplanar creature to fight for you	召來異界的生物為你戰鬥
+Summon Monster VI	怪物召喚術六	Brd 6, Clr 6, Sor/Wiz 6	Conjuration (Summoning) [see text for summon monster I]	V, S, F/DF	1 round	Close (25 ft. + 5 ft./2 levels)	1 round/level (D)	None	No	Calls extraplanar creature to fight for you	召來異界的生物為你戰鬥
+Summon Monster VII	怪物召喚術七	Clr 7, Sor/Wiz 7	Conjuration (Summoning) [see text for summon monster I]	V, S, F/DF	1 round	Close (25 ft. + 5 ft./2 levels)	1 round/level (D)	None	No	Calls extraplanar creature to fight for you	召來異界的生物為你戰鬥
+Summon Monster VIII	怪物召喚術八	Clr 8, Sor/Wiz 8	Conjuration (Summoning) [see text for summon monster I]	V, S, F/DF	1 round	Close (25 ft. + 5 ft./2 levels)	1 round/level (D)	None	No	Calls extraplanar creature to fight for you	召來異界的生物為你戰鬥
+Summon Nature’s Ally I	自然盟友召喚術一	Drd 1, Rgr 1	Conjuration (Summoning)	V, S, DF	1 round	Close (25 ft. + 5 ft./2 levels)	1 round/level (D)	None	No	Calls creature to fight	召來生物作戰
+Summon Nature’s Ally II	自然盟友召喚術二	Drd 2, Rgr 2	Conjuration (Summoning)	V, S, DF	1 round	Close (25 ft. + 5 ft./2 levels)	1 round/level (D)	None	No	Calls creature to fight	召來生物作戰
+Summon Nature’s Ally III	自然盟友召喚術三	Drd 3, Rgr 3	Conjuration (Summoning) [see text]	V, S, DF	1 round	Close (25 ft. + 5 ft./2 levels)	1 round/level (D)	None	No	Calls creature to fight	召來生物作戰
+Summon Nature’s Ally IV	自然盟友召喚術四	Animal 4, Drd 4, Rgr 4	Conjuration (Summoning) [see text]	V, S, DF	1 round	Close (25 ft. + 5 ft./2 levels)	1 round/level (D)	None	No	Calls creature to fight	召來生物作戰
+Summon Nature’s Ally IX	自然盟友召喚術九	Drd 9	Conjuration (Summoning) [see text]	V, S, DF	1 round	Close (25 ft. + 5 ft./2 levels)	1 round/level (D)	None	No	Calls creature to fight	召來生物作戰
+Summon Nature’s Ally V	自然盟友召喚術五	Drd 5	Conjuration (Summoning) [see text]	V, S, DF	1 round	Close (25 ft. + 5 ft./2 levels)	1 round/level (D)	None	No	Calls creature to fight	召來生物作戰
+Summon Nature’s Ally VI	自然盟友召喚術六	Drd 6	Conjuration (Summoning) [see text]	V, S, DF	1 round	Close (25 ft. + 5 ft./2 levels)	1 round/level (D)	None	No	Calls creature to fight	召來生物作戰
+Summon Nature’s Ally VII	自然盟友召喚術七	Drd 7	Conjuration (Summoning) [see text]	V, S, DF	1 round	Close (25 ft. + 5 ft./2 levels)	1 round/level (D)	None	No	Calls creature to fight	召來生物作戰
+Summon Nature’s Ally VIII	自然盟友召喚術八	Animal 8, Drd 8	Conjuration (Summoning) [see text]	V, S, DF	1 round	Close (25 ft. + 5 ft./2 levels)	1 round/level (D)	None	No	Calls creature to fight	召來生物作戰
+Summon Swarm	飛蟲走獸	Brd 2, Drd 2, Sor/Wiz 2	Conjuration (Summoning)	V, S, M/DF	1 round	Close (25 ft. + 5 ft./2 levels)	Concentration + 2 rounds	None	No	Summons swarm of bats, rats, or spiders	召喚一群蝙蝠、老鼠或蜘蛛
+Sunbeam	陽炎射線	Drd 7, Sun 7	Evocation [Light]	V, S, DF	1 standard action	60 ft.	1 round/level or until all beams are exhausted	Reflex negates and Reflex half; see text	Yes	Beam blinds and deals 4d6 damage	光束使目標目盲，並造成4d6傷害
+Sunburst	陽炎爆	Drd 8, Sor/Wiz 8, Sun 8	Evocation [Light]	V, S, M/DF	1 standard action	Long (400 ft. + 40 ft./level)	Instantaneous	Reflex partial; see text	Yes	Blinds all within 10 ft., deals 6d6 damage	使10 呎內全體目盲，並造成6d6傷害
+Symbol of Death	死亡徽記	Clr 8, Sor/Wiz 8	Necromancy [Death]	V, S, M	10 minutes	0 ft.; see text	See text	Fortitude negates	Yes	Triggered rune slays nearby creatures	符文觸發後殺死附近的生物
+Symbol of Fear	恐懼徽記	Clr 6, Sor/Wiz 6	Necromancy [Fear, Mind-Affecting]	V, S, M	10 minutes	0 ft.; see text	See text	Will negates	Yes	Triggered rune panics nearby creatures	符文觸發後使附近的生物恐慌
+Symbol of Insanity	奪魄徽記	Clr 8, Sor/Wiz 8	Enchantment (Compulsion) [Mind-Affecting]	V, S, M	10 minutes	0 ft.; see text	See text	Will negates	Yes	Triggered rune renders nearby creatures insane	符文觸發後使附近的生物瘋狂
+Symbol of Pain	痛苦徽記	Clr 5, Sor/Wiz 5	Necromancy [Evil]	V, S, M	10 minutes	0 ft.; see text	See text	Fortitude negates	Yes	Triggered rune wracks nearby creatures with pain	符文觸發後使附近的生物痛苦不堪
+Symbol of Persuasion	說服徽記	Clr 6, Sor/Wiz 6	Enchantment (Charm) [Mind-Affecting]	V, S, M	10 minutes	0 ft.; see text	See text	Will negates	Yes	Triggered rune charms nearby creatures	符文觸發後魅惑附近的生物
+Symbol of Sleep	睡眠徽記	Clr 5, Sor/Wiz 5	Enchantment (Compulsion) [Mind-Affecting]	V, S, M	10 minutes	0 ft.; see text	See text	Will negates	Yes	Triggered rune puts nearby creatures into catatonic slumber	符文觸發後使附近的生物陷入僵直沉睡
+Symbol of Stunning	震懾徽記	Clr 7, Sor/Wiz 7	Enchantment (Compulsion) [Mind-Affecting]	V, S, M	10 minutes	0 ft.; see text	See text	Will negates	Yes	Triggered rune stuns nearby creatures	符文觸發後使附近的生物震懾
+Symbol of Weakness	虛弱徽記	Clr 7, Sor/Wiz 7	Necromancy	V, S, M	10 minutes	0 ft.; see text	See text	Fortitude negates	Yes	Triggered rune weakens nearby creatures	符文觸發後使附近的生物虛弱
+Sympathetic Vibration	共振術	Brd 6	Evocation [Sonic]	V, S, F	10 minutes	Touch	Up to 1 round/level	None; see text	Yes	Deals 2d10 damage/round to freestanding structure	每輪對獨立的建築結構造成2d10傷害
+Sympathy	共鳴術	Drd 9, Sor/Wiz 8	Enchantment (Compulsion) [Mind-Affecting]	V, S, M	1 hour	Close (25 ft. + 5 ft./2 levels)	2 hours/level (D)	Will negates; see text	Yes	Object or location attracts certain creatures	物體或地點吸引特定生物
+Telekinesis	心靈遙控	Sor/Wiz 5	Transmutation	V, S	1 standard action	Long (400 ft. + 40 ft./level)	Concentration (up to 1 round/ level) or instantaneous; see text	Will negates (object) or None; see text	Yes (object); see text	Moves object, attacks creature, or hurls object or creature	移動物體、攻擊生物，或拋擲物體或生物
+Telekinetic Sphere	遙控法球	Sor/Wiz 8	Evocation [Force]	V, S, M	1 standard action	Close (25 ft. + 5 ft./2 levels)	1 min./level (D)	Reflex negates (object)	Yes (object)	As resilient sphere, but you move sphere telekinetically	同彈力法球，但你能以心靈遙控移動法球
+Telepathic Bond	心靈連線	Sor/Wiz 5	Divination	V, S, M	1 standard action	Close (25 ft. + 5 ft./2 levels)	10 min./level (D)	None	No	Link lets allies communicate	連結讓盟友互相溝通
+Teleport	傳送術	Sor/Wiz 5, Travel 5	Conjuration (Teleportation)	V	1 standard action	Personal and touch	Instantaneous	None and Will negates (object)	No and Yes (object)	Instantly transports you as far as 100 miles/level	瞬間傳送你，最遠每級100哩
+Teleport Object	物體傳送術	Sor/Wiz 7	Conjuration (Teleportation)	V	1 standard action	Touch	Instantaneous	Will negates (object)	Yes (object)	As teleport, but affects a touched object	同傳送術，但作用於接觸的物體
+Teleportation Circle	傳送法陣	Sor/Wiz 9	Conjuration (Teleportation)	V, M	10 minutes	0 ft.	10 min./level (D)	None	Yes	Circle teleports any creature inside to designated spot	法陣將其中的任何生物傳送到指定地點
+Temporal Stasis	永恆靜滯	Sor/Wiz 8	Transmutation	V, S, M	1 standard action	Touch	Permanent	Fortitude negates	Yes	Puts subject into suspended animation	使目標的生命活動停滯
+Time Stop	時間停止	Sor/Wiz 9, Trickery 9	Transmutation	V	1 standard action	Personal	1d4+1 rounds (apparent time); see text			You act freely for 1d4+1 rounds	你可自由行動1d4+1輪
+Tiny Hut	小屋術	Brd 3, Sor/Wiz 3	Evocation [Force]	V, S, M	1 standard action	20 ft.	2 hours/level (D)	None	No	Creates shelter for ten creatures	造出可容十個生物的庇護所
+Tongues	巧言術	Brd 2, Clr 4, Sor/Wiz 3	Divination	V, M/DF	1 standard action	Touch	10 min./level	Will negates (harmless)	No	Speak any language	能說任何語言
+Touch of Fatigue	疲乏之觸	Sor/Wiz 0	Necromancy	V, S, M	1 standard action	Touch	1 round/level	Fortitude negates	Yes	Touch attack fatigues target	接觸攻擊使目標疲乏
+Touch of Idiocy	失智之觸	Sor/Wiz 2	Enchantment (Compulsion) [Mind-Affecting]	V, S	1 standard action	Touch	10 min./level	No	Yes	Subject takes 1d6 points of Int, Wis, and Cha damage	目標受到1d6點智力、感知與魅力傷害
+Transformation	戰鬥變身術	Sor/Wiz 6	Transmutation	V, S, M	1 standard action	Personal	1 round/level			You gain combat bonuses	你獲得戰鬥加值
+Transmute Metal to Wood	化鐵為木	Drd 7	Transmutation	V, S, DF	1 standard action	Long (400 ft. + 40 ft./level)	Instantaneous	None	Yes (object; see text)	Metal within 40 ft. becomes wood	40 呎內的金屬變成木頭
+Transmute Mud to Rock	化泥為石	Drd 5, Sor/Wiz 5	Transmutation [Earth]	V, S, M/DF	1 standard action	Medium (100 ft. + 10 ft./level)	Permanent	See text	No	Transforms two 10-ft. cubes per level	每級轉化兩個10 呎立方體
+Transmute Rock to Mud	化石為泥	Drd 5, Sor/Wiz 5	Transmutation [Earth]	V, S, M/DF	1 standard action	Medium (100 ft. + 10 ft./level)	Permanent; see text	See text	No	Transforms two 10-ft. cubes per level	每級轉化兩個10 呎立方體
+Transport via Plants	木遁術	Drd 6	Conjuration (Teleportation)	V, S	1 standard action	Unlimited	1 round	None	No	Move instantly from one plant to another of the same kind	從一株植物瞬間移動到另一株同種植物
+Trap the Soul	錮魂術	Sor/Wiz 8	Conjuration (Summoning)	V, S, M, (F); see text	1 standard action or see text	Close (25 ft. + 5 ft./2 levels)	Permanent; see text	See text	Yes; see text	Imprisons subject within gem	將目標囚禁在寶石中
+Tree Shape	樹化術	Drd 2, Rgr 3	Transmutation	V, S, DF	1 standard action	Personal	1 hour/level (D)			You look exactly like a tree for 1 hour/level	你看起來與樹完全一樣，每級1小時
+Tree Stride	融身入林	Drd 5, Rgr 4	Conjuration (Teleportation)	V, S, DF	1 standard action	Personal	1 hour/level or until expended; see text			Step from one tree to another far away	從一棵樹踏入遠處的另一棵樹
+True Resurrection	完全復生術	Clr 9	Conjuration (Healing)	V, S, M, DF	10 minutes	Touch	Instantaneous	None; see text	Yes (harmless)	As resurrection, plus remains aren’t needed	同復生術，且不需要遺體
+True Seeing	真實目光	Clr 5, Drd 7, Knowledge 5, Sor/Wiz 6	Divination	V, S, M	1 standard action	Touch	1 min./level	Will negates (harmless)	Yes (harmless)	Lets you see all things as they really are	讓你看見萬物的真實樣貌
+True Strike	克敵機先	Sor/Wiz 1	Divination	V, F	1 standard action	Personal	See text			+20 on your next attack roll	你的下一次攻擊檢定+20
+Undeath to Death	不死之死	Clr 6, Sor/Wiz 6	Necromancy	V, S, M/DF	1 standard action	Medium (100 ft. + 10 ft./level)	Instantaneous	Will negates	Yes	Destroys 1d4 HD/level undead (max 20d4)	每級消滅1d4 HD的不死生物（最多20d4）
+Undetectable Alignment	隱匿陣營	Brd 1, Clr 2, Pal 2	Abjuration	V, S	1 standard action	Close (25 ft. + 5 ft./2 levels)	24 hours	Will negates (object)	Yes (object)	Conceals alignment for 24 hours	隱藏陣營24小時
+Unhallow	邪居	Clr 5, Drd 5	Evocation [Evil]	V, S, M	24 hours	Touch	Instantaneous	See text	See text	Designates location as unholy	將地點定為不潔之地
+Unholy Aura	邪惡靈光	Clr 8, Evil 8	Abjuration [Evil]	V, S, F	1 standard action	20 ft.	1 round/level (D)	See text	Yes (harmless)	+4 to AC, +4 resistance, and SR 25 against good spells	AC+4，抗力+4，對善良法術有法術抗力25
+Unholy Blight	邪影擊	Evil 4	Evocation [Evil]	V, S	1 standard action	Medium (100 ft. + 10 ft./level)	Instantaneous (1d4 rounds); see text	Will partial	Yes	Damages and sickens good creatures (1d8 damage/2 levels)	傷害善良生物並使其噁心（每2級1d8傷害）
+Unseen Servant	隱形僕役	Brd 1, Sor/Wiz 1	Conjuration (Creation)	V, S, M	1 standard action	Close (25 ft. + 5 ft./2 levels)	1 hour/level	None	No	Invisible force obeys your commands	隱形的力量聽從你的命令
+Vampiric Touch	吸血鬼之觸	Sor/Wiz 3	Necromancy	V, S	1 standard action	Touch	Instantaneous/1 hour; see text	None	Yes	Touch deals 1d6/two levels damage; caster gains damage as hp	接觸每2級造成1d6傷害；施法者將傷害化為生命值
+Veil	迷罩	Brd 6, Sor/Wiz 6	Illusion (Glamer)	V, S	1 standard action	Long (400 ft. + 40 ft./level)	Concentration + 1 hour/level (D)	Will negates; see text	Yes; see text	Changes appearance of group of creatures	改變一群生物的外貌
+Ventriloquism	腹語術	Brd 1, Sor/Wiz 1	Illusion (Figment)	V, F	1 standard action	Close (25 ft. + 5 ft./2 levels)	1 min./level (D)	Will disbelief (if interacted with)	No	Throws voice for 1 min./level	把聲音投到別處，每級1分鐘
+Virtue	恩賜	Clr 0, Drd 0, Pal 1	Transmutation	V, S, DF	1 standard action	Touch	1 min.	Fortitude negates (harmless)	Yes (harmless)	Subject gains 1 temporary hp	目標獲得1點暫時生命值
+Vision	靈視	Sor/Wiz 7	Divination	V, S, M, XP	1 standard action	Personal	See text			As legend lore, but quicker and strenuous	同通曉傳奇，但更快也更費力
+Wail of the Banshee	女妖之嚎	Death 9, Sor/Wiz 9	Necromancy [Death, Sonic]	V	1 standard action	Close (25 ft. + 5 ft./2 levels)	Instantaneous	Fortitude negates	Yes	Kills one creature/level	每級殺死一個生物
+Wall of Fire	火牆術	Drd 5, Fire 4, Sor/Wiz 4	Evocation [Fire]	V, S, M/DF	1 standard action	Medium (100 ft. + 10 ft./level)	Concentration + 1 round/level	None	Yes	Deals 2d4 fire damage out to 10 ft. and 1d4 out to 20 ft. Passing through wall deals 2d6 damage +1/level	10 呎內造成2d4火焰傷害，20 呎內1d4；穿過火牆受2d6傷害，每級+1
+Wall of Force	力牆術	Sor/Wiz 5	Evocation [Force]	V, S, M	1 standard action	Close (25 ft. + 5 ft./2 levels)	1 round /level (D)	None	No	Wall is immune to damage	牆免疫傷害
+Wall of Ice	冰牆術	Sor/Wiz 4	Evocation [Cold]	V, S, M	1 standard action	Medium (100 ft. + 10 ft./level)	1 min./level	Reflex negates; see text	Yes	Ice plane creates wall with 15 hp +1/level, or hemisphere can trap creatures inside	冰面形成牆，生命值15，每級+1；或形成半球，可困住其中的生物
+Wall of Iron	鐵牆術	Sor/Wiz 6	Conjuration (Creation)	V, S, M	1 standard action	Medium (100 ft. + 10 ft./level)	Instantaneous	See text	No	30 hp/four levels; can topple onto foes	每4級30生命值；可倒向敵人
+Wall of Stone	石牆術	Clr 5, Drd 6, Earth 5, Sor/Wiz 5	Conjuration (Creation) [Earth]	V, S, M/DF	1 standard action	Medium (100 ft. + 10 ft./level)	Instantaneous	See text	No	Creates a stone wall that can be shaped	造出可塑形的石牆
+Wall of Thorns	棘牆術	Drd 5, Plant 5	Conjuration (Creation)	V, S	1 standard action	Medium (100 ft. + 10 ft./level)	10 min./level (D)	None	No	Thorns damage anyone who tries to pass	荊棘傷害任何試圖穿過的人
+Warp Wood	曲木術	Drd 2	Transmutation	V, S	1 standard action	Close (25 ft. + 5 ft./2 levels)	Instantaneous	Will negates (object)	Yes (object)	Bends wood (shaft, handle, door, plank)	使木頭彎曲（桿、柄、門、木板）
+Water Breathing	水中呼吸法	Clr 3, Drd 3, Sor/Wiz 3, Water 3	Transmutation	V, S, M/DF	1 standard action	Touch	2 hours/level; see text	Will negates (harmless)	Yes (harmless)	Subjects can breathe underwater	目標能在水下呼吸
+Water Walk	水面行走	Clr 3, Rgr 3	Transmutation [Water]	V, S, DF	1 standard action	Touch	10 min./level (D)	Will negates (harmless)	Yes (harmless)	Subject treads on water as if solid	目標踏水如履實地
+Waves of Exhaustion	衰竭波	Sor/Wiz 7	Necromancy	V, S	1 standard action	60 ft.	Instantaneous	No	Yes	Several targets become exhausted	使數個目標力竭
+Waves of Fatigue	疲乏波	Sor/Wiz 5	Necromancy	V, S	1 standard action	30 ft.	Instantaneous	No	Yes	Several targets become fatigued	使數個目標疲乏
+Web	蛛網術	Sor/Wiz 2	Conjuration (Creation)	V, S, M	1 standard action	Medium (100 ft. + 10 ft./level)	10 min./level (D)	Reflex negates; see text	No	Fills 20-ft.-radius spread with sticky spiderwebs	黏稠蛛網佈滿20 呎半徑的範圍
+Weird	怪影殺手	Sor/Wiz 9	Illusion (Phantasm) [Fear, Mind-Affecting]	V, S	1 standard action	Medium (100 ft. + 10 ft./level)	Instantaneous	Will disbelief (if interacted with), then Fortitude partial; see text	Yes	As phantasmal killer, but affects all within 30 ft	同魅影殺手，但影響30 呎內全體
+Whirlwind	旋風術	Air 8, Drd 8	Evocation [Air]	V, S, DF	1 standard action	Long (400 ft. + 40 ft./level)	1 round/level (D)	Reflex negates; see text	Yes	Cyclone deals damage and can pick up creatures	旋風造成傷害，並能捲起生物
+Whispering Wind	風訊術	Brd 2, Sor/Wiz 2	Transmutation [Air]	V, S	1 standard action	1 mile/level	No more than 1 hour/level or until discharged (destination is reached)	None	No	Sends a short message 1 mile/level	傳送短訊，每級1哩
+Wind Walk	御風而行	Clr 6, Drd 7	Transmutation [Air]	V, S, DF	1 standard action	Touch	1 hour/level (D); see text	No and Will negates (harmless)	No and Yes (harmless)	You and your allies turn vaporous and travel fast	你與盟友化為霧氣，快速移動
+Wind Wall	風牆術	Air 2, Clr 3, Drd 3, Rgr 2, Sor/Wiz 3	Evocation [Air]	V, S, M/DF	1 standard action	Medium (100 ft. + 10 ft./level)	1 round/level	None; see text	Yes	Deflects arrows, smaller creatures, and gases	偏轉箭矢、較小的生物與氣體
+Wish	願望術	Sor/Wiz 9	Universal	V, XP	1 standard action	See text	See text	See text	Yes	As limited wish, but with fewer limits	同有限願望，但限制較少
+Wood Shape	塑木術	Drd 2	Transmutation	V, S, DF	1 standard action	Touch	Instantaneous	Will negates (object)	Yes (object)	Rearranges wooden objects to suit you	依你的意思重塑木製物體
+Word of Chaos	混沌真言	Chaos 7, Clr 7	Evocation [Chaotic, Sonic]	V	1 standard action	40 ft.	Instantaneous	None or Will negates; see text	Yes	Kills, confuses, stuns, or deafens nonchaotic subjects	使非混亂的目標死亡、困惑、震懾或耳聾
+Word of Recall	回返真言	Clr 6, Drd 8	Conjuration (Teleportation)	V	1 standard action	Unlimited	Instantaneous	None or Will negates (harmless, object)	No or Yes (harmless, object)	Teleports you back to designated place	將你傳送回指定地點
+Zone of Silence	沉默之域	Brd 4	Illusion (Glamer)	V, S	1 round	Personal	1 hour/level (D)			Keeps eavesdroppers from overhearing conversations	使竊聽者無法聽見談話
+Zone of Truth	誠實之域	Clr 2, Pal 2	Enchantment (Compulsion) [Mind-Affecting]	V, S, DF	1 standard action	Close (25 ft. + 5 ft./2 levels)	1 min./level	Will negates	Yes	Subjects within range cannot lie	範圍內的目標無法說謊

@@ -70,7 +70,8 @@ game's rules: people apply them.
   folder, which `folder.ts` makes.
 - **`systems/*.json`** are the tables the site offers to start from, in the form a saved table
   has (`worker/system.ts`). `node scripts/coc7/make.mjs` makes both Call of Cthulhu ones from one
-  structure and a list of words for each language: change those, never the JSON.
+  structure and a list of words for each language, and `scripts/srd35` both 3.5 ones: change
+  those, never the JSON.
 
 ## Where new work goes
 
