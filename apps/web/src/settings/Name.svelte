@@ -3,7 +3,7 @@
 </script>
 
 <script lang="ts">
-	import { t } from '../text';
+	import { fieldLabel, t } from '../text';
 	import { Typed } from '../kinds/typed.svelte';
 	import TypedInput from '../kinds/TypedInput.svelte';
 	import type { SettingsProps } from '.';
@@ -12,7 +12,7 @@
 	const uid = $props.id();
 	const typed = new Typed(
 		() => ({ game, thing, field }),
-		() => field.label,
+		() => fieldLabel(field),
 		undefined,
 		'renameField'
 	);

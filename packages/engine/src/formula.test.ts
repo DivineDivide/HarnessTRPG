@@ -449,6 +449,14 @@ describe('suggest', () => {
 		expect(suggest('[外', 2, s.fields)).toEqual({ from: 0, options: ['[外貌 描述]'] });
 	});
 
+	it('finds a name by the word its reader sees for it, and writes the name', () => {
+		const hp = { id: 'hp', label: 'HP', shown: '生命' };
+		const known = [hp, { id: 'x', label: '生命力' }, { ...hp, id: 'b!hp', of: 'Bram' }];
+		expect(suggest('1+生', 3, known)).toEqual({ from: 2, options: ['HP', '生命力', 'Bram!HP'] });
+		expect(suggest('Bram!生', 6, known).options).toEqual(['HP']);
+		expect(suggest('h', 1, known).options.slice(0, 2)).toEqual(['HP', 'Bram!HP']);
+	});
+
 	it('stays quiet inside quotes and after a number', () => {
 		expect(suggest('"力', 2, s.fields).options).toEqual([]);
 		expect(suggest('12', 2, s.fields).options).toEqual([]);

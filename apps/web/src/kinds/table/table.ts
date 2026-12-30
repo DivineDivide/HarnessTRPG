@@ -63,10 +63,11 @@ export function columnGame({ game, thing, field }: Place, column: string): Game 
 	});
 }
 
-/** A cell as the field its kind's parts draw. */
+/** A cell as the field its kind's parts draw. `column` keeps its name from being a built-in one. */
 export const cellField = (c: ViewColumn, row: ViewRow, name: string): ViewField =>
 	({
 		id: c.id,
+		column: true,
 		label: name,
 		kind: c.kind as FieldKind,
 		value: row.cells[c.id] ?? blank(c.kind),
@@ -78,6 +79,7 @@ export const cellField = (c: ViewColumn, row: ViewRow, name: string): ViewField 
 export const columnField = (c: ViewColumn, rows: readonly ViewRow[]): ViewField =>
 	({
 		...c,
+		column: true,
 		label: c.name,
 		value: (rows.length && rows.at(-1)!.cells[c.id]) || blank(c.kind)
 	}) as unknown as ViewField;

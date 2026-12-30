@@ -1,10 +1,9 @@
 <script lang="ts">
 	import { showable } from 'engine/address';
-	import { plainName } from 'engine/markdown';
 	import { valueOf } from '../../../worker/fields';
 	import { TableError } from '../../../worker/limits';
 	import Icon from '../../Icon.svelte';
-	import { t } from '../../text';
+	import { fieldName, t } from '../../text';
 	import type { ValueProps } from '..';
 	import { Soon } from '../soon.svelte';
 	import { Typed } from '../typed.svelte';
@@ -14,7 +13,7 @@
 	import { upload } from './upload';
 
 	let { game, thing, field, id }: ValueProps = $props();
-	const name = $derived(plainName(field.label));
+	const name = $derived(fieldName(field));
 	const address = new Soon(
 		() => game,
 		() => valueOf(field) as string

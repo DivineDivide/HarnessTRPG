@@ -84,6 +84,61 @@ const file = {
 	}
 };
 
+/** The fields the site gives by itself, or finds by name: the data has them in English. */
+const hit = (then: string) => ({ rules: [{ id: 'ow', when: { press: 'hit001!' }, then: [then] }] });
+const PICTURE = { id: 'face', label: 'Picture', kind: 'image', value: '' };
+const given = {
+	format: 2,
+	dice: 'DiceBot',
+	room: {
+		...{ kind: 'room', name: '霧港' },
+		holds: [
+			{
+				...{ id: 'pier01', kind: 'scene', name: '碼頭', seen: 'all', open: 'all' },
+				fields: [number('across', 'Columns', 12), number('down', 'Rows', 8), PICTURE],
+				holds: [
+					{
+						...{ id: 'ben001', kind: 'character', name: '小班', seen: 'all', open: 'all' },
+						fields: [
+							{
+								...number('hp', 'HP', 10),
+								kind: 'resource',
+								value: { cur: 10, max: 10 },
+								...hit('{GM}@hp -= 1')
+							},
+							{ id: 'about', label: 'Notes', kind: 'text', value: '' },
+							PICTURE,
+							{
+								...{ id: 'states', label: 'Statuses', kind: 'table' },
+								columns: [
+									NAME,
+									{ id: 'left', name: '回合', kind: 'number', ...hit('{GM}@left -= 1') }
+								],
+								value: [{ id: 'r1', cells: { name: '中毒', left: 3 } }]
+							},
+							number('size', 'Size', 1),
+							number('luck', 'Luck', 50),
+							{ id: 'half', label: '一半', kind: 'formula', formula: '{GM}@hp/2' }
+						],
+						holds: [
+							{
+								...{ id: 'hit001', kind: 'move', name: '挨打' },
+								fields: [
+									{ id: 'dice', label: 'Dice', kind: 'text', value: '1d1' },
+									{ id: 'came', label: 'Result', kind: 'text', value: '痛' }
+								]
+							}
+						]
+					},
+					{
+						...{ id: 'sign01', kind: 'note', name: '告示', seen: 'all', open: 'all' },
+						fields: [{ id: 'words', label: 'Text', kind: 'text', value: '閒人勿進' }, PICTURE]
+					}
+				]
+			}
+		]
+	}
+};
 const thing = (name: string) => `.tree .thing|${name}`;
 const field = (label: string) =>
 	`[...document.querySelectorAll('.detail .field')].find(f=>f.querySelector('label')?.textContent.trim()===${J(label)})`;
@@ -242,6 +297,114 @@ test('one room, read in two languages', async ({ person }) => {
 	await bob.page.reload();
 	await bob.until(`!!document.querySelector('.tree .thing')`);
 	ok('this browser remembers it', (await bob.js('document.documentElement.lang')) === 'en');
+});
+
+test('a field that the site names is called by a word of the reader’s language', async ({
+	person
+}) => {
+	const id = await make('carol', { file: J(given) });
+	const alice = await person('alice', { h: 1000 });
+	const gm = await person('carol', { h: 1000, locale: 'zh-TW' });
+	await enter(alice, id, 'alice');
+	await enter(gm, id, 'carol');
+	const labels = (p: Person) =>
+		p.js(
+			`[...document.querySelectorAll('.detail .field label')].map(e=>e.textContent.trim()).join()`
+		);
+	const calls = async (name: string, english: string, chinese: string) => {
+		await alice.click(thing(name));
+		await gm.click(thing(name));
+		await soon(
+			`${name} in English`,
+			async () => (await labels(alice)) === english,
+			() => labels(alice)
+		);
+		await soon(
+			`${name} in Chinese`,
+			async () => (await labels(gm)) === chinese,
+			() => labels(gm)
+		);
+	};
+	const set = async (label: string, text: string) => {
+		await gm.click(await gm.place(`${field(label)}.querySelector('input,textarea')`));
+		await gm.key('ControlOrMeta+a');
+		await gm.write(text);
+		await gm.key('Enter');
+		await gm.settled();
+	};
+	const told = (what: string, p: Person, line: string) =>
+		soon(
+			what,
+			async () => (await latest(p)).endsWith(line),
+			() => latest(p)
+		);
+
+	await calls('告示', 'Text,Picture', '文字,圖片');
+	await calls('挨打', 'Dice,Result', '骰子,結果');
+	await calls('碼頭', 'Columns,Rows,Picture', '欄,列,圖片');
+	await set('欄', '14');
+	await told('the log in English', alice, '碼頭: Columns 12 → 14');
+	await told('and in Chinese', gm, '碼頭：欄 12 → 14');
+
+	const all = ['HP,Notes,Picture,Statuses,Size,Luck,一半', '生命,筆記,圖片,狀態,大小,Luck,一半'];
+	await calls('小班', all[0], all[1]);
+	await gm.shot('given');
+
+	// Its name in its settings is the reader's too, and looking at it renames nothing.
+	await gm.click('.detail .set|圖片');
+	const called = `document.querySelector('.detail .settings input')`;
+	ok('its name reads so in its settings', (await gm.js(`${called}.value`)) === '圖片');
+	const before = await latest(gm);
+	await gm.click(await gm.place(called));
+	await gm.key('Enter');
+	await gm.settled();
+	ok('and stays what it is', (await latest(gm)) === before && /Picture/.test(await labels(alice)));
+	await gm.click('.detail .set|圖片');
+
+	// What a press will do, and what it did.
+	const hint = (p: Person) =>
+		p.js(`[...document.querySelectorAll('.window .move li')].map(e=>e.textContent).join('|')`);
+	await gm.page.mouse.dblclick(...(await gm.at(thing('小班'))));
+	await soon(
+		'a hint calls them so',
+		async () => (await hint(gm)) === '生命 改變|狀態: 回合 改變|結果：痛',
+		() => hint(gm)
+	);
+	await gm.click('.window[aria-label="小班"] [aria-label="擲 挨打"]');
+	const did = async (p: Person) => (await latest(p)).replace(/^.*?(?=(HP|生命) )/, '');
+	await soon(
+		'a press in English',
+		async () => (await did(alice)) === 'HP 10/10 → 9/10, Statuses 中毒: 回合 3 → 2',
+		() => latest(alice)
+	);
+	await soon(
+		'and in Chinese',
+		async () => (await did(gm)) === '生命 10/10 → 9/10，狀態 中毒: 回合 3 → 2',
+		() => latest(gm)
+	);
+	const left = await gm.js(english(['Luck']));
+	ok('nothing else on the page is English', !left.length, left);
+
+	// A formula goes by the name that is kept, which the word on the page finds.
+	await gm.click('.detail .set|一半');
+	const formula = `document.getElementById([...document.querySelectorAll('.detail label')].find(x=>x.textContent.trim()==='公式')?.htmlFor)`;
+	const half = `${field('一半')}.querySelector('output,[id]:not(label)').textContent.trim()`;
+	await gm.click(await gm.place(formula));
+	await gm.key('ControlOrMeta+a');
+	await gm.write('=生');
+	await soon('the word finds the name', async () =>
+		/^HP\s*生命$/.test(await gm.js(`document.querySelector('.detail .hints button')?.innerText`))
+	);
+	await gm.shot('found');
+	await gm.key('Tab');
+	await gm.write('+1');
+	await gm.key('Enter');
+	ok('which is what is written', (await gm.js(`${formula}.value`)) === '=HP+1');
+	await soon(
+		'and read',
+		async () => (await gm.js(half)) === '10',
+		() => gm.js(half)
+	);
 });
 
 /** What a page shows or reads aloud in English letters, but for these names. */

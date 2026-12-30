@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { markdownName, plainName } from 'engine/markdown';
+	import { markdownName } from 'engine/markdown';
 	import { untrack } from 'svelte';
 	import { KIND_NAME } from '../worker/kinds';
 	import type { ViewField, ViewThing } from '../worker/protocol';
@@ -8,7 +8,7 @@
 	import { FIELD_ICON } from './icons';
 	import { VALUES } from './kinds';
 	import { PARTS } from './settings';
-	import { t } from './text';
+	import { fieldLabel, fieldName, t } from './text';
 
 	let {
 		game,
@@ -32,7 +32,7 @@
 	const uid = $props.id();
 	const other = $derived(game.together.inField(thing.id, field.id));
 	const Value = $derived(VALUES[field.kind].default);
-	const name = $derived(plainName(field.label));
+	const name = $derived(fieldName(field));
 	let open = $state(untrack(() => fresh));
 
 	/** A long table fills the pane, so in the detail it starts as how many rows it has. */
@@ -60,10 +60,10 @@
 					data-tip={t(KIND_NAME[field.kind])}
 					onclick={() => (open = !open)}
 				>
-					<Icon name={FIELD_ICON[field.kind]} />{@html markdownName(field.label)}
+					<Icon name={FIELD_ICON[field.kind]} />{@html markdownName(fieldLabel(field))}
 				</button>
 			{:else}
-				{@html markdownName(field.label)}
+				{@html markdownName(fieldLabel(field))}
 			{/if}
 		</label>
 	{/if}

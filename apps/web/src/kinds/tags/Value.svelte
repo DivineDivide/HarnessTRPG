@@ -1,10 +1,9 @@
 <script lang="ts">
 	import { tagsIn } from 'engine/doc';
-	import { plainName } from 'engine/markdown';
 	import { tick } from 'svelte';
 	import { valueOf } from '../../../worker/fields';
 	import Icon from '../../Icon.svelte';
-	import { t } from '../../text';
+	import { fieldName, t } from '../../text';
 	import type { ValueProps } from '..';
 	import { Soon } from '../soon.svelte';
 	import { Typed } from '../typed.svelte';
@@ -45,7 +44,7 @@
 		<!-- Enter keeps the box, ready for the next one. -->
 		<input
 			{id}
-			aria-label={t('Add to {field}', { field: plainName(field.label) })}
+			aria-label={t('Add to {field}', { field: fieldName(field) })}
 			placeholder={t('Add')}
 			data-tip={t('A comma parts two of them.')}
 			autocomplete="off"

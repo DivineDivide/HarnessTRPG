@@ -1,7 +1,6 @@
 <script lang="ts">
-	import { plainName } from 'engine/markdown';
 	import { valueOf } from '../../../worker/fields';
-	import { t } from '../../text';
+	import { fieldName, t } from '../../text';
 	import type { ValueProps } from '..';
 	import Shown from '../Shown.svelte';
 	import Stepper from '../Stepper.svelte';
@@ -20,7 +19,7 @@
 	<Stepper
 		{typed}
 		{id}
-		name={plainName(field.label)}
+		name={fieldName(field)}
 		tip={t('7 sets it. −7 or +7 changes it. 7/10 makes it 7 of 10.')}
 	/>
 {:else}

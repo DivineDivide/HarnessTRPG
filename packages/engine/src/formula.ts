@@ -1298,6 +1298,8 @@ export type Name = {
 	of?: string;
 	/** No field: a room answers it of anything. A field of the same label comes before it. */
 	given?: true;
+	/** What its reader sees it called, where that is another word. Only its label is ever written. */
+	shown?: string;
 };
 
 /** A table's columns, as its column formulas and rules name them: this row's cells. */
@@ -1694,13 +1696,14 @@ export function suggest(text: string, caret: number, fields: Name[]) {
 	const pool =
 		on === undefined
 			? fields
-			: fields.filter((f) => f.of !== undefined && same(f.of, on)).map((f) => ({ label: f.label }));
-	const names = [...new Set(pool.map(nameOf))];
+			: fields
+					.filter((f) => f.of !== undefined && same(f.of, on))
+					.map((f) => ({ label: f.label, shown: f.shown }));
+	const names = [...new Map(pool.map((f) => [nameOf(f), f.shown?.toLowerCase() ?? '']))];
 	const plain = (n: string) => n.replace(/^\[|\]$/g, '').toLowerCase();
-	const labels = [
-		...names.filter((n) => plain(n).startsWith(typed)),
-		...names.filter((n) => !plain(n).startsWith(typed) && plain(n).includes(typed))
-	];
+	const first = names.filter(([n, x]) => plain(n).startsWith(typed) || x.startsWith(typed));
+	const then = names.filter(([n, x]) => plain(n).includes(typed) || x.includes(typed));
+	const labels = [...new Set([...first, ...then].map(([n]) => n))];
 	const fns =
 		bracket || on !== undefined ? [] : functions.filter((f) => f.toLowerCase().startsWith(typed));
 	return { from: m.index, options: [...labels, ...fns.map((f) => `${f}(`)].slice(0, 8) };

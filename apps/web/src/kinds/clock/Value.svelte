@@ -1,9 +1,8 @@
 <script lang="ts">
-	import { plainName } from 'engine/markdown';
 	import { valueOf } from '../../../worker/fields';
 	import { FIRST } from '../../../worker/kinds/clock';
 	import Icon from '../../Icon.svelte';
-	import { t } from '../../text';
+	import { fieldName, t } from '../../text';
 	import type { ValueProps } from '..';
 	import Reading from './Reading.svelte';
 	import { turn } from './turn';
@@ -11,7 +10,7 @@
 	let { game, thing, field, id }: ValueProps = $props();
 
 	const at = $derived(valueOf(field) as number);
-	const clock = $derived(plainName(field.label));
+	const clock = $derived(fieldName(field));
 </script>
 
 <span class="clock">

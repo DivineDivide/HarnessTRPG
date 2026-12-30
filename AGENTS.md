@@ -115,6 +115,9 @@ A feature is files of its own, so that two of them don't meet in one file:
   shows it in its reader's language. An error passes on its `said`, never its `message`. A new
   phrase needs its Chinese in `apps/web/src/zh/`, by the words listed in its `index.ts`;
   `zh.test.ts` reads the code and names each phrase that has none.
+- **A built-in field's name is English in the data only.** `BUILT_IN` in `worker/fields.ts` lists
+  them. The page shows any field's name by `fieldName` or `fieldLabel`, never its bare `label`, and
+  a phrase of the room's that holds one outside a `{field}` slot is listed in `src/named.ts`.
 - **No browser-made controls.** Every input, list and tip wears the site's own style. Before
   changing what people see, read `.claude/skills/ui-design/SKILL.md`.
 - **Changes wait, questions don't.** `game.send` keeps a change until the room is back;

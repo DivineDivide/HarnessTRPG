@@ -1,5 +1,12 @@
 // Fields and how they are set up: their kinds, tables, formulas, rules, and arranging a sheet.
 export default {
+	// Built-in fields, beside those whose names the page says elsewhere too, such as Picture.
+	Rows: '列',
+	Size: '大小',
+	HP: '生命',
+	Notes: '筆記',
+	Result: '結果',
+
 	Name: '名稱',
 	Fields: '欄位',
 	'Settings of {field}': '{field} 的設定',
@@ -176,7 +183,8 @@ export default {
 	Suggestions: '建議',
 	'=10+Might': '=10+力量',
 	'Shown if': '顯示條件',
-	'=HP<1': '=生命<1',
+	// Not 生命: that is what the page calls HP, and a formula knows it only as HP.
+	'=HP<1': '=幸運<1',
 	'=Known="yes"': '=已知="是"',
 	'It stays hidden meanwhile.': '在此之前保持隱藏。',
 	'Not shown now. Only people who may change it see it here.':

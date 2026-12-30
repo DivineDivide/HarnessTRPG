@@ -3,13 +3,14 @@
 	import type { Game } from '../game.svelte';
 	import Icon from '../Icon.svelte';
 	import { translated } from '../language.svelte';
+	import { named } from '../named';
 	import { bitsOf } from './lines';
 
 	/** A sentence, whose names open their things. One that isn't there to open is only a name. */
 	let { game, words, still = false }: { game: Game; words: Words; still?: boolean } = $props();
 
 	const bits = $derived(
-		bitsOf(words, translated).map((bit) => ({
+		bitsOf(named(words, translated), translated).map((bit) => ({
 			...bit,
 			thing: bit.id ? game.things.get(bit.id) : undefined
 		}))

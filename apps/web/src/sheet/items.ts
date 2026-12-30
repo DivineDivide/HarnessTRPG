@@ -3,10 +3,12 @@ import type { Box } from 'engine/layout';
 import type { Fixed } from '../../worker/fields';
 import type { ViewField, ViewThing } from '../../worker/protocol';
 import { arranged, spotOn, type Spot } from '../../worker/spots';
+import { fieldLabel } from '../text';
 
 /** One thing that stands on a sheet: a field of it, or something it holds. */
 export interface Item extends Fixed<Spot> {
 	id: string;
+	/** What the page calls it. */
 	name: string;
 	field?: ViewField;
 	thing?: ViewThing;
@@ -23,7 +25,7 @@ export function itemsOf(sheet: ViewThing, holds: ViewThing[]): Items {
 	const out: Items = { placed: [], fields: [], things: [] };
 	for (const field of sheet.fields) {
 		const spot = spotOn(sheet, field);
-		if (spot) out.placed.push({ ...spot, id: field.id, name: field.label, field });
+		if (spot) out.placed.push({ ...spot, id: field.id, name: fieldLabel(field), field });
 		else out.fields.push(field);
 	}
 	for (const thing of holds) {
