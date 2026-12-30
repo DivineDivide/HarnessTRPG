@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newId, type Row } from './doc';
-import { canHang, pathTo, treeOf } from './map';
+import { canHang, treeOf } from './map';
 import type { Source } from './source';
 
 /** A table of places named in order, with ids a1, a2… so parents read plainly. */
@@ -66,12 +66,5 @@ describe('canHang', () => {
 	it('lets a row move anywhere else, or become a root', () => {
 		expect(canHang(parents, 'a3', 'a1')).toBe(true);
 		expect(canHang(parents, 'a2', null)).toBe(true);
-	});
-});
-
-describe('pathTo', () => {
-	it('runs from the root down to the row', () => {
-		const t = treeOf(places('Town', 'Forest', 'Well'), { a1: '', a2: 'a1', a3: 'a2' });
-		expect([...pathTo(t, 'a3')].sort()).toEqual(['a1', 'a2', 'a3']);
 	});
 });

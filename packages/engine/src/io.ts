@@ -10,8 +10,6 @@ export class ImportError extends Told {
 	}
 }
 
-export const serialize = (doc: Doc) => JSON.stringify(doc, null, 2);
-
 const isObj = (v: unknown): v is Record<string, unknown> =>
 	typeof v === 'object' && v !== null && !Array.isArray(v);
 const isStr = (v: unknown): v is string => typeof v === 'string';

@@ -5,7 +5,6 @@
 import {
 	globalId,
 	newId,
-	tagsIn,
 	valueOf,
 	type Cell,
 	type Character,
@@ -14,7 +13,7 @@ import {
 	type Field,
 	type Row
 } from './doc';
-import { FormulaError, evaluate, isErr, parse, same, show, type Sheet, type Val } from './formula';
+import { parse, same, show } from './formula';
 import { apply, equal, type Op } from './sync';
 
 type Write = Exclude<Op, { k: 'order' }>;
@@ -51,41 +50,6 @@ export const nameColumn = (src: Pick<Source, 'columns'>): Column | undefined =>
 /** The source column a choice column names rows by: its own name, else the source's names. */
 export const keyOf = (src: Source, col: Column): Column | undefined =>
 	src.columns.find((c) => same(c.name, col.name)) ?? nameColumn(src);
-
-/**
- * What a choice field on `sheet` offers: its source's rows by name, else what its formula
- * gives, a list by item and text split as typed choices are, else its typed choices.
- */
-export function choicesOf(
-	doc: Doc,
-	sheet: Sheet,
-	f: Pick<Field, 'from' | 'formula' | 'choices'>
-): string[] {
-	const src = sourceOf(doc, f.from);
-	if (src) {
-		const key = nameColumn(src);
-		const names = key ? src.rows.map((r) => r.cells[key.id]).filter((v) => v !== undefined) : [];
-		return [...new Set(names.map(String))];
-	}
-	if (f.formula === undefined) return f.choices ?? [];
-	let v: Val;
-	try {
-		v = f.formula.trim() ? evaluate(parse(f.formula), sheet) : null;
-	} catch (e) {
-		if (e instanceof FormulaError) return [];
-		throw e;
-	}
-	const items = (Array.isArray(v) ? v : [v]).filter((x) => x !== null && !isErr(x));
-	return [...new Set(items.flatMap((x) => (typeof x === 'string' ? tagsIn(x) : [show(x)])))];
-}
-
-/** What a pick in text naming `Character!Table` offers, or undefined if no table has that name. */
-export function namesFor(doc: Doc, ref: string): string[] | undefined {
-	const m = /^(.+?)!(.+)$/.exec(ref);
-	const c = m ? doc.characters.find((x) => same(x.name, m[1])) : undefined;
-	const f = c?.fields.find((x) => x.kind === 'table' && same(x.label, m![2]));
-	return c && f ? choicesOf(doc, c, { from: globalId(c, f) }) : undefined;
-}
 
 /** A formula or a button is each table's own, and holds nothing that a row could follow. */
 const holds = (c: Column) => c.kind !== 'formula' && c.kind !== 'button';
@@ -130,14 +94,6 @@ export const rowFrom = (src: Source, item: Row, columns: Column[]): Row => ({
 	cells: cellsFrom(src, item, columns),
 	link: { table: src.id, row: item.id }
 });
-
-/** Every map in the room, as the maps a table may follow. */
-export const maps = (doc: Doc): { id: string; name: string }[] =>
-	doc.characters.flatMap((c) =>
-		c.fields
-			.filter((f) => f.kind === 'map')
-			.map((f) => ({ id: globalId(c, f), name: `${c.name}: ${f.label}` }))
-	);
 
 /**
  * Keeps each table that follows a map at one row, linked to the map's current node; none

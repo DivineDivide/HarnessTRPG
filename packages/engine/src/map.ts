@@ -98,11 +98,3 @@ export function canHang(
 	}
 	return true;
 }
-
-/** The rows from a root down to `id`, which a press's mark follows. */
-export function pathTo(tree: Tree, id: string): Set<string> {
-	const by = new Map(tree.spots.map((s) => [s.row.id, s]));
-	const path = new Set<string>();
-	for (let s = by.get(id); s; s = s.parent ? by.get(s.parent) : undefined) path.add(s.row.id);
-	return path;
-}

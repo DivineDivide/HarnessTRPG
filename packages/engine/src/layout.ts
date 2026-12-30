@@ -1,4 +1,4 @@
-import type { Field, Kind } from './doc';
+import type { Kind } from './doc';
 
 // Pixels on the sheet, which runs on in every direction from 0,0 at its middle. Positions
 // snap to SNAP so edges line up without a column grid.

@@ -18,8 +18,7 @@ import {
 	type LogLine,
 	type Resource,
 	type Row,
-	type Rule,
-	type When
+	type Rule
 } from './doc';
 import {
 	FormulaError,
@@ -76,29 +75,6 @@ export type Act =
 	  }
 	| { tick: { clock: string; at: number } }
 	| { back: { clock: string; at: number } };
-
-const isObj = (v: unknown): v is Record<string, unknown> =>
-	typeof v === 'object' && v !== null && !Array.isArray(v);
-
-/** Checks an act a client sent. */
-export function isAct(v: unknown): v is { id: string; act: Act } {
-	if (!isObj(v) || typeof v.id !== 'string' || !isObj(v.act)) return false;
-	const { press, tick, back } = v.act;
-	if (Object.keys(v.act).length !== 1) return false;
-	if (isObj(press)) {
-		const opt = (v: unknown) => v === undefined || typeof v === 'string';
-		return (
-			typeof press.character === 'string' &&
-			typeof press.field === 'string' &&
-			opt(press.column) &&
-			opt(press.row) &&
-			opt(press.token) &&
-			(press.column === undefined || press.row !== undefined)
-		);
-	}
-	const t = tick ?? back;
-	return isObj(t) && typeof t.clock === 'string' && Number.isFinite(t.at);
-}
 
 /** One change, as a log line tells it. */
 export type News = {
