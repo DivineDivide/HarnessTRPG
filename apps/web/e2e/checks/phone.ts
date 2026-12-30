@@ -1,7 +1,7 @@
-import { BASE, make, soon, test, wait, type At } from '../lib';
+import { BASE, make, soon, test, wait, type At, MILL } from '../lib';
 
 test('a room on a phone', async ({ person }) => {
-	const id = await make('alice', { system: 'mill-creek' });
+	const id = await make('alice', MILL);
 	const p = await person('phone', { w: 390, h: 780, mobile: true });
 	await p.go(`${BASE}/r/${id}?as=alice`);
 	await p.until(`!!document.querySelector('.window')`);

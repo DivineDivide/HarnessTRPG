@@ -1,7 +1,7 @@
-import { BASE, NEWEST, make, ok, soon, test, wait, type Person } from '../lib';
+import { BASE, NEWEST, make, ok, soon, test, wait, type Person, MILL } from '../lib';
 
 test('maps, the tray and places', async ({ person }) => {
-	const room = await make('carol', { system: 'mill-creek' });
+	const room = await make('carol', MILL);
 
 	// The GM's other hand: a socket that sets the table up and reads what is there.
 	const ws = new WebSocket(`${BASE.replace('http', 'ws')}/api/rooms/${room}/ws?as=carol`);

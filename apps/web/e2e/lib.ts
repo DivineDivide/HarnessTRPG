@@ -52,6 +52,11 @@ export async function soon(what: string, read: () => Promise<unknown>, got?: () 
 	ok(what, pass, pass ? undefined : await got?.());
 }
 
+/** Alice, Bob and a hidden Cultist at an old mill: the room that most stories happen in. */
+export const MILL = {
+	file: readFileSync(new URL('../worker/testing/mill-creek.json', import.meta.url), 'utf8')
+};
+
 /** A room from one of the site's systems or from a file, by its id. */
 export async function make(as: string, body: { system: string } | { file: string }) {
 	const res = await fetch(`${BASE}/api/rooms?as=${as}`, {

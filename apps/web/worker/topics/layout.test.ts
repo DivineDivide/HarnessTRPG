@@ -3,13 +3,13 @@ import { fieldOf, type FieldData } from '../fields';
 import { LIMITS } from '../limits';
 import type { ClientMessage, ViewThing } from '../protocol';
 import { read } from '../say';
-import { SYSTEMS } from '../systems';
+import millCreek from '../testing/mill-creek.json';
 import { readEntry, Table } from '../table';
 import { Page, room, start } from '../testing/pages';
 import type { Step } from '../tree';
 
 /** Mill Creek with Gina as GM, Alice playing Alice and Bob playing Bob. */
-function game(file: unknown = SYSTEMS['mill-creek']) {
+function game(file: unknown = millCreek) {
 	const table = Table.create(file, { id: 'gina', name: 'Gina' });
 	table.join('alice', 'Alice');
 	table.join('bob', 'Bob');
@@ -37,7 +37,7 @@ function game(file: unknown = SYSTEMS['mill-creek']) {
 		send('gina', { t: 'rename', id: (reply as { id: string }).id, name });
 		return (reply as { id: string }).id;
 	};
-	if (file === SYSTEMS['mill-creek'])
+	if (file === millCreek)
 		for (const n of ['Alice', 'Bob'])
 			send('gina', { t: 'owner', id: id(n), owner: n.toLowerCase() });
 	steps.length = 0;

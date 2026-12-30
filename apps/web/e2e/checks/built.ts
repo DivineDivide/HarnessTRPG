@@ -2,7 +2,7 @@
 // Nobody can sign in to Google here, so people are put straight into its database.
 import { createHash, generateKeyPairSync, randomBytes, sign } from 'node:crypto';
 import { readdirSync } from 'node:fs';
-import { NO_VISITORS, ok, soon, test as base, wait, type Screen } from '../lib';
+import { NO_VISITORS, ok, soon, test as base, wait, type Screen, MILL } from '../lib';
 import { built as serve } from '../site';
 
 type How = { cookie?: string; origin?: string | null };
@@ -209,9 +209,7 @@ test('what the built site refuses', async ({ built }) => {
 		() => 'hung up'
 	);
 	ok('more than 10 MB is refused', size !== 200, size);
-	const { id } = (
-		await ask('/api/rooms', { ...gina, method: 'POST', body: { system: 'mill-creek' } })
-	).body;
+	const { id } = (await ask('/api/rooms', { ...gina, method: 'POST', body: MILL })).body;
 	ok('the site’s own page makes a room', /^[a-z0-9]{8}$/.test(id), id);
 	const at = `/api/rooms/${id}/ws`;
 	for (const origin of ['https://evil.example', 'http://localhost:1', null]) {
@@ -395,7 +393,7 @@ test('the built site in a browser', async ({ built, person: visit }) => {
 	await g.type('#me', 'Gina the Bold');
 	await wait(300);
 	await g.shot('built-lobby');
-	await g.click('.book .title|Mill Creek');
+	await g.click('.book .title|Call of Cthulhu');
 	await g.until(`location.pathname.startsWith('/r/')&&!!document.querySelector('.window')`, 'room');
 	const path = await g.js('location.pathname');
 	await soon(
@@ -444,7 +442,7 @@ test('the built site in a browser', async ({ built, person: visit }) => {
 	);
 	ok('an admin sees every room', true);
 	await r.shot('built-admin');
-	await r.click('[aria-label="More for Mill Creek"]');
+	await r.click('[aria-label="More for Call of Cthulhu"]');
 	await r.click('header li button|Delete');
 	await r.click('header li .btn.main|Delete');
 	await g.until(`/This room was deleted/.test(document.body.textContent)`, 'told');

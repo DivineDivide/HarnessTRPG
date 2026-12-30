@@ -1,4 +1,4 @@
-import { BASE, BOX, CHAT, make, ok, soon, test, wait, type Person } from '../lib';
+import { BASE, BOX, CHAT, make, ok, soon, test, wait, type Person, MILL } from '../lib';
 
 const J = JSON.stringify;
 const box = (x: number, y: number, w = 160, h = 56) => ({ tab: 'main', box: { x, y, w, h } });
@@ -277,7 +277,7 @@ for (const [look, screen] of [
 	}) => {
 		const id = await make('carol', { file: J(file) });
 		// Her lobby also lists a room with an English name.
-		await make('carol', { system: 'mill-creek' });
+		await make('carol', MILL);
 		const p = await person('carol', { ...screen, locale: 'zh-TW' });
 		const phone = 'mobile' in screen;
 		const looks = async (what: string) => {

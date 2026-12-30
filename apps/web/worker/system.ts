@@ -56,7 +56,7 @@ export interface SystemFile {
 	format: 1 | 2;
 	dice: DiceRules;
 	room: SystemThing;
-	/** Characters to start new ones from, without their values. */
+	/** Characters to start new ones from. One made in a room has no values; a file may give some. */
 	templates?: SystemThing[];
 }
 
@@ -405,7 +405,7 @@ function fileOf(file: unknown): Record<string, unknown> {
 function templatesIn(top: Record<string, unknown>, ids: ReadonlyMap<string, string>): Template[] {
 	return list(top.templates, 'templates').map((x): Template => {
 		const read = readThings(x, 'a template', 'character', ids).things;
-		return { id: newId(), thing: shapeOf(new Tree(read[0].id, read), read[0]) };
+		return { id: newId(), thing: writeAll(new Tree(read[0].id, read), read[0]) };
 	});
 }
 

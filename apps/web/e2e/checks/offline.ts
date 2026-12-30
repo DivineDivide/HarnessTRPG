@@ -1,7 +1,7 @@
 import http from 'node:http';
 import net from 'node:net';
 import type { Duplex } from 'node:stream';
-import { BASE, make, ok, soon, test, wait } from '../lib';
+import { BASE, make, ok, soon, test, wait, MILL } from '../lib';
 
 test('the room goes away and comes back', async ({ person }) => {
 	// A wire between the pages and the site that can be cut for the room's sockets only.
@@ -51,7 +51,7 @@ test('the room goes away and comes back', async ({ person }) => {
 		for (const c of live) c.destroy();
 	};
 	const AT = `http://localhost:${(srv.address() as net.AddressInfo).port}`;
-	const id = await make('carol', { system: 'mill-creek' });
+	const id = await make('carol', MILL);
 	const g = await person('gina'),
 		p = await person('bob');
 	await g.go(`${AT}/r/${id}?as=carol`);

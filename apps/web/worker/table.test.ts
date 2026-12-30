@@ -4,12 +4,13 @@ import type { ClientMessage, ViewThing } from './protocol';
 import { read } from './say';
 import { readSystem, writeSystem } from './system';
 import { SYSTEMS } from './systems';
+import millCreek from './testing/mill-creek.json';
 import { readEntry, Table } from './table';
 import type { Step } from './tree';
 
 /** Mill Creek with Gina as GM, Alice playing Alice and Bob playing Bob. */
 function game(...dice: number[]) {
-	const table = Table.create(SYSTEMS['mill-creek'], { id: 'gina', name: 'Gina' });
+	const table = Table.create(millCreek, { id: 'gina', name: 'Gina' });
 	table.roller = () => dice.shift()!;
 	table.join('alice', 'Alice');
 	table.join('bob', 'Bob');
@@ -500,8 +501,15 @@ describe('a system', () => {
 	});
 
 	it.each(Object.entries(SYSTEMS))('%s opens, and what it writes opens the same', (_, file) => {
+		// Each thing has a new id each time, which its rules name too.
 		const plain = (t: ReturnType<typeof readSystem>) =>
-			JSON.stringify(writeSystem(t.tree, t.dice)).replace(/"id":"\w+",?/g, '');
+			t.tree
+				.all()
+				.reduce(
+					(json, x, i) => json.replaceAll(x.id, `thing${i}`),
+					JSON.stringify(writeSystem(t.tree, t.dice))
+				)
+				.replace(/"id":"[\w-]{36}",?/g, '');
 		const first = readSystem(file);
 		const again = readSystem(JSON.parse(JSON.stringify(writeSystem(first.tree, first.dice))));
 		expect(plain(again)).toEqual(plain(first));

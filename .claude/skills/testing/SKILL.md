@@ -55,7 +55,7 @@ session. That covers `npm run e2e`, `npx playwright test`, and `npm run verify`,
 ## Browser stories
 
 A story is people doing something together: `person('bob', { w: 390, mobile: true })`, then `click`,
-`type`, `drag`, `touch`, `key`. `make('carol', { system: 'mill-creek' })` makes the room, and
+`type`, `drag`, `touch`, `key`. `make('carol', MILL)` makes the room, and
 `?as=bob` opens it as Bob. Test accounts are carol (often the GM), alice, bob, dave and erin.
 `e2e/lib.ts` holds every word there is.
 
