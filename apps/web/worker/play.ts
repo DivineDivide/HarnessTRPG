@@ -23,7 +23,7 @@ import { Answers, HIDDEN, WHY } from './formulas';
 import { isEvent } from './given';
 import { blankCells, MOST_ROWS } from './kinds/table';
 import { tableOf, type TableAt } from './kinds/tree';
-import { LIMITS } from './limits';
+import { bytes, LIMITS } from './limits';
 import type { Line } from './protocol';
 import { caughtUp, columnsOf, follows, rowsOf, sourceFor, sourcesOf } from './rows';
 import { link, say, type Said, type Words } from './say';
@@ -108,8 +108,7 @@ const hearsBy = (table: Table, news?: News) => (c: Character, rule: Rule) =>
 function overfull(t: Thing): Said | undefined {
 	if (t.fields.some((f) => f.kind === 'table' && rowsOf(f).length > MOST_ROWS))
 		return say('a table holds at most {n} rows', { n: MOST_ROWS });
-	const bytes = new TextEncoder().encode(JSON.stringify(t)).byteLength;
-	return bytes > LIMITS.row ? say('there is no room for more') : undefined;
+	return bytes(JSON.stringify(t)) > LIMITS.row ? say('there is no room for more') : undefined;
 }
 
 /** What a press or a turn did, and what each person is told of it. */

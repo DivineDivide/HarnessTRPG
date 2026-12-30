@@ -30,7 +30,7 @@ import {
 } from '../kinds/table';
 import { MOST_BOXES } from '../kinds/track';
 import { readNumber } from '../kinds/typed';
-import { bytes, cleanLabel, cleanText, LIMITS, TableError } from '../limits';
+import { bytes, cleanLabel, cleanText, gone, LIMITS, TableError } from '../limits';
 import { roomClock } from '../play';
 import {
 	columnsOf,
@@ -56,8 +56,6 @@ type OnColumn = On & { column: string };
 type OnCell = OnRow & OnColumn;
 /** Cells by their columns, as typed: of the row with this id, or of a new one. */
 type Filled = { row?: string; cells: Record<string, string> };
-
-const gone = () => new TableError(say('That is gone.'));
 
 const find = <T extends { id: string }>(list: readonly T[], id: string): T => {
 	const x = list.find((x) => x.id === id);

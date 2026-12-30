@@ -4,6 +4,8 @@ import { say } from './say';
 /** Refused, with a reason to show the person who asked. */
 export class TableError extends Told {}
 
+export const gone = () => new TableError(say('That is gone.'));
+
 export const LIMITS = {
 	name: 80,
 	label: 40,

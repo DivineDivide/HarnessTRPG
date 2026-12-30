@@ -2,7 +2,7 @@ import { blankOf, fieldOf, labelOf, type Field, type FieldData, type FieldKind }
 import { shownTo } from '../formulas';
 import { KIND, PICKABLE } from '../kinds';
 import { guess } from '../kinds/typed';
-import { cleanLabel, cleanText, LIMITS, TableError } from '../limits';
+import { cleanLabel, cleanText, gone, LIMITS, TableError } from '../limits';
 import { link, say, type Words } from '../say';
 import type { Result, Table } from '../table';
 import { newId, type Thing, type ThingData, type Viewer } from '../tree';
@@ -11,7 +11,7 @@ import { newId, type Thing, type ThingData, type Viewer } from '../tree';
 export function fieldOn(table: Table, v: Viewer, id: string, field: string): [Thing, Field] {
 	const t = table.edited(v, id);
 	const f = t.fields.find((x) => x.id === field);
-	if (!f) throw new TableError(say('That is gone.'));
+	if (!f) throw gone();
 	return [t, f];
 }
 
