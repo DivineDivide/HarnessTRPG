@@ -200,13 +200,15 @@ describe.each(Object.entries(WORDS))('%s', (file, given) => {
 	});
 
 	it('casts by level until the day is spent, and a rest brings it back', () => {
-		const { roll, row, press, last, value } = game();
+		const { roll, row, press, last, told, value } = game();
 		const slot = (n: number) => value(Q, w.slot(n)) as Resource;
 		expect([0, 1, 2, 3].map((n) => slot(n)?.max)).toEqual([4, 3, 2, 0]);
 		const cells = (key: string) => row(Q, l.spells, key).cells;
 		expect([cells('magic-missile').p_level, cells('web').p_dc]).toEqual(['1', '15']);
 		roll('bob', Q, l.spells, 'p_cast', 'magic-missile');
-		expect(last(Q)).toBe(`${says.casts}${book('spells', 'magic-missile')} · DC 14`);
+		expect(last(Q)).toBe(`DC 14 · ${book('spells', 'magic-missile')}`);
+		// The chat cuts a long text, and the GM needs the DC.
+		expect(JSON.stringify(told('gina'))).toContain('DC 14');
 		expect([slot(1).cur, cells('magic-missile').p_ready]).toEqual([2, 0]);
 		roll('bob', Q, l.spells, 'p_cast', 'web');
 		roll('bob', Q, l.spells, 'p_cast', 'scorching-ray');

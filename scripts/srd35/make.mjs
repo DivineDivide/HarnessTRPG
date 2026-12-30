@@ -874,7 +874,7 @@ function table(w) {
 									when: { press: 'p_cast' },
 									if: `AND(@p_level&""="${n}",@slot${n}>0)`,
 									then: [
-										`@result = ${q(says.casts)}&@p_name&" · DC "&@p_dc`,
+										'@result = "DC "&@p_dc&" · "&@p_name',
 										`@slot${n} -= 1`,
 										'@p_ready = MAX(0,@p_ready-1)'
 									]

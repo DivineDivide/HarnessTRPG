@@ -71,7 +71,7 @@ for (const [name, w] of Object.entries(TABLES))
 		await bob.click(`${row} button|${w.cast}`);
 		await soon(
 			'the GM reads which spell, and its DC',
-			async () => new RegExp(`${w.spell} · DC 14`).test(await gm.js(NEWEST)),
+			async () => new RegExp(`DC 14 · ${w.spell}`).test(await gm.js(NEWEST)),
 			() => gm.js(NEWEST)
 		);
 		await bob.shot(`spells-${name}`);

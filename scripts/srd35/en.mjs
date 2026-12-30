@@ -288,8 +288,7 @@ export default {
 		one: ' · Natural 1: misses',
 		threat: ' · Threat: roll again to confirm',
 		damage: ' damage, ',
-		critical: ' critical damage, ',
-		casts: 'Casts '
+		critical: ' critical damage, '
 	},
 	book: {
 		name: 'Rulebook',

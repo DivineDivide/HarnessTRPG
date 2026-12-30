@@ -282,8 +282,7 @@ export default {
 		one: ' · 天然 1：失手',
 		threat: ' · 可能重擊：再擲一次確認',
 		damage: ' 點傷害，',
-		critical: ' 點重擊傷害，',
-		casts: '施放 '
+		critical: ' 點重擊傷害，'
 	},
 	book: {
 		name: '規則書',
