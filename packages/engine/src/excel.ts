@@ -408,8 +408,12 @@ export function fromBook(book: Book, pictures: string[]): Imported {
 	formulas.sort((a, b) => a.order - b.order || reading(a.block, b.block));
 	for (const p of formulas) {
 		p.field.formula = translate(p.block.formula!, p.sheet, targets, tables);
-		const shown = render(p.field.formula, fields);
-		if (!p.field.label) p.field.label = uniqueLabel(shown.slice(0, 40), fields);
+		if (!p.field.label)
+			p.field.label = uniqueLabel(render(p.field.formula, fields).slice(0, 40), fields);
+	}
+	// Only now, as a total often stands above what it adds up.
+	for (const p of formulas) {
+		const shown = render(p.field.formula!, fields);
 		const ours = show(result(character, p.field.id));
 		const cached = p.block.value;
 		checks.push({

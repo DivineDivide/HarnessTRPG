@@ -210,24 +210,23 @@ describe('importing a card', async () => {
 });
 
 describe('a sheet with no bold at all', () => {
+	const cell = (r: number, c: number, value: string | number, formula?: string) => ({
+		at: { r0: r, c0: c, r1: r, c1: c },
+		value,
+		bold: false,
+		...(formula && { formula })
+	});
+	const read = (...blocks: ReturnType<typeof cell>[]) => {
+		const none = { widths: [], heights: [], tables: [], lists: [], images: [] };
+		return fromBook({ name: 'ash', sheets: [{ name: 'Sheet1', blocks, ...none }] }, []);
+	};
+
 	it('takes short text beside a value as its label', () => {
-		const sheet = {
-			name: 'Sheet1',
-			blocks: [
-				{ at: { r0: 1, c0: 1, r1: 1, c1: 1 }, value: 'Name', bold: false },
-				{ at: { r0: 1, c0: 2, r1: 1, c1: 2 }, value: 'Ash', bold: false },
-				{ at: { r0: 2, c0: 1, r1: 2, c1: 1 }, value: 'HP', bold: false },
-				{ at: { r0: 2, c0: 2, r1: 2, c1: 2 }, value: 10, bold: false },
-				{ at: { r0: 3, c0: 1, r1: 3, c1: 1 }, value: 'Double', bold: false },
-				{ at: { r0: 3, c0: 2, r1: 3, c1: 2 }, value: 20, bold: false, formula: 'B2*2' }
-			],
-			widths: [],
-			heights: [],
-			tables: [],
-			lists: [],
-			images: []
-		};
-		const { character: c, checks } = fromBook({ name: 'ash', sheets: [sheet] }, []);
+		const { character: c, checks } = read(
+			...[cell(1, 1, 'Name'), cell(1, 2, 'Ash')],
+			...[cell(2, 1, 'HP'), cell(2, 2, 10)],
+			...[cell(3, 1, 'Double'), cell(3, 2, 20, 'B2*2')]
+		);
 		expect(c.name).toBe('ash');
 		expect(c.fields.map((f) => `${f.label}:${f.kind}`)).toEqual([
 			'Name:text',
@@ -235,5 +234,17 @@ describe('a sheet with no bold at all', () => {
 			'Double:formula'
 		]);
 		expect(checks[0]).toMatchObject({ formula: '=HP*2', excel: '20', ours: '20', ok: true });
+	});
+
+	it('agrees with Excel on a total that stands above what it adds up', () => {
+		const { checks } = read(
+			...[cell(1, 1, 'Total'), cell(1, 2, 12, 'B2*2')],
+			...[cell(2, 1, 'Half'), cell(2, 2, 6, 'B3+1')],
+			...[cell(3, 1, 'Base'), cell(3, 2, 5)]
+		);
+		expect(checks.map((c) => [c.formula, c.excel, c.ours, c.ok])).toEqual([
+			['=Half*2', '12', '12', true],
+			['=Base+1', '6', '6', true]
+		]);
 	});
 });
