@@ -173,6 +173,8 @@ describe('what a file names outside of itself', () => {
 		const rook = as('gina').things.find((x) => x.name === 'Rook')!;
 		const room = as('gina').room;
 		const turn = as('gina').things.find((x) => x.id === room)!.fields[0].id;
+		const adds = (id: string, line: string) =>
+			field(id, { kind: 'text', rules: [{ id: 'r', when: { press: 'blade1!' }, then: [line] }] });
 		const thing = {
 			...{ id: 'blade1', kind: 'item', name: 'Blade' },
 			fields: [
@@ -185,15 +187,23 @@ describe('what a file names outside of itself', () => {
 					kind: 'table',
 					columns: [{ id: 'by', name: 'By', kind: 'formula', formula: '@{nobody1!hp}' }],
 					value: []
-				})
+				}),
+				// A row added to that table: its column is here, and what goes in it is not.
+				adds('strike', '@hits += {@by: @edge}'),
+				adds('parry', '@hits += {@by: @gone}')
 			]
 		};
 		const bag = await read(json('Blade.json', { format: 2, thing }));
 		const says = (on: string, of: string) =>
 			`${on}: ${of} on Blade names something that isn’t here.`;
-		const lost = [says('item', 'FAR'), says('item', 'HIDDEN'), says('table', 'HITS')];
+		const lost = [
+			says('item', 'FAR'),
+			says('item', 'HIDDEN'),
+			says('table', 'HITS'),
+			says('item', 'PARRY')
+		];
 		expect(marks(bag, leftHere(bag, as('gina')))).toEqual(lost);
-		expect(marks(bag)).toEqual([...lost.slice(0, 2), says('item', 'NEAR'), lost[2]]);
+		expect(marks(bag)).toEqual([...lost.slice(0, 2), says('item', 'NEAR'), ...lost.slice(2)]);
 		expect(opensAtOnce(bag)).toBe(false);
 	});
 });
