@@ -238,7 +238,7 @@ function table(w) {
 							column('ch_fifth', c.fifth, 'formula', { formula: 'INT(@ch_value/5)' }),
 							column('ch_roll', c.roll, 'button')
 						],
-						...at('main', 0, 352, 424, 368)
+						...at('main', 0, 352, 424, 400)
 					}
 				),
 				f(
@@ -287,19 +287,19 @@ function table(w) {
 							column('w_go', c.attack, 'button'),
 							column('w_hit', c.harm, 'button')
 						],
-						...at('main', 0, 736, 864, 208)
+						...at('main', 0, 768, 864, 240)
 					}
 				),
 				f('occ_by', l.occ_by, 'choice', w.points[by], {
 					choices: w.points,
-					...at('main', 0, 960, 272, 64)
+					...at('main', 0, 1024, 272, 64)
 				}),
 				formula(
 					'occ_left',
 					`IF(@occ_by=${q(w.points[0])},${char('EDU')}*4,${char('EDU')}*2+2*IFS(${['STR', 'DEX', 'APP', 'POW'].map((x, i) => `@occ_by=${q(w.points[i + 1])},${char(x)}`).join(',')},TRUE,0))-SUM(@skills[s_occ])`,
-					at('main', 288, 960, 208, 64)
+					at('main', 288, 1024, 208, 64)
 				),
-				formula('int_left', `${char('INT')}*2-SUM(@skills[s_int])`, at('main', 512, 960, 176, 64)),
+				formula('int_left', `${char('INT')}*2-SUM(@skills[s_int])`, at('main', 512, 1024, 176, 64)),
 				formula('sum', 'SUM(@chars[ch_value])', at('main', 728, 552, 136, 64)),
 				f(
 					'skills',
@@ -346,7 +346,7 @@ function table(w) {
 							}),
 							column('s_roll', c.roll, 'button')
 						],
-						...at('main', 0, 1040, 864, 1920)
+						...at('main', 0, 1104, 864, 1920)
 					}
 				),
 				...['looks', 'beliefs', 'people', 'places', 'treasure', 'traits', 'scars', 'strange'].map(
@@ -377,7 +377,7 @@ function table(w) {
 				button('san', 440, 416, 424),
 				button('dice', 440, 560, 272),
 				button('fill', 440, 632, 424),
-				button('grow', 704, 968, 160),
+				button('grow', 704, 1032, 160),
 				{
 					kind: 'backpack',
 					name: l.gear,

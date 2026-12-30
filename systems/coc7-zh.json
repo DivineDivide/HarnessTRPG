@@ -309,7 +309,7 @@
 									{ "id": "ch_roll", "name": "檢定", "kind": "button" }
 								],
 								"tab": "main",
-								"box": { "x": 0, "y": 352, "w": 424, "h": 368 }
+								"box": { "x": 0, "y": 352, "w": 424, "h": 400 }
 							},
 							{
 								"id": "weapons",
@@ -393,7 +393,7 @@
 									{ "id": "w_hit", "name": "傷害", "kind": "button" }
 								],
 								"tab": "main",
-								"box": { "x": 0, "y": 736, "w": 864, "h": 208 }
+								"box": { "x": 0, "y": 768, "w": 864, "h": 240 }
 							},
 							{
 								"id": "occ_by",
@@ -408,7 +408,7 @@
 									"教育 × 2 ＋ 意志 × 2"
 								],
 								"tab": "main",
-								"box": { "x": 0, "y": 960, "w": 272, "h": 64 }
+								"box": { "x": 0, "y": 1024, "w": 272, "h": 64 }
 							},
 							{
 								"id": "occ_left",
@@ -417,7 +417,7 @@
 								"value": "",
 								"formula": "IF(@occ_by=\"教育 × 4\",XLOOKUP(\"教育 EDU\",@chars[ch_name],@chars[ch_value],0)*4,XLOOKUP(\"教育 EDU\",@chars[ch_name],@chars[ch_value],0)*2+2*IFS(@occ_by=\"教育 × 2 ＋ 力量 × 2\",XLOOKUP(\"力量 STR\",@chars[ch_name],@chars[ch_value],0),@occ_by=\"教育 × 2 ＋ 敏捷 × 2\",XLOOKUP(\"敏捷 DEX\",@chars[ch_name],@chars[ch_value],0),@occ_by=\"教育 × 2 ＋ 外貌 × 2\",XLOOKUP(\"外貌 APP\",@chars[ch_name],@chars[ch_value],0),@occ_by=\"教育 × 2 ＋ 意志 × 2\",XLOOKUP(\"意志 POW\",@chars[ch_name],@chars[ch_value],0),TRUE,0))-SUM(@skills[s_occ])",
 								"tab": "main",
-								"box": { "x": 288, "y": 960, "w": 208, "h": 64 }
+								"box": { "x": 288, "y": 1024, "w": 208, "h": 64 }
 							},
 							{
 								"id": "int_left",
@@ -426,7 +426,7 @@
 								"value": "",
 								"formula": "XLOOKUP(\"智力 INT\",@chars[ch_name],@chars[ch_value],0)*2-SUM(@skills[s_int])",
 								"tab": "main",
-								"box": { "x": 512, "y": 960, "w": 176, "h": 64 }
+								"box": { "x": 512, "y": 1024, "w": 176, "h": 64 }
 							},
 							{
 								"id": "sum",
@@ -699,7 +699,7 @@
 									{ "id": "s_roll", "name": "檢定", "kind": "button" }
 								],
 								"tab": "main",
-								"box": { "x": 0, "y": 1040, "w": 864, "h": 1920 }
+								"box": { "x": 0, "y": 1104, "w": 864, "h": 1920 }
 							},
 							{
 								"id": "looks",
@@ -848,7 +848,7 @@
 								"id": "edith_grow",
 								"kind": "move",
 								"name": "成長檢定",
-								"spot": { "tab": "main", "box": { "x": 704, "y": 968, "w": 160, "h": 48 } },
+								"spot": { "tab": "main", "box": { "x": 704, "y": 1032, "w": 160, "h": 48 } },
 								"fields": { "Dice": "" }
 							},
 							{
@@ -1145,7 +1145,7 @@
 									{ "id": "ch_roll", "name": "檢定", "kind": "button" }
 								],
 								"tab": "main",
-								"box": { "x": 0, "y": 352, "w": 424, "h": 368 }
+								"box": { "x": 0, "y": 352, "w": 424, "h": 400 }
 							},
 							{
 								"id": "weapons",
@@ -1239,7 +1239,7 @@
 									{ "id": "w_hit", "name": "傷害", "kind": "button" }
 								],
 								"tab": "main",
-								"box": { "x": 0, "y": 736, "w": 864, "h": 208 }
+								"box": { "x": 0, "y": 768, "w": 864, "h": 240 }
 							},
 							{
 								"id": "occ_by",
@@ -1254,7 +1254,7 @@
 									"教育 × 2 ＋ 意志 × 2"
 								],
 								"tab": "main",
-								"box": { "x": 0, "y": 960, "w": 272, "h": 64 }
+								"box": { "x": 0, "y": 1024, "w": 272, "h": 64 }
 							},
 							{
 								"id": "occ_left",
@@ -1263,7 +1263,7 @@
 								"value": "",
 								"formula": "IF(@occ_by=\"教育 × 4\",XLOOKUP(\"教育 EDU\",@chars[ch_name],@chars[ch_value],0)*4,XLOOKUP(\"教育 EDU\",@chars[ch_name],@chars[ch_value],0)*2+2*IFS(@occ_by=\"教育 × 2 ＋ 力量 × 2\",XLOOKUP(\"力量 STR\",@chars[ch_name],@chars[ch_value],0),@occ_by=\"教育 × 2 ＋ 敏捷 × 2\",XLOOKUP(\"敏捷 DEX\",@chars[ch_name],@chars[ch_value],0),@occ_by=\"教育 × 2 ＋ 外貌 × 2\",XLOOKUP(\"外貌 APP\",@chars[ch_name],@chars[ch_value],0),@occ_by=\"教育 × 2 ＋ 意志 × 2\",XLOOKUP(\"意志 POW\",@chars[ch_name],@chars[ch_value],0),TRUE,0))-SUM(@skills[s_occ])",
 								"tab": "main",
-								"box": { "x": 288, "y": 960, "w": 208, "h": 64 }
+								"box": { "x": 288, "y": 1024, "w": 208, "h": 64 }
 							},
 							{
 								"id": "int_left",
@@ -1272,7 +1272,7 @@
 								"value": "",
 								"formula": "XLOOKUP(\"智力 INT\",@chars[ch_name],@chars[ch_value],0)*2-SUM(@skills[s_int])",
 								"tab": "main",
-								"box": { "x": 512, "y": 960, "w": 176, "h": 64 }
+								"box": { "x": 512, "y": 1024, "w": 176, "h": 64 }
 							},
 							{
 								"id": "sum",
@@ -1549,7 +1549,7 @@
 									{ "id": "s_roll", "name": "檢定", "kind": "button" }
 								],
 								"tab": "main",
-								"box": { "x": 0, "y": 1040, "w": 864, "h": 1920 }
+								"box": { "x": 0, "y": 1104, "w": 864, "h": 1920 }
 							},
 							{
 								"id": "looks",
@@ -1698,7 +1698,7 @@
 								"id": "tom_grow",
 								"kind": "move",
 								"name": "成長檢定",
-								"spot": { "tab": "main", "box": { "x": 704, "y": 968, "w": 160, "h": 48 } },
+								"spot": { "tab": "main", "box": { "x": 704, "y": 1032, "w": 160, "h": 48 } },
 								"fields": { "Dice": "" }
 							},
 							{
@@ -2102,7 +2102,7 @@
 						{ "id": "ch_roll", "name": "檢定", "kind": "button" }
 					],
 					"tab": "main",
-					"box": { "x": 0, "y": 352, "w": 424, "h": 368 }
+					"box": { "x": 0, "y": 352, "w": 424, "h": 400 }
 				},
 				{
 					"id": "weapons",
@@ -2176,7 +2176,7 @@
 						{ "id": "w_hit", "name": "傷害", "kind": "button" }
 					],
 					"tab": "main",
-					"box": { "x": 0, "y": 736, "w": 864, "h": 208 }
+					"box": { "x": 0, "y": 768, "w": 864, "h": 240 }
 				},
 				{
 					"id": "occ_by",
@@ -2191,7 +2191,7 @@
 						"教育 × 2 ＋ 意志 × 2"
 					],
 					"tab": "main",
-					"box": { "x": 0, "y": 960, "w": 272, "h": 64 }
+					"box": { "x": 0, "y": 1024, "w": 272, "h": 64 }
 				},
 				{
 					"id": "occ_left",
@@ -2200,7 +2200,7 @@
 					"value": "",
 					"formula": "IF(@occ_by=\"教育 × 4\",XLOOKUP(\"教育 EDU\",@chars[ch_name],@chars[ch_value],0)*4,XLOOKUP(\"教育 EDU\",@chars[ch_name],@chars[ch_value],0)*2+2*IFS(@occ_by=\"教育 × 2 ＋ 力量 × 2\",XLOOKUP(\"力量 STR\",@chars[ch_name],@chars[ch_value],0),@occ_by=\"教育 × 2 ＋ 敏捷 × 2\",XLOOKUP(\"敏捷 DEX\",@chars[ch_name],@chars[ch_value],0),@occ_by=\"教育 × 2 ＋ 外貌 × 2\",XLOOKUP(\"外貌 APP\",@chars[ch_name],@chars[ch_value],0),@occ_by=\"教育 × 2 ＋ 意志 × 2\",XLOOKUP(\"意志 POW\",@chars[ch_name],@chars[ch_value],0),TRUE,0))-SUM(@skills[s_occ])",
 					"tab": "main",
-					"box": { "x": 288, "y": 960, "w": 208, "h": 64 }
+					"box": { "x": 288, "y": 1024, "w": 208, "h": 64 }
 				},
 				{
 					"id": "int_left",
@@ -2209,7 +2209,7 @@
 					"value": "",
 					"formula": "XLOOKUP(\"智力 INT\",@chars[ch_name],@chars[ch_value],0)*2-SUM(@skills[s_int])",
 					"tab": "main",
-					"box": { "x": 512, "y": 960, "w": 176, "h": 64 }
+					"box": { "x": 512, "y": 1024, "w": 176, "h": 64 }
 				},
 				{
 					"id": "sum",
@@ -2375,7 +2375,7 @@
 						{ "id": "s_roll", "name": "檢定", "kind": "button" }
 					],
 					"tab": "main",
-					"box": { "x": 0, "y": 1040, "w": 864, "h": 1920 }
+					"box": { "x": 0, "y": 1104, "w": 864, "h": 1920 }
 				},
 				{
 					"id": "looks",
@@ -2524,7 +2524,7 @@
 					"id": "new_grow",
 					"kind": "move",
 					"name": "成長檢定",
-					"spot": { "tab": "main", "box": { "x": 704, "y": 968, "w": 160, "h": 48 } },
+					"spot": { "tab": "main", "box": { "x": 704, "y": 1032, "w": 160, "h": 48 } },
 					"fields": { "Dice": "" }
 				},
 				{

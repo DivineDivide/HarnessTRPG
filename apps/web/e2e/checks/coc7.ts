@@ -50,6 +50,10 @@ for (const [name, w] of Object.entries(TABLES))
 		const sheet = `.window[aria-label="${w.who}"]`;
 		await bob.click(`.tree .thing|${w.who}`, 2);
 		await bob.until(`!!document.querySelector('${sheet} [data-row="spot"] button')`, 'his sheet');
+		const short = await bob.js(
+			`[...document.querySelectorAll('${sheet} .stage .content')].filter(e=>e.querySelector('table,[data-row]')&&e.scrollHeight>e.clientHeight+1).map(e=>e.textContent.trim().slice(0,20))`
+		);
+		ok('each table on the sheet shows all its rows', !short.length, short);
 		// Pressed one right after the other, as a player does.
 		const more = `${sheet} [aria-label="${w.more}"]`;
 		await bob.js(`document.querySelector('${more}').click()`);
