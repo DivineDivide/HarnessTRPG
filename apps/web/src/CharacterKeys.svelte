@@ -15,18 +15,8 @@
 	/** The windows these keys opened. One closed and opened again by hand is another window. */
 	const opened = new WeakSet<Win>();
 
-	/**
-	 * The window in front; of two as high, the later. The desk also keeps those of things that are
-	 * gone, which don't show.
-	 */
-	const front = () =>
-		desk.wins
-			.filter((w) => game.things.has(w.id))
-			.sort((a, b) => a.z - b.z)
-			.at(-1);
-
 	function go(way: 'next' | 'back') {
-		const win = front();
+		const win = game.front;
 		const shown = win && game.things.get(win.id);
 		const left = shown?.kind === 'character' ? shown : undefined;
 		const from = left ?? characterOf(game.selected, (id) => game.things.get(id)) ?? room;

@@ -16,6 +16,7 @@
 	import Notice from './Notice.svelte';
 	import { t, told } from './text';
 	import ThingButton from './ThingButton.svelte';
+	import ThingKeys from './ThingKeys.svelte';
 	import Tree from './Tree.svelte';
 	import Window from './Window.svelte';
 
@@ -212,6 +213,7 @@
 	<Notice {game} />
 	<CharacterKeys {game} />
 	<CopyKeys {game} />
+	<ThingKeys {game} />
 
 	{#if game.carried && !game.carried.land?.at}
 		<div
