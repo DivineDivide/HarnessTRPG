@@ -309,7 +309,7 @@
 	{/if}
 	<Zoom
 		z={view.z}
-		front={game.desk.top?.id === sheet.id}
+		front={game.front?.id === sheet.id}
 		zoom={(z) => look(zoomAt(view, z))}
 		fit={() => look(fit(boxes, w, h, MARGIN))}
 		home={() => look(opening([], w, h, MARGIN))}

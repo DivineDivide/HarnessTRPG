@@ -20,7 +20,7 @@
 
 	const desk = $derived(game.desk);
 	const laying = $derived(thing.edit && desk.arranging === thing.id);
-	const front = $derived(desk.top?.id === thing.id);
+	const front = $derived(game.front?.id === thing.id);
 	const sheet = $derived(laying ? laidOut(thing) : thing);
 	const all = $derived(itemsOf(sheet, game.holds(thing.id)));
 	const tab = $derived(

@@ -45,12 +45,13 @@ const BRACKETS: Record<string, string> = {
 
 /** What closes at Esc by itself. */
 const OPEN = '[popover=auto]:popover-open, [aria-modal=true]';
+export const nothingOpen = () => !document.querySelector(OPEN);
 
 /** Esc is for whatever takes it. One that nobody took leaves the text box, which keeps its text. */
 function leave(e: KeyboardEvent): void {
 	const box = e.target as HTMLElement;
 	if (!box.matches('input, textarea') || e.isComposing) return;
-	if (e.defaultPrevented || document.querySelector(OPEN)) return;
+	if (e.defaultPrevented || !nothingOpen()) return;
 	e.preventDefault();
 	box.blur();
 }

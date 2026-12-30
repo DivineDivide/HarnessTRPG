@@ -66,7 +66,7 @@
 		if (e.detail === 0 || (touched && (on || game.desk.narrow))) game.open(thing.id);
 		else game.desk.select(thing.id);
 		// Safari gives a pressed button no focus, and the arrow keys need it.
-		if (look === 'token') (e.currentTarget as HTMLElement).focus({ preventScroll: true });
+		(e.currentTarget as HTMLElement).focus({ preventScroll: true });
 	}
 
 	const STEPS: Record<string, [number, number]> = {
