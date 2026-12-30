@@ -3,33 +3,22 @@
 </script>
 
 <script lang="ts">
-	import { shortcut } from '../shortcuts.svelte';
-	import { t } from '../text';
+	import { written } from '../shortcuts.svelte';
+	import { mapKeys } from '../thingkeys';
 	import type { SectionProps } from '.';
 
 	let { game, thing }: SectionProps = $props();
 
-	const scene = $derived(thing.parent ? game.things.get(thing.parent) : undefined);
-	const off = $derived(thing.x === undefined);
-	const marks = $derived(scene?.kind === 'scene' && !off);
-	const does = $derived(thing.marked ? t('Take the mark off') : t('Mark it'));
-	const mark = () => game.send({ t: 'mark', id: thing.id, on: !thing.marked });
-	$effect(() => (marks ? shortcut({ keys: 'm', does, run: mark, once: true }) : undefined));
+	const all = $derived(mapKeys(thing, game.things.get(thing.parent ?? '')));
 </script>
 
-{#if scene?.kind === 'scene' && (marks || thing.take)}
+{#if all.length}
 	<div class="buttons">
-		{#if marks}
-			<button class="btn" onclick={mark}>{does}</button>
-		{/if}
-		{#if thing.take}
-			<button
-				class="btn"
-				onclick={() => game.send({ t: off ? 'move' : 'offMap', id: thing.id, to: scene.id })}
-			>
-				{off ? t('Put it on the map') : t('Take it off the map')}
+		{#each all as { keys, does, send } (keys)}
+			<button class="btn" data-tip="{does} ({written(keys)})" onclick={() => game.send(send)}>
+				{does}
 			</button>
-		{/if}
+		{/each}
 	</div>
 {/if}
 

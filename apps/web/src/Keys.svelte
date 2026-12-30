@@ -44,6 +44,10 @@
 					<dt>{s.does}</dt>
 					<dd>{s.key}</dd>
 				{/each}
+				<dt>{t('Go through the tree, fold and unfold')}</dt>
+				<dd>↑↓←→</dd>
+				<dt>{t('Move the selected token or icon')}</dt>
+				<dd>↑↓←→</dd>
 				<dt>{t('Leave the text box')}</dt>
 				<dd>{written('esc')}</dd>
 			</dl>

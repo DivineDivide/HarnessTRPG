@@ -7,7 +7,7 @@
 	import { KIND_LABEL } from './icons';
 	import { follow } from './pointer';
 	import PointerLayer from './PointerLayer.svelte';
-	import { shortcut } from './shortcuts.svelte';
+	import { nothingOpen, shortcut } from './shortcuts.svelte';
 	import { t } from './text';
 	import { phrases } from '../worker/say';
 
@@ -25,6 +25,17 @@
 		if (!front || !arrangeable || desk.narrow) return;
 		const does = arranging ? t('Finish arranging') : t('Arrange this sheet');
 		return shortcut({ keys: 'e', does, once: true, run: () => desk.arrange(win.id) });
+	});
+	$effect(() => {
+		if (!front) return;
+		const run = () => desk.close(win.id);
+		return shortcut({
+			keys: 'w',
+			does: t('Close this window'),
+			once: true,
+			when: nothingOpen,
+			run
+		});
 	});
 	// Always enough title in view to take hold of, whatever size the playground becomes.
 	const x = $derived(Math.max(90 - win.w, Math.min(win.x, desk.width - 90)));

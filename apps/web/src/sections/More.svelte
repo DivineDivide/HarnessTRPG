@@ -7,6 +7,7 @@
 	import CopyPicture from '../files/CopyPicture.svelte';
 	import Pick from '../files/Pick.svelte';
 	import Icon from '../Icon.svelte';
+	import { written } from '../shortcuts.svelte';
 	import { t } from '../text';
 	import type { SectionProps } from '.';
 
@@ -33,7 +34,11 @@
 	<Part id="more" title={t('More')}>
 		<div class="buttons">
 			{#if copies}
-				<button class="btn" onclick={() => game.send({ t: 'copy', id: thing.id })}>
+				<button
+					class="btn"
+					data-tip="{t('Copy')} ({written('mod+d')})"
+					onclick={() => game.send({ t: 'copy', id: thing.id })}
+				>
 					<Icon name="copy" />{t('Copy')}
 				</button>
 			{/if}
@@ -54,7 +59,11 @@
 				</button>
 			{/if}
 			{#if thing.edit && !removing}
-				<button class="btn" onclick={() => (removing = true)}>
+				<button
+					class="btn"
+					data-tip="{t('Remove')} ({written('delete')})"
+					onclick={() => (removing = true)}
+				>
 					<Icon name="bin" />{t('Remove…')}
 				</button>
 			{/if}

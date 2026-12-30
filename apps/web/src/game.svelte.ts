@@ -90,6 +90,8 @@ export class Game {
 			.sort((a, b) => a.z - b.z)
 			.at(-1)
 	);
+	/** The sheet in front is being arranged, so the keys are for its fields. */
+	onFields = $derived.by(() => !!this.desk.arranging && this.front?.id === this.desk.arranging);
 	carried = $state<Carried | null>(null);
 	/** A thing just made, whose name is ready to type. */
 	made = $state('');
