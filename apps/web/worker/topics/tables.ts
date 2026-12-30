@@ -405,8 +405,7 @@ export const tables = {
 		const c = nameColumn({ columns: columnsOf(f) as Column[] });
 		if (text && c) {
 			typable(c, undefined);
-			const to = KIND[c.kind as FieldKind].typed(asField(row, c), text, { table, v, thing });
-			row.cells[c.id] = to.value as Cell;
+			row.cells[c.id] = typedCell(asField(row, c), text, { table, v, thing });
 		}
 		return addRow(table, v, thing, f, row);
 	},
