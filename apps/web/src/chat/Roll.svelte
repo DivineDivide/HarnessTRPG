@@ -2,7 +2,7 @@
 	import { HOW } from '../../worker/drawn';
 	import type { Line } from '../../worker/protocol';
 	import type { Game } from '../game.svelte';
-	import { t } from '../text';
+	import { t, told } from '../text';
 	import Action from './Action.svelte';
 	import Die from './Die.svelte';
 	import { drawnOf } from './lines';
@@ -20,7 +20,7 @@
 	const percent = $derived(roll.faces.length === 1 && roll.faces[0][0] === 100);
 	const minus = (s: string) => s.replace(/^-(?=\d)/, '−');
 	const out = $derived(minus(roll.out ?? ''));
-	const how = $derived(roll.word ?? (roll.how && t(HOW[roll.how])));
+	const how = $derived(roll.word ? told(roll.word) : roll.how && t(HOW[roll.how]));
 </script>
 
 {#if roll.hidden}

@@ -5,12 +5,12 @@ import 'bcdice/lib/bcdice/game_system/Cthulhu_English';
 import 'bcdice/lib/bcdice/game_system/DiceBot';
 import 'bcdice/lib/bcdice/game_system/DungeonsAndDragons5';
 import cthulhu from 'bcdice/lib/bcdice/i18n/Cthulhu.en_us.json';
-import { tally, type Face, type Rolled as Term } from 'engine/dice';
+import { cast, tally, type Face, type Rolled as Term } from 'engine/dice';
 import { evaluate, FormulaError, parse } from 'engine/formula';
-import { came, facesOf, type Drawn, type How } from './drawn';
+import { came, facesOf, HOW, type Drawn, type How } from './drawn';
 import type { DiceRules } from './protocol';
 import { TableError } from './limits';
-import { say } from './say';
+import { say, type Words } from './say';
 
 I18n.$load_translation(JSON.stringify(cthulhu));
 
@@ -20,6 +20,7 @@ export type Roller = (sides: number) => number;
 /** Each set of rules: BCDice's class for it, and how it writes a check against a number. */
 const RULES: Record<DiceRules, { game: string; check: string }> = {
 	DiceBot: { game: 'DiceBot', check: '1D100<=' },
+	Cthulhu7th: { game: 'DiceBot', check: 'CC<=' },
 	'Cthulhu:English': { game: 'Cthulhu_English', check: 'CC<=' },
 	DungeonsAndDragons5: { game: 'DungeonsAndDragons5', check: '1D100<=' }
 };
@@ -62,7 +63,7 @@ export function dotCommand(text: string, rules: DiceRules): string {
 }
 
 export interface Rolled {
-	text: string;
+	text: Words;
 	secret: boolean;
 	drawn: Drawn;
 }
@@ -85,6 +86,50 @@ function rollFate(command: string, dice: Roller): Rolled | undefined {
 		text: `(${ask}) → ${tally(terms)} → ${end.out}`,
 		secret: !!s,
 		drawn: { ask, ...facesOf(all), ...end }
+	};
+}
+
+/** How a d100 went against a target by Call of Cthulhu's 7th edition. */
+function level(n: number, target: number): Pick<Drawn, 'how' | 'word'> {
+	if (n === 1) return { how: 'critical' };
+	if (n >= (target < 50 ? 96 : 100)) return { how: 'fumble' };
+	if (n > target) return { how: 'failure' };
+	const word =
+		n <= target / 5
+			? say('Extreme success')
+			: n <= target / 2
+				? say('Hard success')
+				: say('Regular success');
+	return { how: 'success', word };
+}
+
+/**
+ * A check of the 7th edition, for which BCDice has no English: CC<=50, with bonus dice as
+ * CC1<=50 and penalty dice as CC-1<=50.
+ */
+function rollCheck(command: string, dice: Roller): Rolled | undefined {
+	const m = /^(s?)(CC([+-]?\d)?(?:<=(\d+))?)$/i.exec(command.replace(/\s/g, ''));
+	if (!m) return undefined;
+	const [, s, ask, given, target] = m;
+	const extra = Number(given ?? 0);
+	const k = extra > 0 ? 'b' : 'p';
+	const got = cast(extra ? { k, n: Math.abs(extra) } : { k: 'd', n: 1, sides: 100 }, dice);
+	if (!('total' in got)) return undefined;
+	const { total, rolled } = got;
+	const need = target === undefined ? undefined : Number(target);
+	const went = need === undefined ? {} : level(total, need);
+	const text = `(${ask}) → ${rolled.shows}`;
+	const said = went.word ?? (went.how && say(HOW[went.how]));
+	return {
+		text: said ? say('{roll} → {went}', { roll: text, went: said }) : text,
+		secret: !!s,
+		drawn: {
+			ask,
+			faces: rolled.faces,
+			...(need !== undefined && { need }),
+			out: String(total),
+			...went
+		}
 	};
 }
 
@@ -156,6 +201,8 @@ export function roll(command: string, rules: DiceRules, dice: Roller): Rolled {
 		if (!fate) throw unread;
 		return fate;
 	}
+	const check = rules === 'Cthulhu7th' && rollCheck(command, dice);
+	if (check) return check;
 	const game = BCDice.GameSystem[RULES[rules].game].$new(command) as unknown as {
 		locale: string;
 		randomizer: { $random: Roller };

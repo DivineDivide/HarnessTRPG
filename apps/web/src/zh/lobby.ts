@@ -77,6 +77,7 @@ export default {
 	'Drop the file to open its table': '放開檔案以開啟',
 	'Open room': '開啟房間',
 	'Plain dice': '一般骰子',
+	'Call of Cthulhu, 7th edition': '克蘇魯的呼喚第七版',
 	'Call of Cthulhu, 6th edition': '克蘇魯的呼喚第六版',
 	'Dungeons & Dragons, 5th edition': '龍與地下城第五版',
 
