@@ -29,6 +29,7 @@ export default {
 	yes: '是',
 	lb: ' 磅',
 	kinds: { simple: '簡易', martial: '軍用', exotic: '異種' },
+	crossbow: '弩',
 	use: { light: '輕型', one: '單手', two: '雙手', ranged: '遠程' },
 	armour: { light: '輕型', medium: '中型', heavy: '重型', shield: '盾牌' },
 	feats: { General: '一般', 'Item Creation': '造物', Metamagic: '超魔法', Special: '特殊' },

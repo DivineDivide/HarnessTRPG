@@ -21,6 +21,8 @@ export default {
 	yes: 'Yes',
 	lb: ' lb.',
 	kinds: { simple: 'Simple', martial: 'Martial', exotic: 'Exotic' },
+	/** What every crossbow has in its name. */
+	crossbow: 'crossbow',
 	use: { light: 'Light', one: 'One-handed', two: 'Two-handed', ranged: 'Ranged' },
 	armour: { light: 'Light', medium: 'Medium', heavy: 'Heavy', shield: 'Shield' },
 	feats: {

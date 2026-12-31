@@ -173,7 +173,7 @@ describe.each(Object.entries(WORDS))('%s', (file, given) => {
 	});
 
 	it('knows a threat, a miss and a critical hit', () => {
-		const { roll, last, type, value } = game();
+		const { roll, last, type, value, send, id, fieldId } = game();
 		const swing = (n: number, key = 'longsword') => {
 			roll('alice', H, l.weapons, 'w_go', key, n);
 			return last(H);
@@ -197,6 +197,17 @@ describe.each(Object.entries(WORDS))('%s', (file, given) => {
 		// Weak arms take 1 off, held in two hands or not, and a hit always hurts.
 		roll('bob', Q, l.weapons, 'w_hit', 'quarterstaff', 1);
 		expect(last(Q)).toBe(`1${says.damage}${book('weapons', 'quarterstaff')}`);
+		// Strength is nothing to a crossbow.
+		roll('bob', Q, l.weapons, 'w_hit', 'longbow', 5);
+		expect(last(Q)).toBe(`4${says.damage}${book('weapons', 'longbow')}`);
+		const crossbow = book('weapons', 'light-crossbow');
+		const cell = { field: fieldId(Q, l.weapons), row: 'longbow', column: 'w_name' };
+		send('bob', { t: 'cell', id: id(Q), ...cell, text: crossbow } as never);
+		roll('bob', Q, l.weapons, 'w_hit', 'longbow', 5);
+		expect(last(Q)).toBe(`5${says.damage}${crossbow}`);
+		type('bob', Q, l.extra, '10d6');
+		roll('bob', Q, l.weapons, 'w_hit', 'longbow', 5, ...Array.from({ length: 10 }, () => 2));
+		expect(last(Q)).toBe(`25${says.damage}${crossbow}`);
 	});
 
 	it('casts by level until the day is spent, and a rest brings it back', () => {

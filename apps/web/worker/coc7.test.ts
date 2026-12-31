@@ -195,6 +195,13 @@ describe.each(Object.entries(WORDS))('%s', (file, given) => {
 		type('alice', E, l.lose_no, '1d100');
 		press('alice', E, m.san, 80, 90);
 		expect(san()).toBe(0);
+		type('alice', E, l.san, '40');
+		type('alice', E, l.lose_no, 'd6');
+		press('alice', E, m.san, 80, 4);
+		expect(san()).toBe(36);
+		type('alice', E, l.lose_no, '10d6');
+		press('alice', E, m.san, 80, ...Array.from({ length: 10 }, () => 2));
+		expect(san()).toBe(16);
 	});
 
 	it('attacks, counts the shots, and adds the damage bonus', () => {
@@ -240,6 +247,10 @@ describe.each(Object.entries(WORDS))('%s', (file, given) => {
 		type('alice', 'Nora', l.hp, '-4');
 		press('alice', 'Nora', m.fill);
 		expect(value('Nora', l.hp)).toEqual({ cur: 6, max: 10 });
+		// And Luck that is all spent stays spent.
+		type('alice', 'Nora', l.luck, '0');
+		press('alice', 'Nora', m.fill);
+		expect(value('Nora', l.luck)).toBe(0);
 	});
 
 	it('keeps from players what the Keeper has not shown, and lets them move a clue', () => {

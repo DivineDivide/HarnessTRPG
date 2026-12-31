@@ -34,12 +34,15 @@ const FUMBLE = `${CAME}>=IF(${GOAL}<50,96,100)`;
 const D100 = 'IFS(@bonus>0,b(@bonus),@bonus<0,p(0-@bonus),TRUE,1d100)';
 const against = (dice, goal, name) => `@result = ${left(dice)}&"/"&${right(goal)}&" "&${name}`;
 
-/** Dice written in a text, such as 1d6, 2d6+1 or 3, with up to nine dice. */
+/** Dice written in a text, such as 1d6, 2d6+1 or 3, with up to 99 dice. */
 function written(x, dice = (n, sides) => `(${n})d(${sides})`) {
-	const n = (from, letters) => `(MID(${x},${from},${letters})+0)`;
-	const sides = `IFERROR(${n(3, 3)},IFERROR(${n(3, 2)},${n(3, 1)}))`;
-	const plus = `IFERROR(MID(${x},3+LEN(${sides}),5)+0,0)`;
-	return `IF(${x}="",0,IFERROR(${x}+0,${dice(n(1, 1), sides)}+${plus}))`;
+	// How many digits stand before the d. Without any it is one die.
+	const lead = `IFERROR(LEN(LEFT(${x},2)+0),IFERROR(LEN(LEFT(${x},1)+0),0))`;
+	const many = `IFERROR(LEFT(${x},2)+0,IFERROR(LEFT(${x},1)+0,1))`;
+	const after = (letters) => `(MID(${x},${lead}+2,${letters})+0)`;
+	const sides = `IFERROR(${after(3)},IFERROR(${after(2)},${after(1)}))`;
+	const plus = `IFERROR(MID(${x},${lead}+2+LEN(${sides}),5)+0,0)`;
+	return `IF(${x}="",0,IFERROR(${x}+0,${dice(many, sides)}+${plus}))`;
 }
 const most = (x) => written(x, (n, sides) => `${n}*${sides}`);
 
@@ -156,7 +159,15 @@ function table(w) {
 				f('age', l.age, 'number', age, at('main', 528, 0, 160, 64)),
 				f('luck', l.luck, 'number', luck, {
 					...at('main', 704, 0, 160, 64),
-					rules: [{ id: 'fill', when: on('fill'), if: '@luck = 0', then: ['@luck = 3d6*5'] }]
+					rules: [
+						// Only while the sheet is new: Luck that was spent to 0 stays spent.
+						{
+							id: 'fill',
+							when: on('fill'),
+							if: 'AND(@luck=0,@san.max=0)',
+							then: ['@luck = 3d6*5']
+						}
+					]
 				}),
 				bar('hp', max.hp, max.hp, at('main', 176, 80, 224, 96), {
 					rules: [

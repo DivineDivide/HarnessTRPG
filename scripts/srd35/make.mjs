@@ -44,12 +44,15 @@ const onCard = (columns, places) =>
 const signed = (x) => `IF(${x}<0,"−"&ABS(${x}),"+"&(${x}))`;
 const LEVELS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 
-/** Dice written in a text, such as 2d6+1 or 3, with up to nine dice. Of 1d6/1d4, the first. */
+/** Dice written in a text, such as 2d6+1 or 3, with up to 99 dice. Of 1d6/1d4, the first. */
 function written(x, dice = (n, sides) => `(${n})d(${sides})`) {
-	const n = (from, letters) => `(MID(${x},${from},${letters})+0)`;
-	const sides = `IFERROR(${n(3, 3)},IFERROR(${n(3, 2)},${n(3, 1)}))`;
-	const plus = `IFERROR(MID(${x},3+LEN(${sides}),5)+0,0)`;
-	return `IF(${x}="",0,IFERROR(${x}+0,${dice(n(1, 1), sides)}+${plus}))`;
+	// How many digits stand before the d. Without any it is one die.
+	const lead = `IFERROR(LEN(LEFT(${x},2)+0),IFERROR(LEN(LEFT(${x},1)+0),0))`;
+	const many = `IFERROR(LEFT(${x},2)+0,IFERROR(LEFT(${x},1)+0,1))`;
+	const after = (letters) => `(MID(${x},${lead}+2,${letters})+0)`;
+	const sides = `IFERROR(${after(3)},IFERROR(${after(2)},${after(1)}))`;
+	const plus = `IFERROR(MID(${x},${lead}+2+LEN(${sides}),5)+0,0)`;
+	return `IF(${x}="",0,IFERROR(${x}+0,${dice(many, sides)}+${plus}))`;
 }
 
 function table(w) {
@@ -647,7 +650,9 @@ function table(w) {
 
 	function weaponColumns() {
 		const of = (id, none = '""') => look('@w_name', 'weapons', id, none);
-		const FLAT = `(INT(IF(${mod('Str')}<0,1,@w_str_n)*${mod('Str')})+@w_magic+@w_harm)`;
+		// A bow takes a penalty for low strength though it takes no bonus, and a crossbow neither.
+		const CROSSBOW = `COUNTIF(@w_name,${q(`*${w.crossbow}*`)})>0`;
+		const FLAT = `(INT(IF(AND(${mod('Str')}<0,NOT(${CROSSBOW})),1,@w_str_n)*${mod('Str')})+@w_magic+@w_harm)`;
 		const CRIT = `(${of('g_critical')}&"")`;
 		const THREAT = `IFERROR(LEFT(${CRIT},2)+0,20)`;
 		const TIMES = `(IF(LEFT(${CRIT},1)="×",MID(${CRIT},2,1),RIGHT(${CRIT},1))+0)`;
