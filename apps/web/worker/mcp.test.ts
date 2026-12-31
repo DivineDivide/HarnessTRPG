@@ -107,10 +107,9 @@ describe('the MCP server', () => {
 		const { bob, gina, claude } = await table();
 		const { tool } = await claude(bob);
 		await gina.send({ t: 'say', text: 'removes Rope', as: gina.thing('Alice').id, to: 'bob' });
-		await bob.until(() => bob.log.at(-1)?.kind === 'chat');
-		expect(await done(tool, 'read')).toContain(
-			'- Alice (Gina (GM)) says to Bob only: removes Rope'
-		);
+		const said = '- Alice (Gina (GM)) says to Bob only: removes Rope';
+		// The agent hears it by its own socket, maybe after Bob does.
+		await vi.waitFor(async () => expect(await done(tool, 'read')).toContain(said), 5000);
 	});
 
 	it('builds a sheet: fields, a table, rules and places', async () => {

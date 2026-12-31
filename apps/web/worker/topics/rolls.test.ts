@@ -40,7 +40,7 @@ function game(faces: number[], result: string | null = '{Sum}') {
 						...{ id: 'sum', label: 'Sum', kind: 'formula' },
 						formula: `{GM}${[1, 2, 3, 4].map(FACE).join('+')}+@boons`
 					},
-					{ id: 'grit', label: 'Grit', kind: 'number', value: 77, showIf: '{GM}1=2' },
+					{ id: 'grit', label: 'Grit', kind: 'number', value: 4815162, showIf: '{GM}1=2' },
 					{
 						...{ id: 'hp', label: 'HP', kind: 'resource', value: { cur: 8, max: 9 } },
 						rules: [
@@ -179,9 +179,9 @@ describe('a Move’s dice', () => {
 describe('a Move’s result', () => {
 	it('is kept from whoever is not shown a field it names', () => {
 		const { bob, alice } = game([3]).press('Burn');
-		expect(bob!.roll).toMatchObject({ out: '77' });
+		expect(bob!.roll).toMatchObject({ out: '4815162' });
 		expect(alice!.roll).toMatchObject({ out: '3' });
-		expect(JSON.stringify(alice)).not.toContain('77');
+		expect(JSON.stringify(alice)).not.toContain('4815162');
 	});
 
 	it('refuses the press when nothing here has that name', () => {
