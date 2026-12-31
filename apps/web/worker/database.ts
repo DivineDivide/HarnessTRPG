@@ -7,7 +7,7 @@
  */
 export const STEPS: string[][] = [
 	[
-		// `google` is a hash of Google's number for them. A guest has none.
+		// `google` is a hash of Google's number for them.
 		'CREATE TABLE person (id TEXT PRIMARY KEY, google TEXT UNIQUE, name TEXT NOT NULL) WITHOUT ROWID',
 		// `admin` is a hash of their address, kept only when ADMIN_EMAILS names it.
 		'CREATE TABLE session (hash TEXT PRIMARY KEY, person TEXT NOT NULL, admin TEXT, ends INTEGER NOT NULL) WITHOUT ROWID',
@@ -20,6 +20,13 @@ export const STEPS: string[][] = [
 		'CREATE TABLE trial (day TEXT, who TEXT, n INTEGER NOT NULL, PRIMARY KEY (day, who)) WITHOUT ROWID',
 		// What each person has sent, to count it.
 		'CREATE TABLE picture (person TEXT, name TEXT, bytes INTEGER NOT NULL, PRIMARY KEY (person, name)) WITHOUT ROWID'
+	],
+	// Nobody comes in without an account any more. `room.ends` was theirs too, and is left unread:
+	// without that column, the version before this one couldn't be put back.
+	[
+		'DROP TABLE trial',
+		'DELETE FROM session WHERE person IN (SELECT id FROM person WHERE google IS NULL)',
+		'DELETE FROM person WHERE google IS NULL'
 	]
 ];
 

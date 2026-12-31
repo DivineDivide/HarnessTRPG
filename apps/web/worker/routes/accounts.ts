@@ -2,17 +2,14 @@ import { refuse, type Route } from '.';
 import { database } from '../database';
 import { cleanPerson, endSession, signIn } from '../identity';
 import { say } from '../say';
-import type { Optional, Site } from '../site';
+import type { Site } from '../site';
 import { bodyOf, json } from './json';
 
-export const accounts: Route = async (request, env: Env & Optional, { path, who }) => {
+export const accounts: Route = async (request, env, { path, who }) => {
 	const asked = `${request.method} ${path}`;
 
-	if (asked === 'GET /api/me') {
-		const trial = env.TURNSTILE_SECRET && env.TURNSTILE_SITE_KEY;
-		const site: Site = { me: who, google: env.GOOGLE_CLIENT_ID, trial: trial || null };
-		return json(site);
-	}
+	if (asked === 'GET /api/me')
+		return json({ me: who, google: env.GOOGLE_CLIENT_ID } satisfies Site);
 
 	if (asked === 'PATCH /api/me') {
 		if (!who) return refuse(say('Sign in first.'), 401);

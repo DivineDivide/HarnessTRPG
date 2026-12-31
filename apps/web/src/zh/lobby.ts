@@ -14,10 +14,6 @@ export default {
 	'Sign in to join this room': '登入以加入這個房間',
 	'Your rooms are then here on every computer. Other people see the name you choose, never your address.':
 		'登入後，在任何電腦上都找得到你的房間。別人只看得到你取的名字，看不到你的信箱。',
-	'Or look around first, in a room of your own that is gone after a day.':
-		'或先到自己的房間裡逛逛，房間一天後就會消失。',
-	'Try a room': '試用房間',
-	'The check that you are a person did not run.': '真人驗證沒有執行。',
 
 	Look: '主題',
 	System: '跟隨系統',
@@ -48,7 +44,6 @@ export default {
 	'Here now: {names}': '目前在場：{names}',
 	'Played {when}': '上次遊玩：{when}',
 	'Not played yet': '還沒玩過',
-	'gone {when}': '{when}消失',
 	'More for {name}': '{name} 的更多選項',
 	Rename: '重新命名',
 	Delete: '刪除',
@@ -87,7 +82,6 @@ export default {
 	'A person needs a name.': '請填寫名字。',
 	'Google did not vouch for this sign-in. Try again.': 'Google 沒有確認這次登入，請再試一次。',
 	'There is no such picture.': '沒有這張圖片。',
-	'Sign in to send pictures, or use an address.': '請先登入再上傳圖片，或改用網址。',
 	'That picture is too big.': '這張圖片太大了。',
 	'Your pictures are full. Remove some in the lobby.': '你的圖片空間已滿，請到大廳移除一些。',
 	'You have {n} rooms. Delete one first.': '你已經有 {n} 個房間，請先刪除一個。',
@@ -96,16 +90,8 @@ export default {
 	'This room is full, or open in too many of your tabs.':
 		'這個房間已滿，或你開了太多個這個房間的分頁。',
 	'Expected a WebSocket.': '這裡只接受 WebSocket。',
-	'Sign in to make a room that stays.': '請先登入，才能建立會保留的房間。',
 	'There is no such system.': '沒有這個系統。',
 	'That file is too big.': '這個檔案太大了。',
-	'Rooms can’t be tried here without signing in.': '這裡要先登入才能試用房間。',
-	'You are signed in: make a room of your own.': '你已經登入，請直接建立自己的房間。',
-	'The check that you are a person did not pass. Try again.': '真人驗證沒有通過，請再試一次。',
-	'You have tried {n} rooms today. Sign in to keep one.':
-		'你今天已經試用了 {n} 個房間。登入後就能保留房間。',
-	'All of today’s rooms to try are taken. Sign in, or come back tomorrow.':
-		'今天的試用房間已經用完。請登入，或明天再來。',
 	'You have saved {n} systems. Save this one under a name you have used.':
 		'你已經存了 {n} 個系統。請用已有的名稱覆蓋其中一個。'
 };

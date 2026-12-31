@@ -7,9 +7,6 @@ export const CAPS = {
 	/** Rooms one person owns, and systems they have saved. */
 	rooms: 20,
 	systems: 20,
-	/** Rooms made without signing in, in a day: on the whole site, and from one address. */
-	trials: 30,
-	trialsEach: 3,
 	/** Bytes of one request, and letters of one message to a room. */
 	request: 10_000_000,
 	message: 1_000_000,

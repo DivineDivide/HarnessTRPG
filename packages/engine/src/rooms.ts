@@ -26,8 +26,6 @@ export interface ListedRoom {
 	played?: number;
 	/** The names of who is in it now. */
 	here: string[];
-	/** When it goes by itself, for a room made to try the site. */
-	ends?: number;
 	/** Deleted, and kept in the list so that its people know. */
 	gone?: true;
 }

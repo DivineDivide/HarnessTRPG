@@ -56,16 +56,14 @@ describe('the gate', () => {
 		const headers = {
 			'x-person': 'gina',
 			'x-key': 'forged',
-			'x-guest': 'no',
 			Cookie: 'a=b',
 			Authorization: 'Bearer x'
 		};
 		const said = async (who: Account | null, key?: string) =>
 			Object.fromEntries((await vouched(new Request(SITE, { headers }), who, key)).headers);
-		expect(await said({ id: 'bob', name: 'Bób', guest: true })).toEqual({
+		expect(await said({ id: 'bob', name: 'Bób' })).toEqual({
 			'x-person': 'bob',
-			'x-name': 'B%C3%B3b',
-			'x-guest': 'yes'
+			'x-name': 'B%C3%B3b'
 		});
 		expect(await said({ id: 'bob', name: 'Bob' }, 'k')).toEqual({ 'x-key': await hash('k') });
 		expect(await said(null)).toEqual({});

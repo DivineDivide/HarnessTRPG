@@ -27,4 +27,18 @@ describe('the database', () => {
 		await migrate(db);
 		await db.prepare("INSERT INTO person (id, name) VALUES ('new', 'New')").run();
 	});
+
+	it('signs out and forgets whoever came without an account, and nobody else', async () => {
+		const { ACCOUNTS: db } = await bindings();
+		const [first, noGuests] = STEPS;
+		const before = [
+			first.find((sql) => sql.startsWith('CREATE TABLE trial'))!,
+			"INSERT INTO person (id, google, name) VALUES ('g', NULL, 'Guest'), ('bob', 'hash', 'Bob')",
+			"INSERT INTO session (hash, person, ends) VALUES ('a', 'g', 9), ('b', 'bob', 9)"
+		];
+		await db.batch([...before, ...noGuests].map((sql) => db.prepare(sql)));
+		const all = async (sql: string) => (await db.prepare(sql).all()).results;
+		expect(await all('SELECT id FROM person')).toEqual([{ id: 'bob' }]);
+		expect(await all('SELECT person FROM session')).toEqual([{ person: 'bob' }]);
+	});
 });

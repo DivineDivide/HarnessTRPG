@@ -1,10 +1,9 @@
 <script lang="ts">
-	// The only part of the site that runs Google's script, or Cloudflare's to try a room.
-	import { Told } from 'engine/said';
+	// The only part of the site that runs Google's script.
 	import type { Site } from '../../worker/site';
-	import { account, api, script, why } from '../accounts';
+	import { api, script, why } from '../accounts';
 	import { t, told } from '../text';
-	import { say, type Words } from '../../worker/say';
+	import type { Words } from '../../worker/say';
 
 	let { site, joining = false }: { site: Site; joining?: boolean } = $props();
 
@@ -16,17 +15,11 @@
 			};
 		};
 	}
-	interface Turnstile {
-		render(at: HTMLElement, o: Record<string, unknown>): string;
-		remove(id: string): void;
-	}
-	const theirs = globalThis as unknown as { google: Google; turnstile: Turnstile };
+	const theirs = globalThis as unknown as { google: Google };
 
-	/** Their buttons would take the browser's language, beside a page in another. */
+	/** Its button would take the browser's language, beside a page in another. */
 	const locale = document.documentElement.lang;
 	let error = $state<Words>('');
-	let trying = $state(false);
-	let widget = $state<HTMLElement>();
 
 	async function signIn(credential: string) {
 		error = '';
@@ -54,31 +47,6 @@
 			error = why(e);
 		}
 	}
-
-	async function tryRoom() {
-		error = '';
-		trying = true;
-		try {
-			if (!theirs.turnstile)
-				await script('https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit');
-			const token = await new Promise<string>((ok, no) => {
-				const failed = () => no(new Told(say('The check that you are a person did not run.')));
-				const id = theirs.turnstile.render(widget!, {
-					sitekey: site.trial,
-					language: locale,
-					callback: (token: string) => (ok(token), theirs.turnstile.remove(id)),
-					'error-callback': () => (failed(), theirs.turnstile.remove(id), true)
-				});
-			});
-			const { id } = await api<{ id: string }>('/api/try', 'POST', { token });
-			// Under `vite dev` too, where a guest is known by their cookie as on the built site.
-			account.set('');
-			location.href = `/r/${id}`;
-		} catch (e) {
-			error = why(e);
-			trying = false;
-		}
-	}
 </script>
 
 <h2>{joining ? t('Sign in to join this room') : t('Sign in')}</h2>
@@ -88,13 +56,6 @@
 	)}
 </p>
 <div class="google" {@attach (at) => void google(at)}></div>
-{#if site.trial && !joining}
-	<p>{t('Or look around first, in a room of your own that is gone after a day.')}</p>
-	<button class="btn" disabled={trying} onclick={tryRoom}>
-		{trying ? t('Opening…') : t('Try a room')}
-	</button>
-	<div bind:this={widget}></div>
-{/if}
 {#if error}<p class="error" role="alert">{told(error)}</p>{/if}
 
 <style>

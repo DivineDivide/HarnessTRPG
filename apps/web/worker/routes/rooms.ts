@@ -22,18 +22,17 @@ function roomId(): string {
 const roomAt = (env: Env, id: string) => env.ROOMS.get(env.ROOMS.idFromName(id));
 
 /** Makes a room from a system's file and lists it. The refusal, or its id. */
-export async function make(
+async function make(
 	env: Env,
 	file: string,
-	by: Account,
-	ends?: number
+	by: Account
 ): Promise<{ id: string } | { error: Words }> {
 	const id = roomId();
 	const db = await database(env);
-	if (!(await reserve(db, { id, owner: by.id, ends }, MOST)))
+	if (!(await reserve(db, { id, owner: by.id }, MOST)))
 		return { error: say('You have {n} rooms. Delete one first.', { n: MOST }) };
 	const { error } = await roomAt(env, id)
-		.create(file, by, ends)
+		.create(file, by)
 		.catch((e) => {
 			console.error(e);
 			return { error: say('Something went wrong.') };
@@ -69,7 +68,7 @@ async function join(request: Request, env: Env, id: string, who: Account | null)
 	const { status } = joined;
 	// One answer for a wrong key and for no room, so that a key can't be used to look for rooms.
 	if (key && (status === 401 || status === 404)) return turnAway(status, 'key');
-	return status === 401 || status === 404 || status === 429 ? turnAway(status) : joined;
+	return status === 404 || status === 429 ? turnAway(status) : joined;
 }
 
 export const rooms: Route = async (request, env, { path, who }) => {
@@ -102,7 +101,6 @@ export const rooms: Route = async (request, env, { path, who }) => {
 		return json(await listRooms(await database(env), who.id, all));
 	}
 	if (method !== 'POST') return undefined;
-	if (who.guest) return refuse(say('Sign in to make a room that stays.'), 403);
 	const { system, file } = await bodyOf(request);
 	const name = typeof system === 'string' ? system : '';
 	const from =

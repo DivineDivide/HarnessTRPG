@@ -253,11 +253,7 @@ test('the lobby: rooms found, shared, handed over and deleted', async ({ person 
 			))
 	);
 	await list.shot('sign-in');
-	const { trial } = await (await fetch(`${BASE}/api/me`)).json();
-	await soon(
-		'a room can be tried only where Turnstile is set up',
-		async () => (await list.has('button|Try a room')) === !!trial
-	);
+	await soon('Google draws its button', () => list.has('.google iframe'));
 	ok('no session, no rooms', (await fetch(`${BASE}/api/rooms`)).status === 401);
 	ok(
 		'another site can’t change anything',

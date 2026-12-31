@@ -33,7 +33,6 @@ const RESENT_WITHIN = 5000;
 const ASKED_MOST = 500;
 /** Stored for a change too big to keep both ways, so that Undo stops there and says so. */
 const TOO_BIG = 'too big';
-const ENDS = 'ends';
 
 interface StepRow extends Record<string, SqlStorageValue> {
 	id: number;
@@ -97,21 +96,8 @@ export class GameRoom extends DurableObject<Env> {
 		if (set === null || set > at) await this.ctx.storage.setAlarm(at);
 	}
 
-	/** When a room made to try the site goes. No other room has an end. */
-	private get ends(): number | undefined {
-		return this.ctx.storage.kv.get<number>(ENDS);
-	}
-
 	async alarm(): Promise<void> {
-		const { ends } = this;
-		if (this.table && (!ends || ends > Date.now())) {
-			await this.pointers.renew();
-			if (ends) await this.wake(ends);
-			return;
-		}
-		// Emptied first: the day is over even when the lobby can't be told, and this runs again then.
-		await this.empty(say('This room was here for a day, and the day is over.'));
-		await bury(await database(this.env), this.ctx.id.name!);
+		await this.pointers.renew();
 	}
 
 	/** Null for an address nobody made a room at: reading it stores nothing. */
@@ -145,12 +131,8 @@ export class GameRoom extends DurableObject<Env> {
 		return undefined;
 	}
 
-	/** Called once by the Worker when the room is made; the maker owns it. `ends` is its last moment. */
-	async create(
-		file: string,
-		by: { id: string; name: string },
-		ends?: number
-	): Promise<{ error?: Words }> {
+	/** Called once by the Worker when the room is made; the maker owns it. */
+	async create(file: string, by: { id: string; name: string }): Promise<{ error?: Words }> {
 		if (this.table) return { error: say('This room exists already.') };
 		try {
 			const table = Table.create(JSON.parse(file), by);
@@ -174,10 +156,6 @@ export class GameRoom extends DurableObject<Env> {
 			if (e instanceof TableError) return { error: e.said };
 			if (e instanceof SyntaxError) return { error: say("This file isn't JSON.") };
 			throw e;
-		}
-		if (ends) {
-			this.ctx.storage.kv.put(ENDS, ends);
-			await this.wake(ends);
 		}
 		await this.report();
 		return {};
@@ -301,8 +279,6 @@ export class GameRoom extends DurableObject<Env> {
 		const person = request.headers.get('x-person');
 		if (!person) return new Response('no person', { status: 400 });
 		const name = decodeURIComponent(request.headers.get('x-name') ?? person);
-		if (request.headers.get('x-guest') === 'yes' && !this.ends)
-			return new Response('sign in', { status: 401 });
 		if (this.isFull(person)) return new Response('full', { status: 429 });
 		const [client, server] = Object.values(new WebSocketPair());
 		const newcomer = !this.online().includes(person);
@@ -658,8 +634,6 @@ export class GameRoom extends DurableObject<Env> {
 		try {
 			if (bytes(JSON.stringify(file)) > LIMITS.row)
 				throw new TableError(say('This table is too big to save as a system.'));
-			if (this.ends)
-				throw new TableError(say('Sign in to save a system. Until then, export its file.'));
 			const by = { id: person, name: this.table!.nameOf(person) };
 			const full = await this.env.SHELF.get(this.env.SHELF.idFromName('shelf')).put(by, file);
 			if (full) throw new TableError(full);

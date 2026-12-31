@@ -197,35 +197,13 @@ describe('a deleted room', () => {
 	});
 });
 
-describe('a room to try', () => {
-	it('lets a guest in, which no other room does, and is gone when its day is over', async () => {
-		const guest = 'guest1';
-		expect(await status(await room(), guest)).toBe(401);
-		const name = await room(undefined, Date.now() + 2000);
-		const page = await Page.open(name, guest);
-		const bob = await Page.open(name, 'bob');
-		await bob.until(() => bob.online.length === 2);
-		const gina = await Page.open(name, 'gina');
-		gina.got.length = 0;
-		await gina.send({ t: 'save' });
-		await gina.until(() => gina.got.some((m) => m.t === 'error'));
-		await bob.until(() => !!bob.over);
-		await page.until(() => !!page.over);
-		expect(await listed('bob', name)).toMatchObject({ gone: true });
-		expect(await status(name)).toBe(404);
-	});
-});
-
 describe('a room’s alarm', () => {
-	it('is the pointers’ too, and ends no room before its time', async () => {
-		const [stays, trial] = [await room(), await room(undefined, Date.now() + 1500)];
-		const page = await Page.open(trial, 'guest1');
-		await Promise.all([ring(stays), ring(trial)]);
-		expect(await status(stays, 'guest1'), 'an alarm let a guest in').toBe(401);
-		expect((await Page.open(stays, 'gina')).thing('Bob')).toBeDefined();
-		expect(page.over).toBeUndefined();
-		await page.until(() => !!page.over);
-		expect(await status(trial)).toBe(404);
+	it('leaves the room and its people as they are', async () => {
+		const name = await room();
+		const bob = await Page.open(name, 'bob');
+		await ring(name);
+		expect(await bob.send({ t: 'say', text: 'still here' })).toBeUndefined();
+		expect(bob.over).toBeUndefined();
 	});
 });
 

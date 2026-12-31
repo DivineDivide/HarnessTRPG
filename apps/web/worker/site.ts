@@ -4,8 +4,6 @@
 export interface Account {
 	id: string;
 	name: string;
-	/** Came to try a room: no account, and no way into any room but those that end by themselves. */
-	guest?: true;
 	/** Sees and deletes every room. */
 	admin?: true;
 }
@@ -14,8 +12,6 @@ export interface Site {
 	me: Account | null;
 	/** Which site Google signs people in to. */
 	google: string;
-	/** Turnstile's public key, or null when rooms can't be tried without signing in. */
-	trial: string | null;
 }
 
 /** The pictures one person has sent, which only they are told of. */
@@ -37,10 +33,8 @@ export const KEPT = /(?<![\w.-])\/api\/(pictures\/[0-9a-f]{64}\.(?:webp|png|jpg|
 /** What a text names of what the site keeps, each once. */
 export const keptIn = (text: string): string[] => [...new Set(text.match(KEPT))];
 
-/** Settings only the live site has. Without them nobody is an admin and no room can be tried. */
+/** Settings only the live site has. Without them nobody is an admin. */
 export interface Optional {
 	/** Addresses, comma separated. */
 	ADMIN_EMAILS?: string;
-	TURNSTILE_SITE_KEY?: string;
-	TURNSTILE_SECRET?: string;
 }

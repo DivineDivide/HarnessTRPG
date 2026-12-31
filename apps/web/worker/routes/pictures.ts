@@ -174,8 +174,6 @@ export const pictures: Route = async (request, env, { path, who }) => {
 	if (asked ? method !== 'DELETE' : path !== PICTURES || !['GET', 'POST'].includes(method))
 		return undefined;
 	if (!who) return refuse(say('Sign in first.'), 401);
-	// Nothing frees what a guest leaves behind.
-	if (who.guest) return refuse(say('Sign in to send pictures, or use an address.'), 403);
 	const db = await database(env);
 	if (asked) {
 		if (await removed(db, env.PICTURES, who.id, asked[1])) return json({});

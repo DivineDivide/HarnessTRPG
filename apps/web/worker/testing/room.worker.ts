@@ -38,20 +38,15 @@ export default {
 		if (what === 'watch') return Response.json(watched.get(room) ?? null);
 		const asked = new URL(request.url).searchParams;
 		if (what === 'make') {
-			const ends = Number(asked.get('ends')) || undefined;
 			const by = { id: 'gina', name: 'Gina' };
-			return Response.json(await stub.create(await request.text(), by, ends));
+			return Response.json(await stub.create(await request.text(), by));
 		}
 		if (what === 'ring') {
 			await (stub as unknown as WatchedRoom).ring(Date.now() + 200);
 			return new Response();
 		}
 		const as = asked.get('as') ?? '';
-		const who = {
-			id: as,
-			name: as.charAt(0).toUpperCase() + as.slice(1),
-			...(as.startsWith('guest') && { guest: true as const })
-		};
+		const who = { id: as, name: as.charAt(0).toUpperCase() + as.slice(1) };
 		return stub.fetch(await vouched(request, who, claudeKey(request)));
 	}
 };

@@ -52,14 +52,13 @@ export function claudeKey(request: Request): string | undefined {
 /** The request as the room takes it, naming a person or the hash of a key, never both. */
 export async function vouched(request: Request, who: Account | null, key?: string) {
 	const headers = new Headers(request.headers);
-	for (const name of ['x-person', 'x-name', 'x-guest', 'x-key', 'Authorization', 'Cookie'])
+	for (const name of ['x-person', 'x-name', 'x-key', 'Authorization', 'Cookie'])
 		headers.delete(name);
 	if (key) headers.set('x-key', await hash(key));
 	else if (who) {
 		headers.set('x-person', who.id);
 		// A header holds plain letters only, and names come in every script.
 		headers.set('x-name', encodeURIComponent(who.name));
-		headers.set('x-guest', who.guest ? 'yes' : 'no');
 	}
 	return new Request(request, { headers });
 }
@@ -73,16 +72,15 @@ export async function whoAsks(request: Request, env: Env & Optional): Promise<Ac
 	const db = await database(env);
 	const row = await db
 		.prepare(
-			`SELECT p.id, p.name, p.google, s.admin FROM session s JOIN person p ON p.id = s.person
+			`SELECT p.id, p.name, s.admin FROM session s JOIN person p ON p.id = s.person
 			 WHERE s.hash = ? AND s.ends > ?`
 		)
 		.bind(await hash(key), Date.now())
-		.first<{ id: string; name: string; google: string | null; admin: string | null }>();
+		.first<{ id: string; name: string; admin: string | null }>();
 	if (!row) return null;
 	return {
 		id: row.id,
 		name: row.name,
-		...(!row.google && { guest: true }),
 		// Asked each time, so whoever leaves the list is no admin from that moment.
 		...(row.admin && (await admins(env)).includes(row.admin) && { admin: true })
 	};

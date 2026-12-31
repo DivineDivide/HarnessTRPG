@@ -19,16 +19,16 @@ export interface Copy {
 /** Lists a room about to be made, unless this person has `most` already. */
 export async function reserve(
 	db: D1Database,
-	room: { id: string; owner: string; ends?: number },
+	room: { id: string; owner: string },
 	most: number
 ): Promise<boolean> {
 	// One statement, so two rooms made at once can't both be the twentieth.
 	const { meta } = await db
 		.prepare(
-			`INSERT INTO room (id, name, owner, made, ends) SELECT ?1, '', ?2, ?3, ?4
-			 WHERE (SELECT count(*) FROM room WHERE owner = ?2 AND gone IS NULL) < ?5`
+			`INSERT INTO room (id, name, owner, made) SELECT ?1, '', ?2, ?3
+			 WHERE (SELECT count(*) FROM room WHERE owner = ?2 AND gone IS NULL) < ?4`
 		)
-		.bind(room.id, room.owner, Date.now(), room.ends ?? null, most)
+		.bind(room.id, room.owner, Date.now(), most)
 		.run();
 	return meta.changes > 0;
 }
@@ -85,7 +85,6 @@ interface Row {
 	by: string | null;
 	made: number;
 	played: number | null;
-	ends: number | null;
 	gone: number | null;
 	here: string;
 }
@@ -102,7 +101,7 @@ export async function listRooms(
 		: `member m JOIN room r ON r.id = m.room WHERE m.person = ?1 AND NOT m.forgot`;
 	const { results } = await db
 		.prepare(
-			`SELECT r.id, r.name, r.made, r.played, r.ends, r.gone,
+			`SELECT r.id, r.name, r.made, r.played, r.gone,
 			 CASE WHEN r.owner = ?1 THEN 'owner' WHEN m.gm THEN 'gm' WHEN m.person IS NULL THEN 'admin'
 			 ELSE 'player' END AS role,
 			 (SELECT name FROM member WHERE room = r.id AND person = r.owner) AS "by",
@@ -112,7 +111,7 @@ export async function listRooms(
 		.bind(person, CAPS.listed)
 		.all<Row>();
 	return results.map((r) => {
-		const gone = !!r.gone || (!!r.ends && r.ends <= now);
+		const gone = !!r.gone;
 		// A room that was cut off never said that its people left. Nobody plays a whole day on end.
 		const live = !gone && now - (r.played ?? 0) < DAY;
 		return {
@@ -123,7 +122,6 @@ export async function listRooms(
 			made: r.made,
 			here: live ? (JSON.parse(r.here) as string[]) : [],
 			...(r.played && { played: r.played }),
-			...(r.ends && { ends: r.ends }),
 			...(gone && { gone })
 		};
 	});

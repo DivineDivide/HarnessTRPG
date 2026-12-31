@@ -191,13 +191,10 @@ export class Claude {
 }
 
 let rooms = 0;
-export async function room(file: object = millCreek, ends?: number) {
+export async function room(file: object = millCreek) {
 	const name = `room${++rooms}`;
 	const body = JSON.stringify(file);
-	const made = await fetch(new URL(`/${name}/make?ends=${ends ?? ''}`, url), {
-		method: 'POST',
-		body
-	});
+	const made = await fetch(new URL(`/${name}/make`, url), { method: 'POST', body });
 	expect(await made.json()).toEqual({});
 	return name;
 }

@@ -296,20 +296,4 @@ test('many pictures, nearly full, and none', async ({ person }) => {
 	await dave.click('[aria-label="Remove picture 1"]');
 	await dave.click('header .ask button|Remove');
 	await soon('without pictures, there is no line', async () => !(await dave.js(`!!${FOLD}`)));
-
-	// Someone trying a room has an account of sorts, and pictures never.
-	const guest = await person('guest');
-	const asked: string[] = [];
-	guest.page.on('request', (r) => /\/api\/pictures/.test(r.url()) && asked.push(r.url()));
-	const me = { id: 'g', name: 'Guest', guest: true };
-	await guest.page.route(/\/api\/me/, (r) => r.fulfill({ json: { me, google: '', trial: null } }));
-	await guest.page.route(/\/api\/rooms/, (r) => r.fulfill({ json: [] }));
-	await guest.go(BASE);
-	await guest.until(
-		`[...document.querySelectorAll('h2')].some(h=>h.textContent==='Your rooms')`,
-		'the lobby of a guest'
-	);
-	await wait(300);
-	ok('a guest sees no heading', !(await guest.js(`!!${FOLD}`)));
-	ok('and nothing is asked for them', !asked.length, asked);
 });

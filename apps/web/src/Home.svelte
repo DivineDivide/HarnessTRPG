@@ -13,7 +13,6 @@
 	let site = $state<Site | null>(null);
 	let error = $state<Words>('');
 	const me = $derived(site?.me);
-	const member = $derived(!!me && !me.guest);
 
 	async function ask() {
 		try {
@@ -33,9 +32,9 @@
 		<h1>Harness<br />TRPG</h1>
 		<p>{t('A table for roleplaying games. Your group brings the rules.')}</p>
 		{#if error}<p class="error" role="alert">{told(error)}</p>{/if}
-		{#if site && (ACCOUNTS.length || member)}<Account {me} onchange={ask} />{/if}
-		{#if site && !member}<div class="in"><SignIn {site} /></div>{/if}
-		{#if me}{#key me.id}<Rooms {me} />{#if member}<Pictures />{/if}{/key}{/if}
+		{#if site && (ACCOUNTS.length || me)}<Account {me} onchange={ask} />{/if}
+		{#if site && !me}<div class="in"><SignIn {site} /></div>{/if}
+		{#if me}{#key me.id}<Rooms {me} /><Pictures />{/key}{/if}
 		<Look />
 	</header>
 	<Shelf />

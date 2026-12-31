@@ -32,8 +32,7 @@
 			: room.played
 				? t('Played {when}', { when: when(room.played) })
 				: t('Not played yet');
-		const ends = room.ends && t('gone {when}', { when: when(room.ends) });
-		return [played, whose, ends].filter(Boolean).join(' · ');
+		return [played, whose].filter(Boolean).join(' · ');
 	});
 
 	async function act(method: string, path: string, body?: object) {

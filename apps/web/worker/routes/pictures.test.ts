@@ -98,12 +98,6 @@ describe('/api/pictures', () => {
 		expect((await fetch(missing)).status).toBe(404);
 	});
 
-	it('takes none from a guest, whose pictures nothing would free', async () => {
-		const guest = { id: 'g', name: 'Guest', guest: true } as const;
-		const sent = await here(guest, 'POST', '/api/pictures', undefined, bytes(PNG));
-		expect(sent?.status).toBe(403);
-	});
-
 	it('is full at 50 MB each, even for pictures sent at once', async () => {
 		const big = (n: number) => {
 			const all = new Uint8Array(4_000_000);
@@ -163,22 +157,16 @@ describe('the pictures a person sent', () => {
 		expect(await remove('ivo', hers)).toEqual(missing);
 		expect(await list('ivo')).toEqual({ pictures: [], bytes: 0, most: EACH_KEEPS });
 
-		const guest = { id: 'hana', name: 'Guest', guest: true } as const;
-		for (const [who, status] of [
-			[null, 401],
-			[guest, 403]
-		] as const) {
-			const sent = await here(who, 'POST', '/api/pictures', undefined, bytes(PNG));
-			const refusal = await sent!.json();
-			for (const [method, path] of [
-				['GET', '/api/pictures'],
-				['DELETE', hers],
-				['DELETE', none]
-			]) {
-				const refused = await here(who, method, path);
-				expect(refused?.status, `${method} ${path}`).toBe(status);
-				expect(await refused?.json()).toEqual(refusal);
-			}
+		const sent = await here(null, 'POST', '/api/pictures', undefined, bytes(PNG));
+		const refusal = await sent!.json();
+		for (const [method, path] of [
+			['GET', '/api/pictures'],
+			['DELETE', hers],
+			['DELETE', none]
+		]) {
+			const refused = await here(null, method, path);
+			expect(refused?.status, `${method} ${path}`).toBe(401);
+			expect(await refused?.json()).toEqual(refusal);
 		}
 		expect(await names('hana')).toEqual([hers]);
 		expect(await served(hers)).toBe(true);

@@ -218,11 +218,8 @@ export default {
 
 	'There is no such room.': '沒有這個房間。',
 	'This room exists already.': '這個房間已經存在。',
-	'This room was here for a day, and the day is over.': '這個房間只開放一天，時間已經到了。',
 	'{who} deleted this room.': '{who} 刪除了這個房間。',
 	'This room was deleted.': '這個房間已被刪除。',
 	'This table is too big to save as a system.': '這一桌太大，無法存為系統。',
-	'Sign in to save a system. Until then, export its file.':
-		'登入後才能存為系統。在那之前，可以匯出檔案。',
 	'The table was not saved. Try again.': '沒有儲存成功，請再試一次。'
 };
