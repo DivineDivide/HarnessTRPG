@@ -74,7 +74,10 @@
 		shift(x, y);
 	}
 
-	/** While a press gives something the focus, which must not move away under the pointer. */
+	/**
+	 * Since a press and until a key: what a press gives the focus must not move away under the
+	 * pointer, and a finger gives it only after it lifts.
+	 */
 	let pressed = false;
 
 	/**
@@ -153,7 +156,6 @@
 
 	function down(e: PointerEvent) {
 		pressed = true;
-		setTimeout(() => (pressed = false));
 		if (e.pointerType === 'touch') touch(e);
 		const target = e.target as Element;
 		if (pinch || target.closest('.zoom')) return;
@@ -249,7 +251,12 @@
 	const wide = 2 * EDGE;
 </script>
 
-<svelte:window onpointermove={touch} onpointerup={touch} onpointercancel={touch} />
+<svelte:window
+	onpointermove={touch}
+	onpointerup={touch}
+	onpointercancel={touch}
+	onkeydowncapture={() => (pressed = false)}
+/>
 
 <!-- svelte-ignore a11y_no_static_element_interactions: the zoom and Tab do by key what it does by hand -->
 <div

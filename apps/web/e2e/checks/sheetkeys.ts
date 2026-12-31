@@ -327,3 +327,30 @@ test('Tab moves a sheet to what it reaches', async ({ person }) => {
 	);
 	await g.shot('tab-arranged');
 });
+
+test('a tap on a number half in sight does not move the sheet', async ({ person }) => {
+	const all = Array.from({ length: 12 }, (_, i) =>
+		field(`n${i}`, `N${i}`, 'number', 3, { tab: 'main', box: box(0, i * 100) })
+	);
+	const ada = { kind: 'character', name: 'Ada', tabs: [{ id: 'main', name: 'Main' }], fields: all };
+	const file = { format: 2, dice: 'DiceBot', room: { kind: 'room', name: 'Table', holds: [ada] } };
+	const room = await make('carol', { file: JSON.stringify(file) });
+	const p = await person('phone', { w: 390, h: 780, mobile: true });
+	await enter(p, room, 'carol');
+	await p.tap('[aria-label="Show the tree"]');
+	await p.tap('.tree .thing|Ada');
+	await p.until(`!!document.querySelector('.stage .box[data-box=n0] input')`, 'Ada');
+	const rects = () =>
+		p.js(
+			`['.stage','.box[data-box=n0] input'].map((x)=>document.querySelector(x).getBoundingClientRect()).map((r)=>[r.left+r.width/2,r.top,r.bottom])`
+		);
+	const [[x, top, bottom], [, , low]] = await rects();
+	const from: At = [x, bottom - 60];
+	await p.touch(from, [x, from[1] - (low - top - 10)]);
+	const [[, edge], [at, above, below]] = await rects();
+	ok('its number is half above the edge', above < edge && below > edge + 4, [edge, above, below]);
+	const was = await view(p, 'Ada');
+	await p.touch([at, below - 4], [at, below - 4]);
+	ok('a tap gives it the focus', (await p.js(FOCUS)).on === 'n0 INPUT');
+	ok('and leaves the sheet where it was', (await view(p, 'Ada')) === was, was);
+});
