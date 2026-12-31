@@ -139,6 +139,18 @@ describe("Call of Cthulhu's 7th edition", () => {
 		expect(check('1d8+1', 4).text).toBe('(1D8+1) → 4[4]+1 → 5');
 		expect(() => check('CC9x<=50', 1)).toThrow("isn't dice");
 	});
+
+	it('reads a remark after a check, and a half or a fifth as its target', () => {
+		expect(check('CC<=50 Spot Hidden', 30).drawn).toMatchObject({ ask: 'CC<=50', out: '30' });
+		expect(check('CC1 <= 50', 5, 6, 2).drawn).toMatchObject({ need: 50, out: '25' });
+		expect(check('CC<=65/5', 14).drawn).toMatchObject({ ask: 'CC<=13', how: 'failure' });
+		expect(() => check('CC<=65/', 1)).toThrow("isn't dice");
+	});
+
+	it('refuses a check to be repeated, and never in Japanese', () => {
+		expect(() => check('x2 CC<=50', 1, 1)).toThrow("isn't dice");
+		expect(read(check('x2 1d6', 3, 4).text)).toContain('#2');
+	});
 });
 
 describe('Fate dice', () => {

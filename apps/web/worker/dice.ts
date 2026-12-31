@@ -89,6 +89,16 @@ function rollFate(command: string, dice: Roller): Rolled | undefined {
 	};
 }
 
+/** What a target such as 65/5 comes to, rounded down, or NaN. */
+function numberOf(text: string): number {
+	try {
+		return Math.floor(Number(evaluate(parse(text), { fields: [], values: {} })));
+	} catch (e) {
+		if (e instanceof FormulaError) return NaN;
+		throw e;
+	}
+}
+
 /** How a d100 went against a target by Call of Cthulhu's 7th edition. */
 function level(n: number, target: number): Pick<Drawn, 'how' | 'word'> {
 	if (n === 1) return { how: 'critical' };
@@ -104,19 +114,21 @@ function level(n: number, target: number): Pick<Drawn, 'how' | 'word'> {
 }
 
 /**
- * A check of the 7th edition, for which BCDice has no English: CC<=50, with bonus dice as
- * CC1<=50 and penalty dice as CC-1<=50.
+ * A check of the 7th edition, for which BCDice has no English: CC<=50 or CC<=65/5, with bonus dice
+ * as CC1<=50 and penalty dice as CC-1<=50. What follows a space is a remark, as BCDice has it.
  */
 function rollCheck(command: string, dice: Roller): Rolled | undefined {
-	const m = /^(s?)(CC([+-]?\d)?(?:<=(\d+))?)$/i.exec(command.replace(/\s/g, ''));
+	const m = /^\s*(s?)(CC([+-]?\d)?)(?:\s*<=\s*([\d(][\d()+*/-]*))?(?!\S)/i.exec(command);
 	if (!m) return undefined;
-	const [, s, ask, given, target] = m;
+	const [, s, cc, given, goal] = m;
+	const need = goal === undefined ? undefined : numberOf(goal);
+	if (Number.isNaN(need)) return undefined;
+	const ask = need === undefined ? cc : `${cc}<=${need}`;
 	const extra = Number(given ?? 0);
 	const k = extra > 0 ? 'b' : 'p';
 	const got = cast(extra ? { k, n: Math.abs(extra) } : { k: 'd', n: 1, sides: 100 }, dice);
 	if (!('total' in got)) return undefined;
 	const { total, rolled } = got;
-	const need = target === undefined ? undefined : Number(target);
 	const went = need === undefined ? {} : level(total, need);
 	const text = `(${ask}) → ${rolled.shows}`;
 	const said = went.word ?? (went.how && say(HOW[went.how]));
@@ -211,7 +223,8 @@ export function roll(command: string, rules: DiceRules, dice: Roller): Rolled {
 	game.locale = 'en_us';
 	game.randomizer.$random = dice;
 	const result = parseResult(game.$eval());
-	if (!result) throw unread;
+	// It answers a repeat of what it can't read, such as x2 CC<=50, in Japanese.
+	if (!result || result.text.startsWith('繰り返し')) throw unread;
 	const text = result.text.replaceAll(' ＞ ', ' → ');
 	const ask = result.secret ? command.slice(1) : command;
 	return { text, secret: result.secret, drawn: drawn(ask, text, result) };
